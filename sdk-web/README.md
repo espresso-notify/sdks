@@ -22,6 +22,7 @@ The package is `@espresso-notify/web`. It runs on your site, in the browser of y
 - [Service worker](#service-worker)
 - [Permission UX](#permission-ux)
 - [Identify the user](#identify-the-user)
+- [In-app messages](#in-app-messages)
 - [Privacy: consent, preferences and erasure](#privacy-consent-preferences-and-erasure)
 - [When the client calls the API](#when-the-client-calls-the-api)
 - [API reference](#api-reference)
@@ -40,6 +41,8 @@ The package is `@espresso-notify/web`. It runs on your site, in the browser of y
 - A bundler or a plain `<script type="module">` page that can import an npm package. Node 18 or newer to run the installer command.
 
 ## Install
+
+The setup wizard does the whole install for a website with one command, `npx @espresso-notify/wizard`: it adds the package, copies the service worker, creates the client module and adds one `import`. See https://docs.espressonotify.com/docs/getting-started/setup-wizard#web-apps. Whenever you prefer to do it by hand, use the steps below.
 
 ```bash
 npm install @espresso-notify/web
@@ -164,6 +167,23 @@ const push = new WebPushClient({
 Calls of one user that expire together share one provider call. Without a provider, with a provider that throws or returns no text, or when the repeated call fails again, the error reaches your code and nothing else is sent. Any other 401 never calls the provider.
 
 **Breaking:** the option `identityHash` of `identify` and `forgetDevice` is gone, and the API answers 400 `identity_hash_unsupported` to a call that still sends the old field. Replace it with `identityToken` and, to renew an expired one, `identityTokenProvider`.
+
+## In-app messages
+
+The messages you build in the dashboard appear on your site through `push.inApp`. They start with the page: the client asks the API for the set of messages of the visitor's browser, keeps it, and shows a message in a sandboxed frame when one of its triggers fires, even offline. Pass `inApp: { autoStart: false }` to the client to start nothing until you call `push.inApp.start()`.
+
+```ts
+const push = new WebPushClient({ projectId: "pk_live_xxxxxxxxxxxx" });
+
+push.inApp.screen("Cart");                       // fires the screen triggers
+push.inApp.track("checkout_started", { total: 90 }); // fires the event triggers, with filters over these properties
+push.inApp.onBeforeDisplay(async (message) => (await userIsBusy() ? "defer" : "show"));
+push.inApp.on("click", ({ button_id }) => console.log(button_id));
+```
+
+`push.trackEvent(name)` also feeds the messages, so a page that already tracks an event needs no second call. The sixteen methods are `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`, `onBeforeDisplay`, `on`, `registerRenderer`, `dismissCurrent`, `notifyReady`, `suppressUntil` and `clear`; the React Native SDK has the same names. The types `InAppApi`, `BeforeDisplayHook`, `BeforeDisplayDecision`, `ExplainReason`, `InAppEventMap` and `MessageRef` describe them, and `CustomRenderer`, `CustomRenderControls` and `CustomRenderPayload` describe a renderer you register to draw the message yourself.
+
+The browser gets an identity of its own for this: an id the client makes and a secret the API issues once, at the registration of the browser. Both stay in the `localStorage` of your site and travel only in request headers, so a message sent to this browser alone reaches only it. If the secret is lost (the visitor cleared the site data), the browser takes a new id and does not receive what was sent to the old one. `forgetDevice()` erases them with the rest.
 
 ## Privacy: consent, preferences and erasure
 

@@ -23,11 +23,13 @@ export interface PushPayload {
     badgeCount?: number;
 }
 import { EspressoNotifyError, EspressoNotifyHttpError } from "./errors";
+import type { InAppApi } from "./inapp";
 import { ConsentInfo, NotificationPreference, isValidEventName, validatePreferences } from "./privacy";
 import { PermissionState, SubscribeError, SubscribeResult, SupportInfo, getPermissionState, getSupport, isSupported, requestPermission } from "./support";
 export { getPermissionState, getSupport, isSupported, requestPermission, SubscribeError };
 export { EspressoNotifyError, EspressoNotifyHttpError, isValidEventName, validatePreferences };
 export type { ConsentInfo, NotificationPreference };
+export type { InAppApi, BeforeDisplayHook, BeforeDisplayDecision, ExplainReason, InAppEventMap, MessageRef, CustomRenderer, CustomRenderControls, CustomRenderPayload } from "./inapp";
 export type { PermissionState, SubscribeFailureReason, SubscribeResult, SupportInfo, UnsupportedReason } from "./support";
 export interface IdentifyOptions {
     name?: string;
@@ -71,6 +73,13 @@ export interface WebPushClientOptions {
      * again, also ends in the error, with no further try. Never called for any other error.
      */
     identityTokenProvider?: IdentityTokenProvider;
+    /**
+     * The in-app messages (`push.inApp`). They start with the page unless `autoStart` is `false`; then nothing is asked of the API and
+     * nothing is shown until `push.inApp.start()` (or `setEnabled(true)`).
+     */
+    inApp?: {
+        autoStart?: boolean;
+    };
 }
 /**
  * Gives the client a new identity token for a user: your page asks YOUR backend, which signs it. The client calls it
@@ -90,7 +99,19 @@ export declare class WebPushClient {
     private tracker;
     private identityTokens;
     private identifiedExternalId;
+    private inAppController;
+    private inAppCredential;
+    private readonly inAppAutoStart;
     constructor(options: WebPushClientOptions);
+    /**
+     * The in-app messages of this page: `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`,
+     * `onBeforeDisplay`, `on`, `registerRenderer`, `dismissCurrent`, `notifyReady`, `suppressUntil` and `clear`. They start with the page unless
+     * the client was made with `inApp: { autoStart: false }`. The `trackEvent` of this client also feeds them.
+     */
+    get inApp(): InAppApi;
+    private inAppInstance;
+    private adoptInAppDevice;
+    private inAppDeviceFields;
     private get registrationTracker();
     private registrationParts;
     private get headers();
@@ -192,4 +213,8 @@ export declare class WebPushClient {
     private httpError;
     onPush(handler: (data: PushPayload) => void): () => void;
     private urlBase64ToUint8Array;
+}
+import type { InboxApi } from "./inbox";
+export interface WebPushClient {
+    readonly inbox: InboxApi;
 }

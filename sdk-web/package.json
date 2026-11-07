@@ -1,6 +1,6 @@
 {
   "name": "@espresso-notify/web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Web push notifications for websites and PWAs in Chrome, Firefox, Edge and Safari, with VAPID keys, one API and a dashboard.",
   "keywords": [
     "web-push",
@@ -41,7 +41,7 @@
   "bugs": {
     "url": "https://github.com/espresso-notify/sdks/issues"
   },
-  "homepage": "https://docs.espressonotify.com/docs/sdks/web",
+  "homepage": "https://espressonotify.com",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -87,7 +87,9 @@
     "jest": "^29.0.0",
     "ts-jest": "^29.0.0",
     "@types/jest": "^29.0.0",
-    "@types/node": "^20.0.0"
+    "@types/node": "^20.0.0",
+    "jest-environment-jsdom": "29.7.0",
+    "axe-core": "4.10.2"
   },
   "jest": {
     "preset": "ts-jest",

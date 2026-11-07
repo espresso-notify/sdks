@@ -7,6 +7,8 @@ Object.defineProperty(exports, "EspressoNotifyError", { enumerable: true, get: f
 Object.defineProperty(exports, "EspressoNotifyHttpError", { enumerable: true, get: function () { return errors_1.EspressoNotifyHttpError; } });
 const registration_1 = require("./registration");
 const retry_1 = require("./retry");
+const device_1 = require("./inapp/device");
+const inapp_1 = require("./inapp");
 const privacy_1 = require("./privacy");
 Object.defineProperty(exports, "isValidEventName", { enumerable: true, get: function () { return privacy_1.isValidEventName; } });
 Object.defineProperty(exports, "validatePreferences", { enumerable: true, get: function () { return privacy_1.validatePreferences; } });
@@ -69,6 +71,14 @@ class IdentityTokens {
             return await send(fresh);
         }
     }
+    /** The token kept for this user, or undefined. Read by the in-app calls, which send it as the page does. */
+    tokenOf(externalId) {
+        return externalId ? this.tokens.get(externalId) : undefined;
+    }
+    /** A new token for this user from the provider (once at a time), or null. */
+    renewFor(externalId) {
+        return this.provider ? this.renew(externalId) : Promise.resolve(null);
+    }
     /** The logout: no token of any user stays in the client. */
     forget() {
         this.epoch += 1;
@@ -99,11 +109,15 @@ class IdentityTokens {
 }
 class WebPushClient {
     constructor(options) {
-        var _a, _b;
+        var _a, _b, _c;
         this.vapidPublicKey = "";
         this.registration = null;
         this.subscription = null;
         this.tracker = null;
+        // The in-app messages: made when the page runs in a browser (or at the first use of `inApp`). Its device credential is
+        // sent with the registration, so the API can issue the secret of this browser.
+        this.inAppController = null;
+        this.inAppCredential = null;
         // A secret key (sk_...) in a page is published to every visitor of it. The API refuses it from a browser
         // too (403 secret_key_in_browser); the client refuses to be built with it at all.
         if (typeof options.projectId === "string" && options.projectId.startsWith("sk_")) {
@@ -115,6 +129,77 @@ class WebPushClient {
         this.swScope = (_b = options.swScope) !== null && _b !== void 0 ? _b : swDefaults_1.SW_SCOPE;
         this.appVersion = typeof options.appVersion === "string" && options.appVersion ? options.appVersion : undefined;
         this.identityTokens = new IdentityTokens(typeof options.identityTokenProvider === "function" ? options.identityTokenProvider : undefined);
+        this.inAppAutoStart = ((_c = options.inApp) === null || _c === void 0 ? void 0 : _c.autoStart) !== false;
+        if (typeof window !== "undefined" && typeof document !== "undefined") {
+            const controller = this.inAppInstance();
+            if (this.inAppAutoStart)
+                void Promise.resolve().then(() => controller.start()).catch(() => undefined);
+        }
+    }
+    /**
+     * The in-app messages of this page: `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`,
+     * `onBeforeDisplay`, `on`, `registerRenderer`, `dismissCurrent`, `notifyReady`, `suppressUntil` and `clear`. They start with the page unless
+     * the client was made with `inApp: { autoStart: false }`. The `trackEvent` of this client also feeds them.
+     */
+    get inApp() {
+        return this.inAppInstance();
+    }
+    inAppInstance() {
+        if (this.inAppController)
+            return this.inAppController;
+        let storage = null;
+        try {
+            storage = typeof localStorage !== "undefined" ? localStorage : null;
+        }
+        catch (_a) {
+            storage = null;
+        }
+        const credential = (0, device_1.createDeviceCredential)({ projectKey: this.projectId, storage });
+        this.inAppCredential = credential;
+        const userOf = () => this.identifiedExternalId;
+        this.inAppController = (0, inapp_1.createWebInApp)({
+            projectKey: this.projectId,
+            apiUrl: this.apiUrl,
+            headers: () => ({ Authorization: `Bearer ${this.projectId}`, "X-Espresso-SDK": `web/${registration_1.SDK_VERSION}` }),
+            appVersion: this.appVersion,
+            credential,
+            tokenSource: {
+                get: async () => { var _a; return (_a = this.identityTokens.tokenOf(userOf())) !== null && _a !== void 0 ? _a : null; },
+                renew: async () => {
+                    const user = userOf();
+                    const fresh = user ? await this.identityTokens.renewFor(user) : null;
+                    if (!fresh)
+                        throw new Error("identity_token_unavailable");
+                    return fresh;
+                },
+            },
+            externalId: userOf,
+            permission: () => (0, support_1.getPermissionState)(),
+            requestPermission: () => (0, support_1.requestPermission)(),
+            setAttribute: (key, value) => this.updateMetadata({ [key]: value }),
+            autoStart: this.inAppAutoStart,
+        });
+        return this.inAppController;
+    }
+    // What the registration answered about the in-app identity of this browser: the secret, once. A browser that lost
+    // the secret of an id the API already knows takes a new id and registers once more with it.
+    async adoptInAppDevice(res) {
+        const credential = this.inAppCredential;
+        if (!credential || !res || typeof res.json !== "function")
+            return;
+        let answer = null;
+        try {
+            answer = await res.json();
+        }
+        catch (_a) {
+            return;
+        }
+        if (credential.adopt(answer)) {
+            await this.postSubscriptionRaw({}, "InAppDevice", true);
+        }
+    }
+    inAppDeviceFields() {
+        return this.inAppCredential ? { device_id: this.inAppCredential.id() } : {};
     }
     // What the browser remembers of the calls that worked (src/registration.ts): the subscription and identify are
     // posted again only when something changed or a new session starts. Made on first use.
@@ -229,7 +314,7 @@ class WebPushClient {
     // SubscribeError that names the step; `subscribe()` lets it through and `trySubscribe()` turns it
     // into a result.
     async register(consent) {
-        var _a, _b;
+        var _a, _b, _c;
         try {
             this.registration = await navigator.serviceWorker.register(this.swPath, { scope: this.swScope });
         }
@@ -242,7 +327,9 @@ class WebPushClient {
         // A browser the API already knows in this session needs no call at all, and the key of the project is not read
         // either (a rotation of the key is noticed in the next session). A consent record, or an endpoint to replace, is
         // always sent.
-        if (existing && !consent && !(typeof pending === "string" && pending && pending !== existing.endpoint)) {
+        // A browser with no in-app secret yet registers even when nothing else changed: the API issues the secret at a registration.
+        const needsSecret = ((_a = this.inAppCredential) === null || _a === void 0 ? void 0 : _a.needsSecret()) === true;
+        if (existing && !consent && !needsSecret && !(typeof pending === "string" && pending && pending !== existing.endpoint)) {
             if (!(await this.registrationTracker.plan("register", this.registrationParts(existing)))) {
                 this.subscription = existing;
                 if (this.projectId.startsWith("pk_"))
@@ -284,16 +371,17 @@ class WebPushClient {
         const sub = this.subscription.toJSON();
         const usedKey = this.keyOf(this.subscription);
         const ticket = await this.registrationTracker.plan("register", this.registrationParts(this.subscription), {
-            force: Boolean(consent) || replaces !== undefined,
+            force: Boolean(consent) || replaces !== undefined || needsSecret,
         });
         if (ticket) {
             try {
                 // Tried again when the failure can pass (no answer, 408, 429, 5xx), with a full-jitter wait or the Retry-After of the server.
-                await this.request("/v1/web-push/subscribe", {
+                const registered = await this.request("/v1/web-push/subscribe", {
                     method: "POST",
                     headers: this.headers,
-                    body: JSON.stringify(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: browserTimeZone(), vapid_public_key: usedKey || undefined, replaces_endpoint: replaces }, (consent ? { consent: Object.assign(Object.assign({}, (consent.version !== undefined ? { version: consent.version } : {})), (consent.source !== undefined ? { source: consent.source } : {})) } : {}))),
+                    body: JSON.stringify(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh, auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth, timezone: browserTimeZone() }, this.inAppDeviceFields()), { vapid_public_key: usedKey || undefined, replaces_endpoint: replaces }), (consent ? { consent: Object.assign(Object.assign({}, (consent.version !== undefined ? { version: consent.version } : {})), (consent.source !== undefined ? { source: consent.source } : {})) } : {}))),
                 }, (status, body) => { var _a; return (_a = body.error) !== null && _a !== void 0 ? _a : `Subscribe failed with status ${status}`; });
+                await this.adoptInAppDevice(registered);
             }
             catch (err) {
                 if (err instanceof errors_1.EspressoNotifyHttpError)
@@ -398,12 +486,16 @@ class WebPushClient {
      * the client asks it for a new token once and repeats the call once; the token is kept in memory only.
      */
     async identify(externalId, options = {}) {
+        var _a, _b;
         if (!this.subscription)
             return;
         // The same user, name and proof, on the same subscription, in the same session: the server already has them, but the later calls still need the user and the token to carry and renew.
         const ticket = await this.registrationTracker.plan("identify", Object.assign(Object.assign({}, this.registrationParts(this.subscription)), { userId: externalId, userName: options.name || null, identityToken: options.identityToken || null }));
-        if (!ticket)
-            return this.identityTokens.run(externalId, options.identityToken, async () => void (this.identifiedExternalId = externalId));
+        if (!ticket) {
+            await this.identityTokens.run(externalId, options.identityToken, async () => void (this.identifiedExternalId = externalId));
+            await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(externalId));
+            return;
+        }
         try {
             await this.identityTokens.run(externalId, options.identityToken, (identityToken) => this.postSubscriptionRaw(Object.assign(Object.assign({ external_id: externalId }, (options.name ? { name: options.name } : {})), (identityToken ? { identity_token: identityToken } : {})), "Identify", true));
         }
@@ -414,6 +506,7 @@ class WebPushClient {
         }
         this.identifiedExternalId = externalId;
         await this.registrationTracker.commit(ticket);
+        await ((_b = this.inAppController) === null || _b === void 0 ? void 0 : _b.control.identityChanged(externalId));
     }
     async updateMetadata(metadata) {
         await this.postSubscription({ metadata }, "UpdateMetadata");
@@ -437,11 +530,12 @@ class WebPushClient {
         if (!this.subscription)
             return;
         const sub = this.subscription.toJSON();
-        await this.request("/v1/web-push/subscribe", {
+        const res = await this.request("/v1/web-push/subscribe", {
             method: "POST",
             headers: this.headers,
-            body: JSON.stringify(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: browserTimeZone() }, extra)),
+            body: JSON.stringify(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: browserTimeZone() }, this.inAppDeviceFields()), extra)),
         }, (status, body) => { var _a; return (_a = body.error) !== null && _a !== void 0 ? _a : `${action} failed with status ${status}`; }, retry);
+        await this.adoptInAppDevice(res);
     }
     // One call to the API. An answer outside 2xx rejects with EspressoNotifyHttpError (the message is `describe(status,
     // body)`, the Retry-After of the answer is kept); a request that got no answer rejects with the error the browser
@@ -467,9 +561,11 @@ class WebPushClient {
         }, retry ? {} : { attempts: 1 });
     }
     async unsubscribe() {
+        var _a;
         // The visitor leaves: the page keeps no identity token and no user, whether or not the calls below work.
         this.identityTokens.forget();
         this.identifiedExternalId = undefined;
+        await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(null));
         if (!this.subscription)
             return;
         const endpoint = this.subscription.endpoint;
@@ -499,6 +595,7 @@ class WebPushClient {
      * identity token it kept.
      */
     async forgetDevice(options = {}) {
+        var _a, _b;
         const subscription = await this.requireSubscription();
         const path = "/v1/web-push/device";
         await this.identityTokens.run(options.externalId || this.identifiedExternalId, options.identityToken, async (identityToken) => {
@@ -512,12 +609,15 @@ class WebPushClient {
         });
         this.identityTokens.forget();
         this.identifiedExternalId = undefined;
+        // The device is gone for the API: its in-app cache, state and identity go too, and the next registration is a new device.
+        await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.clear());
+        (_b = this.inAppCredential) === null || _b === void 0 ? void 0 : _b.reset();
         await writeState(undefined);
         await this.registrationTracker.forget();
         try {
             await subscription.unsubscribe();
         }
-        catch (_a) {
+        catch (_c) {
             // The API no longer knows the endpoint; a subscription the browser keeps cannot receive anything.
         }
         this.subscription = null;
@@ -566,12 +666,15 @@ class WebPushClient {
      * console. Each call carries its own `event_id`, which protects only against the same request arriving twice.
      */
     async trackEvent(name) {
+        var _a;
         if (!(0, privacy_1.isValidEventName)(name)) {
             console.warn(`[espresso-notify] trackEvent: ${JSON.stringify(name)} is not a valid event name and was not sent. ` +
                 'Use 1 to 64 letters, digits, "_", ".", ":" or "-", starting with a letter or a digit, ' +
                 "and not one of opened, clicked, received, dismissed, converted or app_opened.");
             return;
         }
+        // The same call feeds the in-app messages: the app needs no second one.
+        (_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.track(name);
         try {
             const subscription = await this.getSubscription();
             if (!subscription)
@@ -753,3 +856,6 @@ async function writeState(next) {
     }
     catch (_a) { }
 }
+// `push.inbox` is attached after the class (src/inbox.ts), so the class keeps the lines the documentation cites.
+const inbox_1 = require("./inbox");
+(0, inbox_1.attachInbox)(WebPushClient, { apiUrl: API_URL, version: registration_1.SDK_VERSION });

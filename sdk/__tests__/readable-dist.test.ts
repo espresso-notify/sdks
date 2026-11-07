@@ -31,7 +31,8 @@ describe('the committed sdk/dist is readable', () => {
     // SPEC_AMENDMENT (sdk-private-transport T17, SPT-64): the build also holds transport.js, the helpers that both transports
     // share. (T24 listed this edit; it moved to the task that adds the file so that the suite stays green.)
     // sdk-secure-device-id T4: and random.js, the sources of the random bytes of the device id and of the nonce.
-    expect(files).toEqual(['errors.js', 'hooks.js', 'image-push.js', 'index.js', 'random.js', 'registration.js', 'retry.js', 'track-batch.js', 'transport.js']);
+    // in-app-inbox T58: and inbox.js, inbox-impl.js and inbox-hook.js, the inbox (the first is the small part the app always loads).
+    expect(files).toEqual(['errors.js', 'hooks.js', 'image-push.js', 'inbox-hook.js', 'inbox-impl.js', 'inbox.js', 'index.js', 'random.js', 'registration.js', 'retry.js', 'track-batch.js', 'transport.js']);
   });
 
   it.each(files)('%s shows no sign of obfuscation or minification', (file) => {
@@ -76,9 +77,9 @@ describe('the package does not obfuscate', () => {
 
   // SPEC_AMENDMENT (sdk-private-transport T16, SPT-58): the package also ships the native transport, so `files` gains
   // android, ios, the podspec and the codegen spec folder. The first four entries are unchanged and nothing else is added.
-  it('packs the build, the setup wizard (bin), the Expo plugin, the security note, the license and its notice, and the native transport only', () => {
+  it('packs the build, the Expo plugin, the security note, the license and its notice, and the native transport only', () => {
     expect(pkg.files).toEqual([
-      'dist', 'bin', 'app.plugin.js', 'SECURITY.md', 'LICENSE', 'NOTICE',
+      'dist', 'app.plugin.js', 'SECURITY.md', 'LICENSE', 'NOTICE',
       'android', 'ios', 'EspressoNotifyTransport.podspec', 'src/native',
     ]);
   });

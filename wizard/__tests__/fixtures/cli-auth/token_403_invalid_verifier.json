@@ -1,0 +1,4 @@
+{
+  "code": "invalid_verifier",
+  "error": "This terminal could not prove that it started this login. Run the command again."
+}

@@ -1,0 +1,92 @@
+{
+  "note": "Real project.pbxproj files of public sample apps of the Firebase iOS SDK (Apache-2.0). Pinned by commit and Git blob id; fetch.mjs downloads and checks them.",
+  "repository": "firebase/firebase-ios-sdk",
+  "commit": "b731356c83e55840f21a0d34ca4e7b903df23a84",
+  "licenseBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+  "files": [
+    {
+      "name": "CombineSample.pbxproj",
+      "path": "Example/CombineSample/CombineSample.xcodeproj/project.pbxproj",
+      "size": 19310,
+      "blob": "09a28288e54a0507ed7b3c609f9c0d6ec9f08b42"
+    },
+    {
+      "name": "FirestoreSample.pbxproj",
+      "path": "Example/FirestoreSample/FirestoreSample.xcodeproj/project.pbxproj",
+      "size": 18476,
+      "blob": "3962beb9b3bd481c85c6b148f7abb1d9b79aadeb"
+    },
+    {
+      "name": "tvOSSample.pbxproj",
+      "path": "Example/tvOSSample/tvOSSample.xcodeproj/project.pbxproj",
+      "size": 18513,
+      "blob": "7939018b5934139c2145735328b538a7fb71d9b3"
+    },
+    {
+      "name": "SampleWatchApp.pbxproj",
+      "path": "Example/watchOSSample/SampleWatchApp.xcodeproj/project.pbxproj",
+      "size": 36217,
+      "blob": "c653073491a10ac56e340672f50aabf74ac83564"
+    },
+    {
+      "name": "ABTQA.pbxproj",
+      "path": "FirebaseABTesting/Tests/Integration/ABTQA.xcodeproj/project.pbxproj",
+      "size": 24497,
+      "blob": "6bd8177e07b7f8d4b4a27e94eb151d3ce4e347b9"
+    },
+    {
+      "name": "AppCheckCustomProvideApp.pbxproj",
+      "path": "FirebaseAppCheck/Apps/AppCheckCustomProvideApp/AppCheckCustomProvideApp.xcodeproj/project.pbxproj",
+      "size": 18582,
+      "blob": "b5d447f5252b09a7d684b49a169f7abd326bbfd8"
+    },
+    {
+      "name": "FIAMSwiftUI.pbxproj",
+      "path": "FirebaseInAppMessaging/Swift/Tests/Integration/FIAMSwiftUI/FIAMSwiftUI.xcodeproj/project.pbxproj",
+      "size": 22109,
+      "blob": "9544efdb7ff12d74a7e7596c36a2dd869f198a27"
+    },
+    {
+      "name": "InAppMessagingDisplay-Sample.pbxproj",
+      "path": "FirebaseInAppMessaging/Tests/Integration/DefaultUITestApp/InAppMessagingDisplay-Sample.xcodeproj/project.pbxproj",
+      "size": 23444,
+      "blob": "10bcfd942bbf23b5c5d28f361ff499a922540f65"
+    },
+    {
+      "name": "InAppMessaging-Example-iOS.pbxproj",
+      "path": "FirebaseInAppMessaging/Tests/Integration/FunctionalTestApp/InAppMessaging-Example-iOS.xcodeproj/project.pbxproj",
+      "size": 41899,
+      "blob": "fb6b183855950b79862d81bcc2a564b45d462d6f"
+    },
+    {
+      "name": "Sample.pbxproj",
+      "path": "FirebaseMessaging/Apps/Sample/Sample.xcodeproj/project.pbxproj",
+      "size": 17295,
+      "blob": "de1eb37c2b2f19e62ba9a8a6d96f7230314a2a99"
+    },
+    {
+      "name": "AdvancedSample.pbxproj",
+      "path": "FirebaseMessaging/Apps/AdvancedSample/AdvancedSample.xcodeproj/project.pbxproj",
+      "size": 76499,
+      "blob": "ee05ca90174e3fda6f1c338bcfd226d48c82f236"
+    },
+    {
+      "name": "RemoteConfigSampleApp.pbxproj",
+      "path": "FirebaseRemoteConfig/Tests/Sample/RemoteConfigSampleApp.xcodeproj/project.pbxproj",
+      "size": 26682,
+      "blob": "933868aca7131f73fa7410b900d016e59878c4d9"
+    },
+    {
+      "name": "FIRPerfE2E.pbxproj",
+      "path": "FirebasePerformance/Tests/FIRPerfE2E/FIRPerfE2E.xcodeproj/project.pbxproj",
+      "size": 51094,
+      "blob": "c72479c2428f1c95c4324b6d05f31d40d4335b9d"
+    },
+    {
+      "name": "SymbolCollisionTest.pbxproj",
+      "path": "SymbolCollisionTest/SymbolCollisionTest.xcodeproj/project.pbxproj",
+      "size": 13294,
+      "blob": "cd35ce401006fbdf2013bb7d073ce705ad25b1ce"
+    }
+  ]
+}

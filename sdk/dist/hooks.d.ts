@@ -189,3 +189,7 @@ export declare function usePushNotifications({ projectId, externalId, userName, 
  * usePushIdentity(client, userId ?? null)
  */
 export declare function usePushIdentity(client: PushClient | null, userId: string | null, identityToken?: string | null): void;
+export { InAppHost, useInApp } from './inapp/hooks';
+export type { InAppHostProps, UseInApp } from './inapp/hooks';
+export { useInbox } from './inbox-hook';
+export type { UseInbox, UseInboxOptions } from './inbox-hook';

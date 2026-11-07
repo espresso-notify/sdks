@@ -10,7 +10,8 @@
  *
  * It works only because the build is deterministic: `tsc` plus the URL injection of
  * `inject-url.mjs` (the code is readable, there is no obfuscator any more, D-54) and the build tool is
- * pinned to an exact version, which this script also checks (the installed version must be the one `package.json` pins).
+ * pinned to an exact version, which this script also checks (the installed version must be the one `package.json` pins;
+ * the tools to check come from the package's own `verifyDist.pinnedTools`, `typescript` when it has none).
  *
  *   node ../scripts/verify-dist.mjs .        (from a package directory; `npm run verify:dist`)
  *   node ../scripts/verify-dist.mjs --no-placeholder .   (the guard of `prepack`, and of the publish workflow)
@@ -31,8 +32,18 @@ import path from 'node:path';
 /** The URL that the published builds carry (`committed-dist.test.ts` asserts the same). */
 export const PRODUCTION_API_URL = 'https://api.espressonotify.com';
 
-/** Build tools whose exact version decides the bytes of `dist` (the compiler). */
+/**
+ * Build tools whose exact version decides the bytes of `dist` when a package does not say otherwise (the compiler).
+ * A package lists its own in `package.json`: `"verifyDist": { "pinnedTools": ["typescript", "esbuild"] }` (the wizard
+ * bundles with esbuild and pins the parser it bundles).
+ */
 export const PINNED_TOOLS = ['typescript'];
+
+/** The build tools `pkg` (a parsed `package.json`) must pin: its own list, else the default. */
+export function pinnedToolsOf(pkg) {
+  const own = pkg.verifyDist?.pinnedTools;
+  return Array.isArray(own) && own.length > 0 ? own : PINNED_TOOLS;
+}
 
 const SKIP_COPY = new Set(['node_modules', 'dist', '__tests__', 'jest', 'coverage', '.git']);
 const EXACT = /^\d+\.\d+\.\d+$/;
@@ -58,7 +69,7 @@ export function pinProblems(pkgDir) {
   const pkg = JSON.parse(readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
   const declared = { ...pkg.dependencies, ...pkg.devDependencies };
   const problems = [];
-  for (const tool of PINNED_TOOLS) {
+  for (const tool of pinnedToolsOf(pkg)) {
     if (!(tool in declared)) continue;
     if (!EXACT.test(declared[tool])) {
       problems.push(`${tool} is "${declared[tool]}" in package.json; pin an exact version (x.y.z) so the build is reproducible`);

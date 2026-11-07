@@ -87,6 +87,7 @@ async function handlePush(payload) {
             data: {
                 url: text(payload === null || payload === void 0 ? void 0 : payload.url) || undefined,
                 notificationId: typeof (payload === null || payload === void 0 ? void 0 : payload.notificationId) === "number" ? payload.notificationId : undefined,
+                category: text(payload === null || payload === void 0 ? void 0 : payload.category) || undefined,
             },
         };
         const image = text(payload === null || payload === void 0 ? void 0 : payload.image);
@@ -194,6 +195,18 @@ async function openTarget(url) {
     }
     catch (_c) { }
 }
+async function announceOpen(category) {
+    try {
+        const windowClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        windowClients.forEach((c) => {
+            try {
+                c.postMessage({ type: "espresso:open", category: typeof category === "string" && category ? category : undefined });
+            }
+            catch (_a) { }
+        });
+    }
+    catch (_a) { }
+}
 function buttonTarget(action, targets) {
     if (typeof action !== "string" || !action || !targets || typeof targets !== "object")
         return undefined;
@@ -206,10 +219,10 @@ self.addEventListener("notificationclick", (event) => {
         notifEvent.notification.close();
     }
     catch (_c) { }
-    const { url, notificationId, actions } = (_b = (_a = notifEvent.notification) === null || _a === void 0 ? void 0 : _a.data) !== null && _b !== void 0 ? _b : {};
+    const { url, notificationId, actions, category } = (_b = (_a = notifEvent.notification) === null || _a === void 0 ? void 0 : _a.data) !== null && _b !== void 0 ? _b : {};
     const pressed = buttonTarget(notifEvent.action, actions);
     const target = safeTarget(pressed, self.location.origin) ? pressed : url;
-    notifEvent.waitUntil(Promise.all([track(notificationId, notifEvent.action), openTarget(target), clearAppBadge()]).then(() => undefined));
+    notifEvent.waitUntil(Promise.all([track(notificationId, notifEvent.action), openTarget(target), announceOpen(category), clearAppBadge()]).then(() => undefined));
 });
 const STATE_DB = "espresso-notify";
 const STATE_STORE = "state";

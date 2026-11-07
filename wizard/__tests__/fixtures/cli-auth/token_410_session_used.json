@@ -1,0 +1,4 @@
+{
+  "code": "session_used",
+  "error": "This login was already used. Run the command again to get a new one."
+}

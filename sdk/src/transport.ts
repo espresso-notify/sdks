@@ -101,7 +101,7 @@ export const SUPPORTED_CONTRACTS: number[] = [1];
 export const NATIVE_TIMEOUT_MS = 30000;
 
 /** The version of this package; `package.json` says the same (a test keeps the two equal). */
-export const SDK_VERSION = '0.1.0';
+export const SDK_VERSION = '0.2.0';
 
 /** The header that names the SDK and its version on every request, as `react-native/<version>`. */
 export const SDK_HEADER = 'X-Espresso-SDK';

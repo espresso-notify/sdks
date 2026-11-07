@@ -1,0 +1,81 @@
+{
+  "name": "@espresso-notify/wizard",
+  "version": "0.2.0",
+  "description": "Connects a mobile app to Espresso Notify from the terminal: signs you in, picks the project and wires the SDK into your code.",
+  "bin": {
+    "wizard": "dist/wizard.js"
+  },
+  "engines": {
+    "node": ">=18.18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "clean": "rm -rf dist *.tgz",
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "verify:dist": "node ../scripts/verify-dist.mjs .",
+    "test": "jest",
+    "test:pbxproj": "jest pbxproj/scanner",
+    "prepack": "node ../scripts/verify-dist.mjs --no-placeholder .",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "push-notifications",
+    "push-notification",
+    "push",
+    "notifications",
+    "react-native",
+    "expo",
+    "setup",
+    "wizard",
+    "cli",
+    "fcm",
+    "apns",
+    "espresso-notify"
+  ],
+  "author": {
+    "name": "Caffeee Labs",
+    "url": "https://espressonotify.com"
+  },
+  "contributors": [
+    {
+      "name": "Andrey Passos",
+      "url": "https://www.npmjs.com/~caffeee"
+    }
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/espresso-notify/sdks.git",
+    "directory": "wizard"
+  },
+  "bugs": {
+    "url": "https://github.com/espresso-notify/sdks/issues"
+  },
+  "homepage": "https://espressonotify.com",
+  "verifyDist": {
+    "pinnedTools": [
+      "typescript",
+      "esbuild",
+      "@babel/parser"
+    ]
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.9",
+    "@types/jest": "29.5.14",
+    "@types/node": "20.19.43",
+    "esbuild": "0.25.0",
+    "jest": "29.7.0",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3",
+    "xcode": "3.0.1"
+  }
+}

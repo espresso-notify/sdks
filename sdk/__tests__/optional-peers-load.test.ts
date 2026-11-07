@@ -131,7 +131,8 @@ describe('no optional peer is required after the SDK module has loaded (BUG-4)',
 describe('the source keeps every optional require at the top level, inside a try (BUG-4 guard)', () => {
   const SRC = join(__dirname, '..', 'src')
   // `react-native` is a required peer, always in the bundle; hooks.ts reads it lazily for AppState.
-  const ALWAYS_PRESENT = new Set(['react-native', 'react'])
+  // './inbox-impl' is a file of this package (the inbox code, loaded at the first use), not a peer.
+  const ALWAYS_PRESENT = new Set(['react-native', 'react', './inbox-impl'])
 
   /** The name recorded for a `require` that is not called by its name, whose argument the scan cannot read. */
   const ALIASED_REQUIRE = '<aliased require>'

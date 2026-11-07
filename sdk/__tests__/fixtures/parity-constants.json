@@ -132,6 +132,41 @@
           "gap": "B10"
         }
       }
+    },
+    "inapp.queue_max": {
+      "value": 5,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: messages waiting to be shown on one device"
+    },
+    "inapp.min_interval_seconds": {
+      "value": 30,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: default minimum interval between two in-app messages"
+    },
+    "inapp.stale_trigger_seconds": {
+      "value": 120,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: a waiting message whose trigger is older than this is dropped"
+    },
+    "inapp.render_timeout_seconds": {
+      "value": 2,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: a message that is not ready in this time is removed without an impression"
+    },
+    "inapp.prefetch_concurrency": {
+      "value": 3,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: simultaneous resource downloads"
+    },
+    "inapp.prefetch_budget_bytes": {
+      "value": 3145728,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: bytes downloaded per sync"
+    },
+    "inapp.event_batch_max": {
+      "value": 100,
+      "applies_to": [],
+      "note": "shared core engine (sdk-core), read by its tests: events per request"
     }
   }
 }

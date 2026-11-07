@@ -483,7 +483,7 @@ export interface OpenedInfo {
   /** True for the tap that launched the app from the closed state. */
   coldStart?: boolean;
   /** True for the dismiss action: tracked as before, but not a tap for the app. */
-  dismissed?: boolean;
+  dismissed?: boolean; category?: string; // the category of the notification (Expo: categoryIdentifier): the push_open trigger of the in-app messages reads it
 }
 
 /**
@@ -1120,7 +1120,7 @@ export const RN_STORAGE_KEYS = {
   signingPublicKey: 'espresso.signingPublicKey',
   eventQueue: 'espresso.eventQueue.',
   registration: 'espresso.registration.',
-  consent: 'espresso.consent',
+  consent: 'espresso.consent', inApp: 'esp.inapp.', // the prefix of src/inapp/keys.ts (a test keeps the two equal)
 } as const;
 
 /**
@@ -1562,7 +1562,7 @@ class FetchTransport implements Transport {
       throw buildHttpError(response.status, response.statusText, path, bodyText, retryAfter);
     }
 
-    return parseJsonBody(await response.text());
+    return noteEtag(parseJsonBody(await response.text()), response.headers?.get?.("ETag"));
   }
 }
 
@@ -1870,7 +1870,7 @@ class ExpoDisplayAdapter implements DisplayAdapter {
       const data = _expoContentData(response?.notification?.request?.content);
       const actionId = response?.actionIdentifier;
       const dismissId = Notifications?.DISMISS_ACTION_IDENTIFIER;
-      const info: OpenedInfo = { notificationId: _idOfData(data), actionId, data, coldStart };
+      const info: OpenedInfo = { notificationId: _idOfData(data), actionId, data, coldStart, ...(typeof response?.notification?.request?.content?.categoryIdentifier === 'string' ? { category: response.notification.request.content.categoryIdentifier } : {}) };
       if (dismissId && actionId === dismissId) info.dismissed = true;
       return info;
     };
@@ -3151,6 +3151,11 @@ export interface ClientConfig {
    */
   identityTokenProvider?: IdentityTokenProvider;
   /**
+   * The in-app messages (`client.inApp`). Left out, the `InAppHost` component starts them when it mounts; `autoStart: true` starts them as soon as the client
+   * is made, and `autoStart: false` never starts them by itself (call `client.inApp.start()`). Until they start the SDK asks the API for nothing.
+   */
+  inApp?: { autoStart?: boolean };
+  /**
    * Optional custom Transport implementation (for testing or alternative HTTP stacks).
    * When not provided, FetchTransport is used.
    */
@@ -3310,6 +3315,22 @@ function _validActionId(actionId: unknown): actionId is string {
 /** What iOS reports when the user dismisses a push of a category registered with `customDismissAction`. @internal */
 const APPLE_DISMISS_ACTION_IDENTIFIER = 'com.apple.UNNotificationDismissActionIdentifier';
 
+/** The category of the notification that was tapped, for the push_open trigger: the adapter's, else a text key of the push data. @internal */
+function _openedCategory(info: OpenedInfo): string | undefined {
+  if (typeof info.category === 'string' && info.category) return info.category;
+  const data = info.data ?? {};
+  for (const key of ['categoryId', 'category_id', 'category']) {
+    const value = data[key];
+    if (typeof value === 'string' && value) return value;
+  }
+  return undefined;
+}
+
+// The in-app messages (see src/inapp): the engine, the host store and the secret of the device behind `client.inApp`.
+import { createNativeInApp } from './inapp'
+import type { InAppApi, NativeInAppRuntime } from './inapp'
+import { noteEtag } from './inapp/etag'
+
 /**
  * True for the response of a dismissal (a swipe away), not a tap: the Apple identifier, or the constant that
  * expo-notifications exports when a version of it does. A dismissal is never an open. @internal
@@ -3353,6 +3374,14 @@ export class PushClient {
   private readonly _gateTransport: GateTransport;
 
   public readonly devices: Devices;
+  /**
+   * The in-app messages: `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`, `onBeforeDisplay`, `on`,
+   * `registerRenderer`, `dismissCurrent`, `notifyReady`, `suppressUntil` and `clear`, the same names and types as `push.inApp` of the Web SDK. Mount
+   * `InAppHost` once at the root to draw them. `devices.trackEvent` feeds them too.
+   */
+  public readonly inApp: InAppApi;
+  /** @internal The engine, the host store and the secret of the device behind `inApp`. */
+  public readonly _inApp: NativeInAppRuntime;
   /** @internal What the hooks sent that worked, by session: they register and identify only on a change or a new session. */
   public readonly registration: RegistrationTracker;
 
@@ -3504,6 +3533,38 @@ export class PushClient {
       this._gateTransport.requestFast.bind(this._gateTransport),
     );
 
+    const asyncStorage = OptAsyncStorage?.default ?? OptAsyncStorage;
+    this._inApp = createNativeInApp({
+      projectKey: this.projectId,
+      baseUrl: this.baseURL,
+      transport: this._transport,
+      secretStore: queueStore.store,
+      cacheStore: config._queueStore ? queueStore.store : asyncStorage?.getItem && asyncStorage?.setItem ? new AsyncStorageKeyStore(asyncStorage) : null,
+      deviceId: () => this.devices._inAppDeviceId(),
+      externalId: () => this.devices._currentExternalId(),
+      tokenSource: { get: async () => this.devices._identityTokenOf() ?? null, renew: () => this.devices._renewIdentityTokenForInApp() },
+      platform: () => this._platform ?? (RNPlatform?.OS === 'android' ? 'android' : 'ios'),
+      appVersion: () => deviceInfo.collect().appVersion,
+      locale: () => readLocalization().locale,
+      appState: RNAppState,
+      linking: RNLinking,
+      setAttribute: async (key, value) => { await this.devices.updateMetadata({ [key]: value }); },
+      permission: { get: async () => (await resolvePushProvider()?.getPermissionStatus?.()) ?? null, request: async () => (await resolvePushProvider()?.requestPermissions()) ?? null },
+      attach: (control) => {
+        this._listenForTaps(); // the taps feed the push_open trigger; the push received in the foreground refreshes the set
+        const off = this._displayAdapter.onReceived(() => control.pushReceived());
+        this._trackingUnsubscribes.push(off);
+        return off;
+      },
+      autoStart: config.inApp?.autoStart,
+    });
+    this.inApp = this._inApp.api;
+    this.devices._inApp = {
+      identityChanged: (externalId) => { void this._inApp.api.control.identityChanged(externalId).catch(() => undefined); },
+      registered: (answer) => { void this._inApp.credential.adopt(answer); },
+      track: (name) => { this._inApp.api.track(name); },
+    };
+
     this._autoTrack = config.autoTrack !== false;
     this._handleDeepLinks = config.handleDeepLinks === true;
     this._allowList = _parseAllowList(config.deepLinkAllowList);
@@ -3553,6 +3614,7 @@ export class PushClient {
       () => this._queue?.wipe(),
       () => this.registration.reset(),
       () => this._eraseKeys(),
+      () => this._wipeInApp(),
     ];
     for (const step of steps) {
       try { await step(); } catch { /* best effort: the next step still runs */ }
@@ -3597,6 +3659,12 @@ export class PushClient {
   public async enableSDK(): Promise<void> {
     await this._gate.enable();
     this._queue?.tokenSet();
+  }
+
+  /** The cache, the state and the queued events of the in-app messages, and the secret of the device. */
+  private async _wipeInApp(): Promise<void> {
+    await this._inApp.api.clear();
+    await this._inApp.credential.forget();
   }
 
   /** The install id and the public key of request signing, in each store, and the signing key in the native signer. */
@@ -3667,6 +3735,7 @@ export class PushClient {
       if (this._autoTrack && info.notificationId) this._trackDismissedOnce(info.notificationId);
       return;
     }
+    this._inApp.api.control.pushOpened(_openedCategory(info)); // the push_open trigger of the in-app messages (no effect until they start)
     if (this._autoTrack && info.notificationId) {
       // The body of the push is an `opened`; an action button is one `clicked` with the id of the button, never both.
       if (_isDefaultAction(info.actionId)) this.devices.trackOpen(info.notificationId);
@@ -3802,6 +3871,7 @@ export class PushClient {
     this._openedHandlers = [];
     this._pendingLaunchTap = null;
     this._responseListening = false;
+    this._inApp.api.control.destroy();
     if (this._batcher) { void this._batcher.handOff(); this._batcher.destroy(); } // what waits its delay goes to the queue
     this._queue?.destroy();
   }
@@ -4085,6 +4155,28 @@ export class Devices {
    * never written to a store, the offline queue or a log. Emptied by `unregister` and `forgetDevice`.
    */
   private readonly _identityTokens = new Map<string, string>();
+  /** @internal The in-app messages, told about the identity, the registration and the events of the app. */
+  _inApp: { identityChanged(externalId: string | null): void; registered(answer: unknown): void; track(name: string): void } | null = null;
+  /** @internal The token kept for the user of the last identify, or undefined. */
+  _identityTokenOf(): string | undefined { return this._externalId ? this._identityTokens.get(this._externalId) : undefined; }
+  /** @internal A new token for that user from the provider, or a rejection. */
+  async _renewIdentityTokenForInApp(): Promise<string> {
+    const fresh = this._externalId ? await this._renewIdentityToken(this._externalId) : null;
+    if (!fresh) throw new Error('identity_token_unavailable');
+    return fresh;
+  }
+  /** @internal */
+  _currentExternalId(): string | undefined { return this._externalId; }
+  /** @internal The id the device registers with (the signing one when request signing is on, else the install id). */
+  async _inAppDeviceId(): Promise<string | undefined> {
+    if (this._signingSession) {
+      try {
+        await this._signingSession.ensureInitialized();
+        if (this._signingSession.deviceId) return this._signingSession.deviceId;
+      } catch { /* the install id is used */ }
+    }
+    return this._installId();
+  }
   /** The provider calls under way, by `externalId`: calls of one user that expire together share one. */
   private readonly _renewals = new Map<string, Promise<string | null>>();
   /** Changes at every logout, so a renewal that ends after it does not bring a token back. */
@@ -4141,6 +4233,7 @@ export class Devices {
   /** The user and the tokens the client holds, for `wipeLocalData`. @internal */
   _eraseIdentity(): void {
     this._externalId = undefined;
+    this._inApp?.identityChanged(null);
     this._forgetIdentityTokens();
   }
 
@@ -4293,6 +4386,8 @@ export class Devices {
         }),
       );
       if (data.user) this._externalId = data.user.externalId;
+      this._inApp?.registered(result);
+      if (data.user) this._inApp?.identityChanged(data.user.externalId);
       return result;
     } catch (error) {
       throw _operationError('register', error);
@@ -4349,6 +4444,7 @@ export class Devices {
       );
       const previous = this._externalId;
       this._externalId = user.externalId;
+      this._inApp?.identityChanged(user.externalId);
       if (previous !== user.externalId) await this._recordIdentityChange(previous ?? '', user.externalId, token);
       return result;
     } catch (error) {
@@ -4396,6 +4492,7 @@ export class Devices {
       });
       const previous = this._externalId;
       this._externalId = undefined;
+      this._inApp?.identityChanged(null);
       if (previous) await this._recordIdentityChange(previous, '', token);
       return result;
     } catch (error) {
@@ -4556,6 +4653,7 @@ export class Devices {
       );
       return;
     }
+    this._inApp?.track(name); // the same call feeds the in-app messages
     const token = pushToken || this._getToken();
     if (!token) return;
     await this._report("/v1/notifications/track", { event: name, push_token: token }, true);
@@ -5033,3 +5131,14 @@ import { randomHex } from './random'
 
 export { createNotificationHandler, handleImagePushBackgroundEvent, handleImagePushInitialNotification, getForeignInitialNotification } from './image-push'
 export type { DefaultNotificationBehavior, ImagePushOptions, NotificationBehaviorLike, NotificationHandlerFn } from './image-push'
+export type { InAppApi, BeforeDisplayHook, BeforeDisplayDecision, ExplainReason, InAppEventMap, MessageRef, CustomRenderer, CustomRenderControls, CustomRenderPayload } from './inapp'
+
+// `client.inbox` (src/inbox.ts) is attached after the class, so no cited line of this file moves.
+import { attachInbox } from './inbox'
+import type { InboxApi } from './inbox'
+
+export interface PushClient {
+  readonly inbox: InboxApi
+}
+
+attachInbox(PushClient, { appState: () => RNAppState, asyncStorage: () => OptAsyncStorage?.default ?? OptAsyncStorage })

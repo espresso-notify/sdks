@@ -62,6 +62,7 @@ async function fill(client: any, sdk: any, stores: FakeStore[]) {
   const ticket = await client.registration.plan('register', { token: 'ExponentPushToken[forget-device]' })
   await client.registration.commit(ticket)
   await client.queueStats()
+  await client._inApp.credential.adopt({ in_app_device_secret: 'secret-of-the-device-0123456789abcdefghijklmnop' }) // the secret of the in-app messages (esp.inapp.)
   for (const entry of Object.values(sdk.RN_STORAGE_KEYS) as string[]) expect(held(stores, entry)).toBe(true)
 }
 

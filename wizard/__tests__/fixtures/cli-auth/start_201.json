@@ -1,0 +1,6 @@
+{
+  "expires_in": 600,
+  "interval": 3,
+  "session_id": "<session_id>",
+  "user_code": "<user_code>"
+}

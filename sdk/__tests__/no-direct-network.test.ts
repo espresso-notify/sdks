@@ -138,6 +138,19 @@ describe('the SDK sources reach the network in one place (SPT-27)', () => {
   it('holds exactly one fetch( call, inside FetchTransport, no other use of fetch and no XMLHttpRequest (not even in a comment)', () => {
     const totals = sources.map((path) => ({ file: relative(SRC, path), ...scanFetch(readFileSync(path, 'utf8')) }));
     expect(totals.filter((t) => t.calls > 0 || t.identifiers > 0)).toEqual([
+      // The copy of the shared core (src/core, made by scripts/sync_sdk_core.py): its ports name the `fetch` the SDK hands the engine and fall back to the
+      // global only in `defaultPorts()`, which the SDK does not call; the in-app messages go out through the transport of the SDK like everything else.
+      { file: 'core/http.ts', calls: 1, identifiers: 1, insideFetchTransport: 0 },
+      // The inbox of the core only names the `fetch` port it is handed (the SDK hands it the transport, see inbox.ts); it never calls the global.
+      { file: 'core/inbox/client.ts', calls: 0, identifiers: 3, insideFetchTransport: 0 },
+      { file: 'core/inbox/types.ts', calls: 0, identifiers: 1, insideFetchTransport: 0 },
+      { file: 'core/ports.ts', calls: 1, identifiers: 3, insideFetchTransport: 0 },
+      // The in-app messages: `inapp/network.ts` holds the two ways they reach the network (the transport of the SDK for the API, the global for the public
+      // documents and images of the messages), and `inapp/index.ts` hands the first to the core as its `fetch` port.
+      { file: 'inapp/index.ts', calls: 0, identifiers: 1, insideFetchTransport: 0 },
+      { file: 'inapp/network.ts', calls: 0, identifiers: 1, insideFetchTransport: 0 },
+      // The inbox hands the core the transport of the SDK as its `fetch` port (apiFetch), exactly as the in-app messages do.
+      { file: 'inbox-impl.ts', calls: 0, identifiers: 1, insideFetchTransport: 0 },
       { file: 'index.ts', calls: 1, identifiers: 1, insideFetchTransport: 1 },
     ]);
     const xhr = sources.filter((path) => /XMLHttpRequest/.test(readFileSync(path, 'utf8'))).map((path) => relative(SRC, path));

@@ -1,0 +1,87 @@
+// The inbox of the web client, loaded the first time `push.inbox` is used (src/inbox.ts is the small part a page always carries).
+// The page client feeds it the user of the last `identify`, the identity token source it already has and the hints (a push that reached the page,
+// the page becoming visible again). The token is asked of the source for every call and never stored, logged or queued here.
+import { createInboxClient } from "./core/inbox";
+import type { InboxClient } from "./core/inbox";
+import { createStorageAdapter } from "./core/storage";
+import type { InboxApi, WebInbox, WebInboxOptions } from "./inbox";
+
+const ORIGIN_HELP = "origin_not_allowed: add the origin of this page to the allowed web origins of the project in the dashboard, then reload the page.";
+
+const CALLS = "refresh loadMore summary counts markSeen markRead markUnread archive unarchive remove click markAllSeen markAllRead archiveRead archiveAll removeAll getConfig hint".split(" ");
+
+export function createInboxImpl(options: WebInboxOptions): WebInbox {
+  const c = options.client;
+  // The person the inbox shows: the identified user, when the page can prove it (a provider, or a token passed to identify).
+  const user = (): string | undefined => {
+    const id = c.identifiedExternalId;
+    return id && (c.identityTokens.provider !== undefined || c.identityTokens.tokenOf(id)) ? id : undefined;
+  };
+  const win = options.win || (globalThis as unknown as { window?: Window }).window;
+  const doc = win && win.document;
+  let local: Storage | null = null;
+  try {
+    local = (win && win.localStorage) || null;
+  } catch {
+    local = null;
+  }
+  const BroadcastChannelCtor = win && (win as unknown as { BroadcastChannel?: new (name: string) => never }).BroadcastChannel;
+  const client: InboxClient = createInboxClient({
+    baseUrl: options.apiUrl,
+    projectKey: c.projectId,
+    tokenSource: {
+      get: async () => {
+        const id = user();
+        return id ? c.identityTokens.tokenOf(id) ?? (await c.identityTokens.renewFor(id)) : null;
+      },
+      renew: async () => {
+        const id = user();
+        const fresh = id && (await c.identityTokens.renewFor(id));
+        if (!fresh) throw new Error("identity_token_unavailable");
+        return fresh;
+      },
+    },
+    user: user() ?? null,
+    storage: local ? createStorageAdapter(local) : undefined,
+    broadcast: BroadcastChannelCtor ? (name) => new BroadcastChannelCtor(name) : undefined,
+    headers: { "X-Espresso-SDK": `web/${options.version}` },
+    lifecycle: doc
+      ? (handlers) => {
+          const onVisibility = (): void => (doc.visibilityState === "hidden" ? handlers.background() : handlers.foreground());
+          const onOnline = (): void => handlers.online();
+          doc.addEventListener("visibilitychange", onVisibility);
+          win!.addEventListener("online", onOnline);
+          return () => {
+            doc.removeEventListener("visibilitychange", onVisibility);
+            win!.removeEventListener("online", onOnline);
+          };
+        }
+      : undefined,
+  });
+  // A push that reached the page (forwarded by the service worker) tells the core that fresh data may be waiting.
+  try {
+    const worker = win && win.navigator && win.navigator.serviceWorker;
+    if (worker) {
+      worker.addEventListener("message", (event: MessageEvent) => {
+        if (event.data && event.data.type === "espresso:push") void client.hint("push_received");
+      });
+    }
+  } catch {
+    // A page without a service worker has no push to hint with; the visibility hint still works.
+  }
+
+  const api: Record<string, unknown> = { subscribe: client.subscribe, getSnapshot: client.getSnapshot };
+  for (const name of CALLS) {
+    api[name] = async (...args: unknown[]) => {
+      client.setUser(user() ?? null);
+      try {
+        return await (client as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[name](...args);
+      } catch (error) {
+        // The one 403 whose fix is on the integrator's side says so; the `code` stays what the API sent.
+        if (error && (error as { code?: unknown }).code === "origin_not_allowed") (error as Error).message = ORIGIN_HELP;
+        throw error;
+      }
+    };
+  }
+  return { api: api as unknown as InboxApi, userChanged: () => client.setUser(user() ?? null) };
+}

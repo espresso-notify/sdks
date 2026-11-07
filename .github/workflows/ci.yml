@@ -1,10 +1,10 @@
 name: CI
 
-# Runs in the public SDK repository: the jest suites of both packages, and proof that the committed `dist` is what the
-# source builds to. This file is copied here from the private monorepo on every sync; do not edit it here, the next sync
+# Runs in the public SDK repository: the jest suites of the three packages (the two SDKs and the setup wizard), and proof that the
+# committed `dist` is what the source builds to. This file is copied here from the private monorepo on every sync; do not edit it here, the next sync
 # replaces it.
 #
-# `dist-reproducible` rebuilds `sdk/dist` and `sdk-web/dist` from `src` (`scripts/verify-dist.mjs`) and fails if the
+# `dist-reproducible` rebuilds `sdk/dist`, `sdk-web/dist` and `wizard/dist` from `src` (`scripts/verify-dist.mjs`) and fails if the
 # committed `dist` is not, byte for byte, what the code builds to. The build is deterministic (`typescript` is pinned to an
 # exact version; the code is readable, not obfuscated). Anyone who clones the repository can run the same check:
 # `cd sdk && npm ci --ignore-scripts && npm run verify:dist`.
@@ -26,7 +26,7 @@ concurrency:
 jobs:
   sdk-jest:
     name: sdk (React Native) jest
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
@@ -46,7 +46,7 @@ jobs:
 
   sdk-web-jest:
     name: sdk-web jest
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -64,14 +64,46 @@ jobs:
       - name: Run jest
         run: npm test
 
+  wizard-jest:
+    name: wizard (setup wizard) jest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: wizard
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            wizard/package-lock.json
+            wizard/__tests__/oracle/package-lock.json
+            sdk/package-lock.json
+      # --ignore-scripts: nothing the wizard or its tests need runs an install script.
+      - run: npm ci --ignore-scripts
+      # The tests read project.pbxproj with a second reader that lives in its own folder.
+      - name: Install the test oracle
+        working-directory: wizard/__tests__/oracle
+        run: npm ci --ignore-scripts
+      # Some tests run the real `expo prebuild` offline; they use the Expo CLI installed in the SDK folder.
+      - name: Install the Expo CLI the tests run (from the SDK folder)
+        working-directory: sdk
+        run: npm ci --ignore-scripts
+      - name: Run jest
+        run: npm test
+
   dist-reproducible:
     name: tracked dist equals the rebuilt source (${{ matrix.package }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        package: [sdk, sdk-web]
+        package: [sdk, sdk-web, wizard]
     defaults:
       run:
         working-directory: ${{ matrix.package }}

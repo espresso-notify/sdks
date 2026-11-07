@@ -1,0 +1,8 @@
+{
+  "name": "espresso-notify-wizard-test-oracle",
+  "private": true,
+  "description": "Second reader of project.pbxproj for the tests of the scanner. Kept apart from the package of the wizard because the only published versions of @bacons/xcode are alphas, and the package of the wizard pins every tool to a release. Run `npm ci` in this folder before the tests.",
+  "devDependencies": {
+    "@bacons/xcode": "1.0.0-alpha.33"
+  }
+}

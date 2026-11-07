@@ -1,12 +1,9 @@
 {
   "name": "@espresso-notify/react-native",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Push notifications for React Native and Expo apps on iOS and Android, through FCM and APNs, with one API and a dashboard.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "bin": {
-    "espresso-notify": "bin/setup.js"
-  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -21,7 +18,6 @@
   },
   "files": [
     "dist",
-    "bin",
     "app.plugin.js",
     "SECURITY.md",
     "LICENSE",
@@ -94,7 +90,7 @@
   "bugs": {
     "url": "https://github.com/espresso-notify/sdks/issues"
   },
-  "homepage": "https://docs.espressonotify.com/docs/react-native",
+  "homepage": "https://espressonotify.com",
   "peerDependencies": {
     "@react-native-async-storage/async-storage": ">=1.24.0",
     "@react-native-firebase/app-check": ">=20.5.0 <26",
@@ -112,7 +108,8 @@
     "react-native-ios-appattest": ">=0.10.0",
     "react-native-notify-kit": ">=9.7.0",
     "react-native-secure-sign": ">=0.0.2",
-    "react-native-ssl-public-key-pinning": ">=1.2.6"
+    "react-native-ssl-public-key-pinning": ">=1.2.6",
+    "react-native-webview": ">=13.0.0"
   },
   "peerDependenciesMeta": {
     "@react-native-async-storage/async-storage": {
@@ -161,6 +158,9 @@
       "optional": true
     },
     "react-native-ssl-public-key-pinning": {
+      "optional": true
+    },
+    "react-native-webview": {
       "optional": true
     }
   },

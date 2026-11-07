@@ -178,6 +178,10 @@ const ALLOWED: { call: Call; why?: string }[] = [
     call: { file: 'image-push.ts', method: 'warn', start: '[espresso-notify] A push with an image arrived w', shape: 'S' },
   },
   {
+    // The in-app messages, development only (a fixed text, no value): a message waited 5 seconds and no InAppHost is mounted.
+    call: { file: 'inapp/index.ts', method: 'warn', start: '[espresso-notify] host_not_mounted: an in-app me', shape: 'S' },
+  },
+  {
     call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] Neither expo-secure-store nor ', shape: 'S' },
   },
   {

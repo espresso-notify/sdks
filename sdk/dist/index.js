@@ -922,7 +922,7 @@ exports.RN_STORAGE_KEYS = {
     signingPublicKey: 'espresso.signingPublicKey',
     eventQueue: 'espresso.eventQueue.',
     registration: 'espresso.registration.',
-    consent: 'espresso.consent',
+    consent: 'espresso.consent', inApp: 'esp.inapp.', // the prefix of src/inapp/keys.ts (a test keeps the two equal)
 };
 /**
  * The key that `wipeLocalData` keeps on purpose: the choice of `disableSDK` holds until `enableSDK`, an erase included
@@ -1287,7 +1287,7 @@ class FetchTransport {
     }
     request(path_1) {
         return __awaiter(this, arguments, void 0, function* (path, options = {}) {
-            var _a, _b;
+            var _a, _b, _c, _d;
             const url = `${this.baseURL}${path}`;
             const headers = Object.assign({ Authorization: `Bearer ${this.projectId}`, "Content-Type": "application/json", [transport_1.SDK_HEADER]: transport_1.SDK_HEADER_VALUE }, options.headers);
             const response = yield fetch(url, Object.assign(Object.assign({}, options), { headers }));
@@ -1299,16 +1299,16 @@ class FetchTransport {
                     if (typeof response.text === "function")
                         bodyText = yield response.text();
                 }
-                catch ( /* an unreadable body is no body */_c) { /* an unreadable body is no body */ }
+                catch ( /* an unreadable body is no body */_e) { /* an unreadable body is no body */ }
                 try {
                     const raw = (_b = (_a = response.headers) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, "Retry-After");
                     if (typeof raw === "string")
                         retryAfter = raw;
                 }
-                catch ( /* an unusable header is no header */_d) { /* an unusable header is no header */ }
+                catch ( /* an unusable header is no header */_f) { /* an unusable header is no header */ }
                 throw (0, transport_1.buildHttpError)(response.status, response.statusText, path, bodyText, retryAfter);
             }
-            return (0, transport_1.parseJsonBody)(yield response.text());
+            return (0, etag_1.noteEtag)((0, transport_1.parseJsonBody)(yield response.text()), (_d = (_c = response.headers) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, "ETag"));
         });
     }
 }
@@ -1614,11 +1614,11 @@ class ExpoDisplayAdapter {
         const unsubs = [(0, image_push_1.subscribeImagePushTaps)((info) => cb(info))]; // taps on the push images notify-kit draws (image-push.ts)
         let launchKey;
         const toInfo = (response, coldStart) => {
-            var _a, _b;
+            var _a, _b, _c, _d, _e;
             const data = _expoContentData((_b = (_a = response === null || response === void 0 ? void 0 : response.notification) === null || _a === void 0 ? void 0 : _a.request) === null || _b === void 0 ? void 0 : _b.content);
             const actionId = response === null || response === void 0 ? void 0 : response.actionIdentifier;
             const dismissId = Notifications === null || Notifications === void 0 ? void 0 : Notifications.DISMISS_ACTION_IDENTIFIER;
-            const info = { notificationId: _idOfData(data), actionId, data, coldStart };
+            const info = Object.assign({ notificationId: _idOfData(data), actionId, data, coldStart }, (typeof ((_e = (_d = (_c = response === null || response === void 0 ? void 0 : response.notification) === null || _c === void 0 ? void 0 : _c.request) === null || _d === void 0 ? void 0 : _d.content) === null || _e === void 0 ? void 0 : _e.categoryIdentifier) === 'string' ? { category: response.notification.request.content.categoryIdentifier } : {}));
             if (dismissId && actionId === dismissId)
                 info.dismissed = true;
             return info;
@@ -2919,6 +2919,22 @@ function _validActionId(actionId) {
 }
 /** What iOS reports when the user dismisses a push of a category registered with `customDismissAction`. @internal */
 const APPLE_DISMISS_ACTION_IDENTIFIER = 'com.apple.UNNotificationDismissActionIdentifier';
+/** The category of the notification that was tapped, for the push_open trigger: the adapter's, else a text key of the push data. @internal */
+function _openedCategory(info) {
+    var _a;
+    if (typeof info.category === 'string' && info.category)
+        return info.category;
+    const data = (_a = info.data) !== null && _a !== void 0 ? _a : {};
+    for (const key of ['categoryId', 'category_id', 'category']) {
+        const value = data[key];
+        if (typeof value === 'string' && value)
+            return value;
+    }
+    return undefined;
+}
+// The in-app messages (see src/inapp): the engine, the host store and the secret of the device behind `client.inApp`.
+const inapp_1 = require("./inapp");
+const etag_1 = require("./inapp/etag");
 /**
  * True for the response of a dismissal (a swipe away), not a tap: the Apple identifier, or the constant that
  * expo-notifications exports when a version of it does. A dismissal is never an open. @internal
@@ -2930,7 +2946,7 @@ function _isDismissAction(actionId) {
 }
 class PushClient {
     constructor(config) {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         /** All active auto-tracking unsubscribes — cleaned up in destroy(). */
         this._trackingUnsubscribes = [];
         /** The handlers of onNotificationOpened, in the order they were registered. */
@@ -3056,6 +3072,37 @@ class PushClient {
             })
             : null;
         this.devices = new Devices(this._transport.request.bind(this._transport), () => this._pushToken, () => this._platform, () => this._provider, deviceInfo, this._displayAdapter, signingSession, attestationProvider, this._queue, this._batcher, typeof config.identityTokenProvider === 'function' ? config.identityTokenProvider : null, queueStore.store, () => this.wipeLocalData(), this._gate, this._gateTransport.requestFast.bind(this._gateTransport));
+        const asyncStorage = (_h = OptAsyncStorage === null || OptAsyncStorage === void 0 ? void 0 : OptAsyncStorage.default) !== null && _h !== void 0 ? _h : OptAsyncStorage;
+        this._inApp = (0, inapp_1.createNativeInApp)({
+            projectKey: this.projectId,
+            baseUrl: this.baseURL,
+            transport: this._transport,
+            secretStore: queueStore.store,
+            cacheStore: config._queueStore ? queueStore.store : (asyncStorage === null || asyncStorage === void 0 ? void 0 : asyncStorage.getItem) && (asyncStorage === null || asyncStorage === void 0 ? void 0 : asyncStorage.setItem) ? new AsyncStorageKeyStore(asyncStorage) : null,
+            deviceId: () => this.devices._inAppDeviceId(),
+            externalId: () => this.devices._currentExternalId(),
+            tokenSource: { get: () => __awaiter(this, void 0, void 0, function* () { var _a; return (_a = this.devices._identityTokenOf()) !== null && _a !== void 0 ? _a : null; }), renew: () => this.devices._renewIdentityTokenForInApp() },
+            platform: () => { var _a; return (_a = this._platform) !== null && _a !== void 0 ? _a : ((RNPlatform === null || RNPlatform === void 0 ? void 0 : RNPlatform.OS) === 'android' ? 'android' : 'ios'); },
+            appVersion: () => deviceInfo.collect().appVersion,
+            locale: () => readLocalization().locale,
+            appState: RNAppState,
+            linking: RNLinking,
+            setAttribute: (key, value) => __awaiter(this, void 0, void 0, function* () { yield this.devices.updateMetadata({ [key]: value }); }),
+            permission: { get: () => __awaiter(this, void 0, void 0, function* () { var _a, _b, _c; return (_c = (yield ((_b = (_a = resolvePushProvider()) === null || _a === void 0 ? void 0 : _a.getPermissionStatus) === null || _b === void 0 ? void 0 : _b.call(_a)))) !== null && _c !== void 0 ? _c : null; }), request: () => __awaiter(this, void 0, void 0, function* () { var _a, _b; return (_b = (yield ((_a = resolvePushProvider()) === null || _a === void 0 ? void 0 : _a.requestPermissions()))) !== null && _b !== void 0 ? _b : null; }) },
+            attach: (control) => {
+                this._listenForTaps(); // the taps feed the push_open trigger; the push received in the foreground refreshes the set
+                const off = this._displayAdapter.onReceived(() => control.pushReceived());
+                this._trackingUnsubscribes.push(off);
+                return off;
+            },
+            autoStart: (_j = config.inApp) === null || _j === void 0 ? void 0 : _j.autoStart,
+        });
+        this.inApp = this._inApp.api;
+        this.devices._inApp = {
+            identityChanged: (externalId) => { void this._inApp.api.control.identityChanged(externalId).catch(() => undefined); },
+            registered: (answer) => { void this._inApp.credential.adopt(answer); },
+            track: (name) => { this._inApp.api.track(name); },
+        };
         this._autoTrack = config.autoTrack !== false;
         this._handleDeepLinks = config.handleDeepLinks === true;
         this._allowList = _parseAllowList(config.deepLinkAllowList);
@@ -3113,6 +3160,7 @@ class PushClient {
                 () => { var _a; return (_a = this._queue) === null || _a === void 0 ? void 0 : _a.wipe(); },
                 () => this.registration.reset(),
                 () => this._eraseKeys(),
+                () => this._wipeInApp(),
             ];
             for (const step of steps) {
                 try {
@@ -3165,6 +3213,13 @@ class PushClient {
             var _a;
             yield this._gate.enable();
             (_a = this._queue) === null || _a === void 0 ? void 0 : _a.tokenSet();
+        });
+    }
+    /** The cache, the state and the queued events of the in-app messages, and the secret of the device. */
+    _wipeInApp() {
+        return __awaiter(this, void 0, void 0, function* () {
+            yield this._inApp.api.clear();
+            yield this._inApp.credential.forget();
         });
     }
     /** The install id and the public key of request signing, in each store, and the signing key in the native signer. */
@@ -3246,6 +3301,7 @@ class PushClient {
                 this._trackDismissedOnce(info.notificationId);
             return;
         }
+        this._inApp.api.control.pushOpened(_openedCategory(info)); // the push_open trigger of the in-app messages (no effect until they start)
         if (this._autoTrack && info.notificationId) {
             // The body of the push is an `opened`; an action button is one `clicked` with the id of the button, never both.
             if (_isDefaultAction(info.actionId))
@@ -3392,6 +3448,7 @@ class PushClient {
         this._openedHandlers = [];
         this._pendingLaunchTap = null;
         this._responseListening = false;
+        this._inApp.api.control.destroy();
         if (this._batcher) {
             void this._batcher.handOff();
             this._batcher.destroy();
@@ -3666,12 +3723,41 @@ class Devices {
          * never written to a store, the offline queue or a log. Emptied by `unregister` and `forgetDevice`.
          */
         this._identityTokens = new Map();
+        /** @internal The in-app messages, told about the identity, the registration and the events of the app. */
+        this._inApp = null;
         /** The provider calls under way, by `externalId`: calls of one user that expire together share one. */
         this._renewals = new Map();
         /** Changes at every logout, so a renewal that ends after it does not bring a token back. */
         this._identityEpoch = 0;
         /** One-shot warn guard so attest() never spams logs on every boot. */
         this._attestWarned = false;
+    }
+    /** @internal The token kept for the user of the last identify, or undefined. */
+    _identityTokenOf() { return this._externalId ? this._identityTokens.get(this._externalId) : undefined; }
+    /** @internal A new token for that user from the provider, or a rejection. */
+    _renewIdentityTokenForInApp() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const fresh = this._externalId ? yield this._renewIdentityToken(this._externalId) : null;
+            if (!fresh)
+                throw new Error('identity_token_unavailable');
+            return fresh;
+        });
+    }
+    /** @internal */
+    _currentExternalId() { return this._externalId; }
+    /** @internal The id the device registers with (the signing one when request signing is on, else the install id). */
+    _inAppDeviceId() {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (this._signingSession) {
+                try {
+                    yield this._signingSession.ensureInitialized();
+                    if (this._signingSession.deviceId)
+                        return this._signingSession.deviceId;
+                }
+                catch ( /* the install id is used */_a) { /* the install id is used */ }
+            }
+            return this._installId();
+        });
     }
     /**
      * Runs a call that carries an identity token. The token is the one the app passed, else the one kept for
@@ -3723,7 +3809,9 @@ class Devices {
     }
     /** The user and the tokens the client holds, for `wipeLocalData`. @internal */
     _eraseIdentity() {
+        var _a;
         this._externalId = undefined;
+        (_a = this._inApp) === null || _a === void 0 ? void 0 : _a.identityChanged(null);
         this._forgetIdentityTokens();
     }
     /** The logout: no token of any user stays in the client. */
@@ -3793,7 +3881,7 @@ class Devices {
      */
     register(data) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e;
+            var _a, _b, _c, _d, _e, _f, _g;
             const pushToken = data.pushToken || this._getToken();
             const platform = data.platform || this._getPlatform();
             if (!pushToken || !platform) {
@@ -3849,7 +3937,7 @@ class Devices {
                         payload.signing_key_type = 'ecdsa_p256';
                     }
                 }
-                catch (_f) {
+                catch (_h) {
                     // best-effort: if key generation fails, proceed without signing fields
                 }
             }
@@ -3861,6 +3949,9 @@ class Devices {
                 }));
                 if (data.user)
                     this._externalId = data.user.externalId;
+                (_f = this._inApp) === null || _f === void 0 ? void 0 : _f.registered(result);
+                if (data.user)
+                    (_g = this._inApp) === null || _g === void 0 ? void 0 : _g.identityChanged(data.user.externalId);
                 return result;
             }
             catch (error) {
@@ -3874,7 +3965,7 @@ class Devices {
      */
     identify(user, pushToken) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
+            var _a, _b;
             const token = pushToken || this._getToken();
             if (!token) {
                 throw new Error("❌ Validation Error: 'pushToken' is required either in the constructor or in the identify method.");
@@ -3901,6 +3992,7 @@ class Devices {
                 }));
                 const previous = this._externalId;
                 this._externalId = user.externalId;
+                (_b = this._inApp) === null || _b === void 0 ? void 0 : _b.identityChanged(user.externalId);
                 if (previous !== user.externalId)
                     yield this._recordIdentityChange(previous !== null && previous !== void 0 ? previous : '', user.externalId, token);
                 return result;
@@ -3939,6 +4031,7 @@ class Devices {
      */
     unregister(pushToken) {
         return __awaiter(this, void 0, void 0, function* () {
+            var _a;
             const token = pushToken || this._getToken();
             if (!token) {
                 throw new Error("❌ Validation Error: 'pushToken' is required either in the constructor or in the unregister method.");
@@ -3950,6 +4043,7 @@ class Devices {
                 });
                 const previous = this._externalId;
                 this._externalId = undefined;
+                (_a = this._inApp) === null || _a === void 0 ? void 0 : _a.identityChanged(null);
                 if (previous)
                     yield this._recordIdentityChange(previous, '', token);
                 return result;
@@ -4105,12 +4199,14 @@ class Devices {
      */
     trackEvent(name, pushToken) {
         return __awaiter(this, void 0, void 0, function* () {
+            var _a;
             if (typeof name !== 'string' || !CUSTOM_EVENT_NAME.test(name) || RESERVED_EVENT_NAMES.has(name)) {
                 console.warn('[espresso-notify] trackEvent: the name passed is not a valid event name and was not sent. ' +
                     'Use 1 to 64 letters, digits, "_", ".", ":" or "-", starting with a letter or a digit, ' +
                     'and not one of opened, clicked, received, dismissed, converted or app_opened.');
                 return;
             }
+            (_a = this._inApp) === null || _a === void 0 ? void 0 : _a.track(name); // the same call feeds the in-app messages
             const token = pushToken || this._getToken();
             if (!token)
                 return;
@@ -4566,3 +4662,6 @@ Object.defineProperty(exports, "createNotificationHandler", { enumerable: true, 
 Object.defineProperty(exports, "handleImagePushBackgroundEvent", { enumerable: true, get: function () { return image_push_2.handleImagePushBackgroundEvent; } });
 Object.defineProperty(exports, "handleImagePushInitialNotification", { enumerable: true, get: function () { return image_push_2.handleImagePushInitialNotification; } });
 Object.defineProperty(exports, "getForeignInitialNotification", { enumerable: true, get: function () { return image_push_2.getForeignInitialNotification; } });
+// `client.inbox` (src/inbox.ts) is attached after the class, so no cited line of this file moves.
+const inbox_1 = require("./inbox");
+(0, inbox_1.attachInbox)(PushClient, { appState: () => RNAppState, asyncStorage: () => { var _a; return (_a = OptAsyncStorage === null || OptAsyncStorage === void 0 ? void 0 : OptAsyncStorage.default) !== null && _a !== void 0 ? _a : OptAsyncStorage; } });

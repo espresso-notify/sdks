@@ -1,23 +1,32 @@
 name: Publish SDK to npm (provenance)
 
-# STAGES the two SDK packages on npm WITH provenance (`npm stage publish --provenance`, signed by GitHub through OIDC) from the code
+# STAGES the three packages (the two SDKs and the setup wizard) on npm WITH provenance (`npm stage publish --provenance`, signed by GitHub through OIDC) from the code
 # of this public repository and from a `dist` that the job rebuilds and compares. Provenance is the reason this repository is public:
 # npm only signs it for a public source repository, and the statement links each published version to the commit and the run.
 # This file is copied here from the private monorepo on every sync; do not edit it here, the next sync replaces it.
 #
-# The job never publishes. The Trusted Publisher of each package is registered WITHOUT "Allow npm publish" (owner decision of
+# The normal path never publishes. The Trusted Publisher of each package is registered WITHOUT "Allow npm publish" (owner decision of
 # 2026-10-23), so the workflow can only stage: the version waits on npm, not public, until a maintainer approves it with 2FA, on
 # npmjs.com (the package page, tab "Staged Packages", button "Approve") or with `npm stage approve <stage-id>`
 # (`npm stage list <package>` shows the id). Approving needs a person; no token or OIDC identity can do it.
+#
+# The FIRST publish of a package is the one exception. Staged publishing needs the package to exist on npm already, and a package is
+# created by its first publish, so a manual run with `first_publish` ON does `npm publish --provenance --access public` once, with the
+# token NPM_TOKEN of the environment `npm-publish`, from the same tarball and after the same checks as a stage (the way
+# @espresso-notify/react-native 0.0.1 went out). It runs only by hand, only from the tag of the
+# package and of the version in `package.json` (Run workflow > Use workflow from > Tags > `wizard-v0.2.0`), only with `dry_run` OFF to upload,
+# and it FAILS if the package already exists on npm, so it can never publish a second version. Afterwards: register the Trusted Publisher
+# (allowing only `npm stage publish`) and DELETE the token and the secret; every later release goes by the stage path.
 #
 # What each condition below does (each is a condition the repository must keep, but they do not all stop a run the same way):
 #   1. npm: own the `@espresso-notify` scope and turn on 2FA. Then EITHER register this workflow (`publish-sdk.yml`, environment
 #      `npm-publish`) as the "Trusted Publisher" of each package on npm, allowing only `npm stage publish` (no token; needs npm
 #      11.15.0 or newer, which the job checks), OR create a granular token for the two packages and store it as the secret `NPM_TOKEN`
-#      of the environment `npm-publish` (staging works with any token type). Both packages must already exist on npm. Without a
+#      of the environment `npm-publish` (staging works with any token type). A package must already exist on npm to be staged (the first
+#      publish below creates it). Without a
 #      Trusted Publisher or a token, the login or the stage step fails and nothing is staged.
 #   2. GitHub: create the environment `npm-publish` (Settings > Environments) with required reviewers, limited to the branch `main`
-#      and to the tags `react-native-v*` and `web-v*`. This is what makes a person approve each run before the job starts. The
+#      and to the tags `react-native-v*`, `web-v*` and `wizard-v*`. This is what makes a person approve each run before the job starts. The
 #      workflow does not check it: if the environment does not exist, GitHub creates it on the first run with no required reviewers,
 #      so a run would go ahead with no approval. Configure it before turning on item 3.
 #   3. GitHub: create the repository variable `NPM_PUBLISH_ENABLED` with the value `true`. Without it the `select` job is skipped
@@ -31,14 +40,24 @@ name: Publish SDK to npm (provenance)
 # How to use it once set up:
 #   - By hand: Actions > "Publish SDK to npm" > Run workflow, on `main`. `dry_run` is ON by default: everything runs and ends in
 #     `npm stage publish --dry-run`. Turn it off to stage for real.
-#   - By tag: `git tag react-native-v0.0.1` or `git tag web-v0.0.1` (the version of the tag must be the one in `package.json`) and
+#   - By tag: `git tag react-native-v0.0.1`, `git tag web-v0.0.1` or `git tag wizard-v0.2.0` (the version of the tag must be the one in `package.json`) and
 #     `git push origin <tag>`. A tag stages for real, after the environment approves. The summary of the run says that the
 #     version is staged and where to approve it.
+#   - First publish of a package that is not on npm yet: push the tag as above, CANCEL the run that the tag starts (it would stage, and
+#     staging a package that does not exist fails; the runs share the group `publish-sdk`, so the manual one would wait for it), then
+#     Actions > "Publish SDK to npm" > Run workflow, "Use workflow from" the tag, the package, `first_publish` ON, `dry_run` OFF. Needs the secret
+#     NPM_TOKEN in the environment `npm-publish` (a granular token that can create the package). Try it first with `dry_run` ON.
 #
-# Each publication checks the tag, the version, the repository and that the commit is on `main`, installs with
-# `npm ci --ignore-scripts`, runs `npm run verify:dist` (the committed `dist` must be the build of `src`), the tests and a check that
-# neither `dist` nor the tarball holds the API URL placeholder, and only then runs `npm stage publish --provenance --ignore-scripts`
-# (the verified `dist` is what is uploaded; `prepublishOnly` rebuilds nothing).
+# A publication has two jobs. `build` (read-only token, no `id-token`, no environment) checks the tag, the version, the repository and that the
+# commit is on `main`, installs with `npm ci --ignore-scripts`, runs the tests, a check that neither `dist` nor the tarball holds the API
+# URL placeholder and `npm run verify:dist` (the committed `dist` must be the build of `src`), then packs a tarball with
+# `npm pack --ignore-scripts` (the wizard also gets a CycloneDX bill of materials). That tarball is a test input only: nothing signs it.
+# `publish` (the environment and the `id-token`) checks out the commit being published, installs nothing and runs no code of the package: it
+# refuses a manifest with an install script or bundled dependencies, packs the tarball itself from the committed files with
+# `npm pack --ignore-scripts`, checks the API address inside (for the wizard, the two addresses of its definition, each for exact equality)
+# and that the placeholder is not in `dist`, and only then runs `npm stage publish <file>.tgz --provenance --ignore-scripts` (or, for the first
+# publish only, `npm publish <file>.tgz --provenance --ignore-scripts`), so what is signed is exactly the commit, whatever the job that installed
+# the dependencies produced.
 on:
   workflow_dispatch:
     inputs:
@@ -48,15 +67,21 @@ on:
         options:
           - react-native
           - web
+          - wizard
         required: true
       dry_run:
         description: 'Dry run: do everything except the final upload'
         type: boolean
         default: true
+      first_publish:
+        description: 'First publish of the package (npm publish with the token NPM_TOKEN). Only from the tag of the package and version; fails if the package exists'
+        type: boolean
+        default: false
   push:
     tags:
       - 'react-native-v[0-9]*'
       - 'web-v[0-9]*'
+      - 'wizard-v[0-9]*'
 
 permissions:
   contents: read
@@ -70,7 +95,7 @@ jobs:
   select:
     name: select the package
     if: vars.NPM_PUBLISH_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
@@ -84,31 +109,34 @@ jobs:
           set -euo pipefail
           rn='[{"name":"react-native","dir":"sdk","prefix":"react-native-v"}]'
           web='[{"name":"web","dir":"sdk-web","prefix":"web-v"}]'
+          wizard='[{"name":"wizard","dir":"wizard","prefix":"wizard-v"}]'
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             case "$INPUT_PACKAGE" in
               react-native) pick="$rn" ;;
               web) pick="$web" ;;
+              wizard) pick="$wizard" ;;
               *) echo "unknown package: $INPUT_PACKAGE" >&2; exit 1 ;;
             esac
           else
             case "$REF_NAME" in
               react-native-v[0-9]*) pick="$rn" ;;
               web-v[0-9]*) pick="$web" ;;
+              wizard-v[0-9]*) pick="$wizard" ;;
               *) echo "tag $REF_NAME is not a release tag" >&2; exit 1 ;;
             esac
           fi
           echo "matrix=$pick" >> "$GITHUB_OUTPUT"
 
-  publish:
-    name: stage ${{ matrix.name }}
+  # Builds and tests the package from the code of the repository, and packs a tarball to test. This job cannot sign: it has
+  # no `id-token` and no environment, so no step of the package (install, tests, build scripts) can ask GitHub for a signing identity or
+  # reach the npm secret. Its tarball is never signed: the job `publish` packs its own from the commit.
+  build:
+    name: build ${{ matrix.name }}
     needs: select
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Protected environment: required reviewers and the NPM_TOKEN secret (if a token is used) live here.
-    environment: npm-publish
     permissions:
       contents: read
-      id-token: write # OIDC: signs the provenance (and is the login of the Trusted Publisher, if used)
     strategy:
       fail-fast: false
       matrix:
@@ -124,14 +152,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
-          # no npm cache here: a cache written by the CI of the mirror must not feed the job that publishes
+          # no npm cache here: a cache written by the CI of the mirror must not feed the job that builds what is published
 
       - name: Check the tag, the version and the repository
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
           TAG_PREFIX: ${{ matrix.prefix }}
+          FIRST_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.first_publish || 'false' }}
           REPOSITORY: ${{ github.repository }}
           REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
           COMMIT: ${{ github.sha }}
@@ -140,6 +169,14 @@ jobs:
           version=$(node -p "require('./package.json').version")
           name=$(node -p "require('./package.json').name")
           echo "package: $name@$version"
+
+          # The first publish is only for the tag of this package and version: nothing else may create the package.
+          if [ "${FIRST_PUBLISH:-false}" = "true" ]; then
+            if [ "${REF_TYPE:-}" != "tag" ] || [ "$REF_NAME" != "${TAG_PREFIX}${version}" ]; then
+              echo "first_publish must run from the tag ${TAG_PREFIX}${version} (Use workflow from > Tags > ${TAG_PREFIX}${version}); this run is on ${REF_TYPE:-?} $REF_NAME" >&2
+              exit 1
+            fi
+          fi
 
           if [ "$EVENT_NAME" = "push" ]; then
             expected="${REF_NAME#"$TAG_PREFIX"}"
@@ -171,6 +208,112 @@ jobs:
             exit 1
           fi
 
+      - name: Install (no install scripts)
+        run: npm ci --ignore-scripts
+
+      # The tests of the wizard read project.pbxproj with a second reader that lives in its own folder.
+      - name: Install the test oracle of the wizard
+        if: matrix.name == 'wizard'
+        working-directory: wizard/__tests__/oracle
+        run: npm ci --ignore-scripts
+
+      # Some tests of the wizard run the real `expo prebuild` offline; they use the Expo CLI installed in the SDK folder.
+      - name: Install the Expo CLI the wizard tests run (from the SDK folder)
+        if: matrix.name == 'wizard'
+        working-directory: sdk
+        run: npm ci --ignore-scripts
+
+      - name: Tests
+        run: npm test
+
+      - name: Bill of materials of the wizard
+        if: matrix.name == 'wizard'
+        run: |
+          set -euo pipefail
+          node ../scripts/gen-wizard-sbom.mjs --check .
+          mkdir -p "$RUNNER_TEMP/release"
+          node ../scripts/gen-wizard-sbom.mjs . --out "$RUNNER_TEMP/release/wizard.cdx.json"
+
+      # `npm stage publish --ignore-scripts` skips `prepack`, the guard of the package that refuses a dist built without the API URL,
+      # so the same guard runs here, and the dist inside the tarball that would be uploaded is searched too: `npm pack` alone
+      # (without the build with ESPRESSO_API_URL) makes a tarball whose dist still holds __ESPRESSO_API_URL__, and every client
+      # of it would call a host that does not exist. Only `package/dist/` is searched: SECURITY.md and README.md explain the
+      # guard and may name the placeholder, and they cannot make a client call anything.
+      - name: No API URL placeholder in dist or in the tarball
+        run: |
+          set -euo pipefail
+          node ../scripts/verify-dist.mjs --no-placeholder .
+          out=$(mktemp -d)
+          npm pack --ignore-scripts --silent --pack-destination "$out" > /dev/null
+          for tarball in "$out"/*.tgz; do
+            unpacked=$(mktemp -d)
+            tar -xzf "$tarball" -C "$unpacked" package/dist
+            found=$(grep -rl '__ESPRESSO_API_URL__' "$unpacked/package/dist" || true)
+            if [ -n "$found" ]; then
+              echo "$tarball holds the placeholder __ESPRESSO_API_URL__ in dist; build with ESPRESSO_API_URL=https://api.espressonotify.com npm run build and commit the dist" >&2
+              exit 1
+            fi
+          done
+          echo "no placeholder in dist or in the tarball"
+
+      # The last step that runs code of the repository: from here to `npm pack --ignore-scripts` nothing else runs.
+      - name: The tracked dist is what the source builds to
+        run: npm run verify:dist
+
+      - name: Pack the tarball and record its sha256
+        id: pack
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/release"
+          mkdir -p "$out"
+          tarball=$(npm pack --ignore-scripts --silent --pack-destination "$out" | tail -n 1)
+          sha=$(sha256sum "$out/$tarball" | cut -d ' ' -f 1)
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "### $tarball"
+            echo
+            echo "sha256: \`$sha\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-${{ matrix.name }}
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  # Signs and stages a tarball that THIS job packs from the commit being published. The tarball `build` makes is only a test input (it is
+  # packed in a runner that installed about 800 packages, so nothing it holds is trusted): no step here reads it, parses it or signs it. This job
+  # checks out `github.sha`, installs nothing and runs no script of the package, packs the committed files with `npm pack --ignore-scripts`,
+  # checks what is in the dist of that file and hands it to `npm stage publish`, so the signed file is exactly the commit.
+  publish:
+    name: stage ${{ matrix.name }}
+    needs: [select, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Protected environment: required reviewers and the NPM_TOKEN secret (if a token is used) live here.
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # OIDC: signs the provenance (and is the login of the Trusted Publisher, if used)
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          # no npm cache here: a cache written by the CI of the mirror must not feed the job that publishes
+
+      # The files that are signed are the files of this commit. Nothing from the job `build` is downloaded.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
       - name: Check the npm version
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -195,53 +338,112 @@ jobs:
             echo "no NPM_TOKEN: the Trusted Publisher of the package logs in through OIDC"
           fi
 
-      - name: Install (no install scripts)
-        run: npm ci --ignore-scripts
+      # No manifest that runs a script when the package is installed, or that bundles dependencies, is ever signed, whatever the commit says.
+      # (`node -e` reads one JSON file of the commit; it runs no code of the package.)
+      - name: Refuse a manifest that runs a script at install
+        working-directory: ${{ matrix.dir }}
+        run: |
+          node -e '
+            const manifest = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+            const fail = (why) => { console.error(`${why}; nothing is staged`); process.exit(1); };
+            for (const key of ["preinstall", "install", "postinstall", "prepare", "preuninstall", "uninstall", "postuninstall"]) {
+              if (manifest.scripts && key in manifest.scripts) fail(`package.json runs the script ${key} when the package is installed`);
+            }
+            if ("bundleDependencies" in manifest || "bundledDependencies" in manifest) fail("package.json bundles dependencies");
+          '
 
-      - name: The tracked dist is what the source builds to
-        run: npm run verify:dist
-
-      - name: Tests
-        run: npm test
-
-      # `npm stage publish --ignore-scripts` skips `prepack`, the guard of the package that refuses a dist built without the API URL,
-      # so the same guard runs here, and the dist inside the tarball that would be uploaded is searched too: `npm pack` alone
-      # (without the build with ESPRESSO_API_URL) makes a tarball whose dist still holds __ESPRESSO_API_URL__, and every client
-      # of it would call a host that does not exist. Only `package/dist/` is searched: SECURITY.md and README.md explain the
-      # guard and may name the placeholder, and they cannot make a client call anything.
-      - name: No API URL placeholder in dist or in the tarball
+      # The tarball that is signed is made here, from the files of the commit just checked out: no dependency is installed in this job, so
+      # nothing can have changed a file between the commit and the pack. The tarball of the job `build` is never used.
+      - name: Pack the tarball from the commit
+        id: pack
+        working-directory: ${{ matrix.dir }}
         run: |
           set -euo pipefail
-          node ../scripts/verify-dist.mjs --no-placeholder .
-          out=$(mktemp -d)
-          npm pack --ignore-scripts --silent --pack-destination "$out" > /dev/null
-          for tarball in "$out"/*.tgz; do
-            unpacked=$(mktemp -d)
-            tar -xzf "$tarball" -C "$unpacked" package/dist
-            found=$(grep -rl '__ESPRESSO_API_URL__' "$unpacked/package/dist" || true)
-            if [ -n "$found" ]; then
-              echo "$tarball holds the placeholder __ESPRESSO_API_URL__ in dist; build with ESPRESSO_API_URL=https://api.espressonotify.com npm run build and commit the dist" >&2
-              exit 1
-            fi
-          done
-          echo "no placeholder in dist or in the tarball"
+          out="$RUNNER_TEMP/signed"
+          mkdir -p "$out"
+          tarball=$(npm pack --ignore-scripts --silent --pack-destination "$out" | tail -n 1)
+          case "$tarball" in
+            *[!A-Za-z0-9._-]*|"") echo "the tarball name is not a plain file name: $tarball" >&2; exit 1 ;;
+          esac
+          if [ ! -f "$out/$tarball" ] || [ "$(find "$out" -type f | wc -l | tr -d ' ')" != "1" ]; then
+            echo "the pack did not make exactly the one file $tarball" >&2
+            exit 1
+          fi
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          {
+            echo "### $tarball (packed from the commit by the signing job)"
+            echo
+            echo "sha256: \`$(sha256sum "$out/$tarball" | cut -d ' ' -f 1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the tarball
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          EXPECTED_API_URL: https://api.espressonotify.com
+          EXPECTED_PANEL_URL: https://espressonotify.com
+          PACKAGE: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          case "$TARBALL" in
+            *[!A-Za-z0-9._-]*|"") echo "the tarball name is not a plain file name: $TARBALL" >&2; exit 1 ;;
+          esac
+          file="$RUNNER_TEMP/signed/$TARBALL"
+          if [ ! -f "$file" ]; then
+            echo "$TARBALL was not packed by this job" >&2
+            exit 1
+          fi
+          unpacked=$(mktemp -d)
+          tar -xzf "$file" -C "$unpacked" package/dist
+          if grep -rl '__ESPRESSO_API_URL__' "$unpacked/package/dist" > /dev/null; then
+            echo "$TARBALL holds the placeholder __ESPRESSO_API_URL__ in dist; nothing is staged" >&2
+            exit 1
+          fi
+          if ! grep -rqF "$EXPECTED_API_URL" "$unpacked/package/dist"; then
+            echo "$TARBALL does not hold the API address $EXPECTED_API_URL in dist; nothing is staged" >&2
+            exit 1
+          fi
+          # The wizard defines the two addresses it talks to in one place of its bundle. The address above appears in every bundle (it is the default
+          # of the login), so it proves nothing about that definition: each of the two is read from the definition and compared for exact equality,
+          # and nothing else with an http(s) address may sit in it.
+          if [ "${PACKAGE:-}" = "wizard" ]; then
+            node - "$unpacked/package/dist/wizard.js" "$EXPECTED_API_URL" "$EXPECTED_PANEL_URL" <<'JS'
+          const fs = require('fs');
+          const [file, api, panel] = process.argv.slice(-3);
+          const text = fs.readFileSync(file, 'utf8');
+          const block = /var ENDPOINTS = \{([\s\S]*?)\n\};/.exec(text);
+          const fail = (why) => { console.error(`${why}; nothing is staged`); process.exit(1); };
+          if (!block) fail('the bundle has no definition of the endpoints');
+          const read = (name) => new RegExp(`${name}:\\s*(?:true \\? )?"([^"]*)"`).exec(block[1])?.[1];
+          if (read('api') !== api) fail(`the API address in the definition is ${read('api')}, not ${api}`);
+          if (read('panel') !== panel) fail(`the dashboard address in the definition is ${read('panel')}, not ${panel}`);
+          const urls = block[1].match(/https?:\/\/[^"\s]+/g) || [];
+          if (urls.length !== 2) fail(`the definition holds ${urls.length} addresses, expected 2`);
+          JS
+          fi
+          echo "the tarball is packed from the commit; the API address is $EXPECTED_API_URL"
 
       # Stages, never publishes: the version is not public until a maintainer approves it with 2FA (see the header).
       - name: Stage with provenance
+        if: github.event_name != 'workflow_dispatch' || !inputs.first_publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
           # A tag stages for real; a manual run follows its dry_run input (default: true).
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
-          name=$(node -p "require('./package.json').name")
-          version=$(node -p "require('./package.json').version")
+          case "$TARBALL" in
+            *[!A-Za-z0-9._-]*|"") echo "the tarball name is not a plain file name: $TARBALL" >&2; exit 1 ;;
+          esac
+          file="$RUNNER_TEMP/signed/$TARBALL"
+          name=$(tar -xzOf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).name")
+          version=$(tar -xzOf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
           args=(--provenance --access public --ignore-scripts)
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
             echo "dry run: nothing is uploaded"
           fi
-          npm stage publish "${args[@]}"
+          npm stage publish "$file" "${args[@]}"
           if [ "$DRY_RUN" = "true" ]; then
             {
               echo "### Dry run of $name@$version"
@@ -256,5 +458,71 @@ jobs:
               echo
               echo "1. On npmjs.com open https://www.npmjs.com/package/$name, the tab **Staged Packages**, and click **Approve**."
               echo "2. Or from a terminal: \`npm stage list $name\` shows the stage id, then \`npm stage approve <stage-id>\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # The first publish of the package: the one place where a token publishes. Only by hand (first_publish is an input of
+      # workflow_dispatch), only for a package that does not exist on npm yet, and from the same tarball and after the same checks as a stage.
+      - name: First publish only - the package must not exist on npm yet
+        if: github.event_name == 'workflow_dispatch' && inputs.first_publish
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+        run: |
+          set -euo pipefail
+          case "$TARBALL" in
+            *[!A-Za-z0-9._-]*|"") echo "the tarball name is not a plain file name: $TARBALL" >&2; exit 1 ;;
+          esac
+          file="$RUNNER_TEMP/signed/$TARBALL"
+          name=$(tar -xzOf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).name")
+          # No credential for this question: an empty user config, so the placeholder token of setup-node is not sent.
+          if out=$(npm view "$name" version --registry https://registry.npmjs.org --userconfig "$(mktemp)" 2>&1); then
+            echo "$name already exists on npm (version $out): first_publish is for the first version only. Use the tag path, which stages." >&2
+            exit 1
+          fi
+          if ! printf '%s' "$out" | grep -q 'E404'; then
+            echo "could not tell whether $name exists on npm: $out" >&2
+            exit 1
+          fi
+          echo "$name does not exist on npm yet"
+
+      - name: First publish with provenance
+        if: github.event_name == 'workflow_dispatch' && inputs.first_publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          case "$TARBALL" in
+            *[!A-Za-z0-9._-]*|"") echo "the tarball name is not a plain file name: $TARBALL" >&2; exit 1 ;;
+          esac
+          file="$RUNNER_TEMP/signed/$TARBALL"
+          name=$(tar -xzOf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).name")
+          version=$(tar -xzOf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "The secret NPM_TOKEN of the environment npm-publish is empty: create a granular token that can create $name and store it there before the first publish." >&2
+            exit 1
+          fi
+          args=(--provenance --access public --ignore-scripts)
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+            echo "dry run: nothing is uploaded"
+          fi
+          npm publish "$file" "${args[@]}"
+          if [ "$DRY_RUN" = "true" ]; then
+            {
+              echo "### Dry run of the first publish of $name@$version"
+              echo
+              echo "Nothing was published."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### $name@$version is published (first publish, with provenance)"
+              echo
+              echo "Now close the way that was only for this run:"
+              echo
+              echo "1. On npmjs.com open https://www.npmjs.com/package/$name, Settings, and register the Trusted Publisher: this repository, the workflow \`publish-sdk.yml\`, the environment \`npm-publish\`, allowing only staging (not \"Allow npm publish\")."
+              echo "2. Delete the secret NPM_TOKEN from the environment \`npm-publish\` (if no other package of this repository still needs it) and revoke the token on npmjs.com."
+              echo "3. Every later release goes by a tag and is only staged, until a maintainer approves it."
             } >> "$GITHUB_STEP_SUMMARY"
           fi

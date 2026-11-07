@@ -5,7 +5,7 @@
 Push notifications for React Native and Expo apps on iOS and Android, through FCM and APNs, with one API and a dashboard.
 
 ```bash
-npx @espresso-notify/react-native@latest setup
+npx @espresso-notify/wizard
 ```
 
 Official SDK for integrating [Espresso Notify](https://espressonotify.com) push notifications into **Expo** and **bare React Native** apps.
@@ -61,15 +61,15 @@ The SDK detects which libraries are available at runtime via `require` and selec
 
 ### Setup wizard
 
-The same command sets up an Expo app (Expo SDK 53 or newer) and a React Native CLI app (`react-native` without `expo`, React Native 0.79 or newer); the folder decides which. In an Expo app it does the install and the config plugin:
+The setup wizard is its own package, `@espresso-notify/wizard`. One command sets up an Expo app (Expo SDK 53 or newer) and a React Native CLI app (`react-native` without `expo`, React Native 0.79 or newer); it reads the project and picks the setup. Run it in the root folder of the app:
 
 ```bash
-npx @espresso-notify/react-native@latest setup
+npx @espresso-notify/wizard
 ```
 
-It runs `npx expo install` for the SDK and the six Expo packages, adds the config plugin to `app.json` or `app.config.json` (it never edits `app.config.js` / `app.config.ts`: when the file does not mention the plugin, and no `app.json` that lists it is spread into it with `...config`, it prints the line, says `1 manual step left` and exits with `2`; when the file mentions the plugin, or spreads the `config` of an `app.json` that lists it, it asks you to check it and exits with `0`, and never says the project is set up), checks `extra.eas.projectId`, refuses a secret key (`sk_`), prints the `usePushNotifications` snippet and the manual checklist (Firebase file and FCM V1 key, APNs key, development build). In a React Native CLI app it installs `@espresso-notify/react-native`, `@react-native-firebase/app`, `@react-native-firebase/messaging` and `react-native-notify-kit` with the package manager of the project (the lock file decides; major 26 of the two Firebase packages for React Native 0.80 or newer, major 25 for 0.79), and adds the Firebase lines to `ios/Podfile` (`use_frameworks! :linkage => :dynamic`), `android/build.gradle` and `android/app/build.gradle` (the `google-services` Gradle plugin) and `AppDelegate.swift` or `.mm` (`FirebaseApp.configure()`, guarded so the app opens before `GoogleService-Info.plist` is in it). Each change sits between `espresso-notify:begin` and `espresso-notify:end` comments, the original is not copied when Git holds it (the file is tracked and has no uncommitted change: the wizard prints `git diff HEAD -- <file>` and `git checkout HEAD -- <file>`, which work whether or not you ran `git add`), and is copied to `.espresso-notify-backup/<timestamp>/<path of the file>` in the app folder otherwise, with the `.gitignore` line printed (the wizard never edits `.gitignore`), and a file the wizard does not recognize is left alone with its step printed (exit code `0`). Before it installs anything it warns when the app folder has uncommitted changes in Git and, in a terminal, asks whether to go on (the default is no; `--yes`, no terminal or `CI` on (any value except empty, `0` or `false`) only warns; `ESPRESSO_NO_GIT_STATUS=1` or `EXPO_NO_GIT_STATUS=1` skips the check). On macOS it asks before it runs `pod install` (`--pods` runs it without asking). It prints what stays yours: the two Firebase files (the Android build fails until `google-services.json` is in place), the Xcode capabilities, the APNs key, the service account, the background handler in `index.js` and the iOS 27 scene life cycle. It was run on 2026-10-23 on apps of the React Native 0.87.1 template (iOS 27 simulator and Android emulator) and of the 0.79.7 template (Android emulator).
+It signs you in with the browser, installs the SDK and the packages it needs, writes the public key and the hook that registers the device, makes the native edits of the platform, shows every change before it writes it, and takes what it inserted back with `--undo`. To choose the platform yourself, pass `-i expo` or `-i react-native`. The [setup wizard page](https://docs.espressonotify.com/docs/getting-started/setup-wizard) lists the options, the exit codes and the files it touches.
 
-Flags: `--dry-run` (change nothing), `--yes` (ask nothing, for CI), `--key <pk>` and `--pods`. Exit codes: `0` done or nothing to do, `1` refused, `2` a step failed or a step is left for you. The Expo flow runs the same on Linux, macOS and Windows; the React Native CLI flow was run on macOS only. A second run changes nothing and says so. The manual steps follow.
+The `setup` command that older versions of this package carried is gone from this package: `npx @espresso-notify/react-native setup` no longer exists in version 0.2.0 and later.
 
 ### Base package
 

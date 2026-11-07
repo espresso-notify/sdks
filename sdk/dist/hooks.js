@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.useInbox = exports.useInApp = exports.InAppHost = void 0;
 exports.usePushNotifications = usePushNotifications;
 exports.usePushIdentity = usePushIdentity;
 const react_1 = require("react");
@@ -479,3 +480,10 @@ function usePushIdentity(client, userId, identityToken) {
         prevTokenRef.current = proof;
     }, [userId, identityToken, client]);
 }
+// The in-app messages: the component that draws them and the hook that reads them.
+var hooks_1 = require("./inapp/hooks");
+Object.defineProperty(exports, "InAppHost", { enumerable: true, get: function () { return hooks_1.InAppHost; } });
+Object.defineProperty(exports, "useInApp", { enumerable: true, get: function () { return hooks_1.useInApp; } });
+// The inbox of the signed-in person, for a screen (src/inbox-hook.ts).
+var inbox_hook_1 = require("./inbox-hook");
+Object.defineProperty(exports, "useInbox", { enumerable: true, get: function () { return inbox_hook_1.useInbox; } });

@@ -226,6 +226,7 @@ export interface OpenedInfo {
     coldStart?: boolean;
     /** True for the dismiss action: tracked as before, but not a tap for the app. */
     dismissed?: boolean;
+    category?: string;
 }
 /**
  * What the app receives for a tap on a notification (`onNotificationOpened`).
@@ -384,6 +385,7 @@ export declare const RN_STORAGE_KEYS: {
     readonly eventQueue: "espresso.eventQueue.";
     readonly registration: "espresso.registration.";
     readonly consent: "espresso.consent";
+    readonly inApp: "esp.inapp.";
 };
 /**
  * The key that `wipeLocalData` keeps on purpose: the choice of `disableSDK` holds until `enableSDK`, an erase included
@@ -817,6 +819,13 @@ export interface ClientConfig {
      */
     identityTokenProvider?: IdentityTokenProvider;
     /**
+     * The in-app messages (`client.inApp`). Left out, the `InAppHost` component starts them when it mounts; `autoStart: true` starts them as soon as the client
+     * is made, and `autoStart: false` never starts them by itself (call `client.inApp.start()`). Until they start the SDK asks the API for nothing.
+     */
+    inApp?: {
+        autoStart?: boolean;
+    };
+    /**
      * Optional custom Transport implementation (for testing or alternative HTTP stacks).
      * When not provided, FetchTransport is used.
      */
@@ -909,6 +918,7 @@ type RequestFn = (path: string, options?: RequestInit) => Promise<unknown>;
 type TokenGetter = () => string | undefined;
 type PlatformGetter = () => "ios" | "android" | undefined;
 type ProviderGetter = () => 'expo' | 'fcm' | 'apns' | undefined;
+import type { InAppApi, NativeInAppRuntime } from './inapp';
 export declare class PushClient {
     private readonly projectId;
     private readonly baseURL;
@@ -941,6 +951,14 @@ export declare class PushClient {
     private readonly _gate;
     private readonly _gateTransport;
     readonly devices: Devices;
+    /**
+     * The in-app messages: `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`, `onBeforeDisplay`, `on`,
+     * `registerRenderer`, `dismissCurrent`, `notifyReady`, `suppressUntil` and `clear`, the same names and types as `push.inApp` of the Web SDK. Mount
+     * `InAppHost` once at the root to draw them. `devices.trackEvent` feeds them too.
+     */
+    readonly inApp: InAppApi;
+    /** @internal The engine, the host store and the secret of the device behind `inApp`. */
+    readonly _inApp: NativeInAppRuntime;
     /** @internal What the hooks sent that worked, by session: they register and identify only on a change or a new session. */
     readonly registration: RegistrationTracker;
     constructor(config: ClientConfig);
@@ -997,6 +1015,8 @@ export declare class PushClient {
      * await push.enableSDK()
      */
     enableSDK(): Promise<void>;
+    /** The cache, the state and the queued events of the in-app messages, and the secret of the device. */
+    private _wipeInApp;
     /** The install id and the public key of request signing, in each store, and the signing key in the native signer. */
     private _eraseKeys;
     /**
@@ -1145,6 +1165,20 @@ export declare class Devices {
      * never written to a store, the offline queue or a log. Emptied by `unregister` and `forgetDevice`.
      */
     private readonly _identityTokens;
+    /** @internal The in-app messages, told about the identity, the registration and the events of the app. */
+    _inApp: {
+        identityChanged(externalId: string | null): void;
+        registered(answer: unknown): void;
+        track(name: string): void;
+    } | null;
+    /** @internal The token kept for the user of the last identify, or undefined. */
+    _identityTokenOf(): string | undefined;
+    /** @internal A new token for that user from the provider, or a rejection. */
+    _renewIdentityTokenForInApp(): Promise<string>;
+    /** @internal */
+    _currentExternalId(): string | undefined;
+    /** @internal The id the device registers with (the signing one when request signing is on, else the install id). */
+    _inAppDeviceId(): Promise<string | undefined>;
     /** The provider calls under way, by `externalId`: calls of one user that expire together share one. */
     private readonly _renewals;
     /** Changes at every logout, so a renewal that ends after it does not bring a token back. */
@@ -1425,3 +1459,8 @@ import { RegistrationTracker } from './registration';
 import { TrackBatcher } from './track-batch';
 export { createNotificationHandler, handleImagePushBackgroundEvent, handleImagePushInitialNotification, getForeignInitialNotification } from './image-push';
 export type { DefaultNotificationBehavior, ImagePushOptions, NotificationBehaviorLike, NotificationHandlerFn } from './image-push';
+export type { InAppApi, BeforeDisplayHook, BeforeDisplayDecision, ExplainReason, InAppEventMap, MessageRef, CustomRenderer, CustomRenderControls, CustomRenderPayload } from './inapp';
+import type { InboxApi } from './inbox';
+export interface PushClient {
+    readonly inbox: InboxApi;
+}

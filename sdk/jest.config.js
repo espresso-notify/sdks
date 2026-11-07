@@ -17,9 +17,6 @@ module.exports = {
     '<rootDir>/node_modules/expo-application/',
     '<rootDir>/node_modules/expo-device/',
     '<rootDir>/node_modules/expo-localization/',
-    // Text copies of the React Native CLI template for the setup wizard tests: two `package.json` with the same name
-    // would be a haste naming collision, and they are data, never modules.
-    '<rootDir>/__tests__/fixtures/bare-templates/',
   ],
   setupFiles: ['<rootDir>/jest/native-modules-absent.js'],
 };

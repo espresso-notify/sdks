@@ -189,6 +189,27 @@ describe("push", () => {
 describe("notificationclick", () => {
   const data = { url: `${ORIGIN}/sale`, notificationId: 77, apiUrl: API_URL };
 
+  // feature: inapp.triggers
+  it("tells every open tab that a notification was opened, with the category the push carried", async () => {
+    const open = tab(`${ORIGIN}/home`);
+    const { listeners } = loadWorker([open]);
+
+    await fireClick(listeners, { ...data, category: "promo" }).done;
+
+    expect(open.postMessage).toHaveBeenCalledWith({ type: "espresso:open", category: "promo" });
+  });
+
+  it("tells the tabs without a category when the push carried none, and keeps the category in the data of the notification", async () => {
+    const open = tab(`${ORIGIN}/home`);
+    const { self, listeners } = loadWorker([open]);
+
+    await firePush(listeners, { ...payload, category: "promo" });
+    expect(self.registration.showNotification).toHaveBeenCalledWith("Flash sale", expect.objectContaining({ data: expect.objectContaining({ category: "promo" }) }));
+    await fireClick(listeners, data).done;
+
+    expect(open.postMessage).toHaveBeenCalledWith({ type: "espresso:open", category: undefined });
+  });
+
   it("closes the notification and focuses the tab that already shows the target", async () => {
     const other = tab(`${ORIGIN}/home`);
     const same = tab(`${ORIGIN}/sale#reviews`);

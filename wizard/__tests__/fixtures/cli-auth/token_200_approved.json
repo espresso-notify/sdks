@@ -1,0 +1,16 @@
+{
+  "billing": "ok",
+  "credentials": {
+    "apns": false,
+    "expo": false,
+    "fcm": false
+  },
+  "organization": {
+    "name": "Example Org"
+  },
+  "project": {
+    "name": "Example App"
+  },
+  "public_key": "pk_live_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "status": "approved"
+}

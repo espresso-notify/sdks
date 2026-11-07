@@ -1,0 +1,4 @@
+{
+  "code": "session_cancelled",
+  "error": "This login was cancelled in the terminal."
+}

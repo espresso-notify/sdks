@@ -14,8 +14,8 @@ const NAME = '@espresso-notify/react-native';
 const manifest = require('../package.json');
 
 describe('links', () => {
-  it('opens the documentation of this SDK from the Homepage button of the npm page', () => {
-    expect(manifest.homepage).toBe('https://docs.espressonotify.com/docs/react-native');
+  it('opens the product site from the Homepage button of the npm page', () => {
+    expect(manifest.homepage).toBe('https://espressonotify.com');
   });
 
   it('starts the README with the links of the site, the documentation, the dashboard, the changelog and the repository', () => {
@@ -143,8 +143,8 @@ describe('the native transport in the manifest (sdk-private-transport T16, SPT-5
     expect(manifest.files).toEqual(
       expect.arrayContaining(['android', 'ios', 'EspressoNotifyTransport.podspec', 'src/native']),
     );
-    expect(manifest.files).toEqual(expect.arrayContaining(['dist', 'bin', 'app.plugin.js', 'SECURITY.md', 'LICENSE', 'NOTICE']));
-    expect(manifest.files).toHaveLength(10);
+    expect(manifest.files).toEqual(expect.arrayContaining(['dist', 'app.plugin.js', 'SECURITY.md', 'LICENSE', 'NOTICE']));
+    expect(manifest.files).toHaveLength(9);
   });
 
   it('does not ship the native tests', () => {
@@ -171,6 +171,7 @@ describe('the native transport in the manifest (sdk-private-transport T16, SPT-5
       'react-native-notify-kit',
       'react-native-secure-sign',
       'react-native-ssl-public-key-pinning',
+      'react-native-webview',
     ]);
   });
 });

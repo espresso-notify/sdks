@@ -1,0 +1,1 @@
+This directory is a copy of sdk-core/src made by scripts/sync_sdk_core.py. Do not edit it here: change sdk-core/src and run the script.

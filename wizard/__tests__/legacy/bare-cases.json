@@ -1,0 +1,2105 @@
+{
+ "legacySuites": "sdk/__tests__/wizard-bare-*.test.ts",
+ "total": 457,
+ "cases": [
+  {
+   "case": "appdelegate|appDelegate (Swift) on the template of React Native %s > adds the import after the others and the guarded configure as the first line of the method, between markers",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift) on the template of React Native %s > is idempotent",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift) on the template of React Native %s > keeps CRLF",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): the example app and the user's own configure > the example app of this repository, which already configures guarded, is already without a warning",
+   "count": 1,
+   "status": "left",
+   "by": "SW2-05.6",
+   "reason": "These cases read the example apps of this repository; the new tests run on the fixtures of the templates (`wizard/fixtures/rn/`)."
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): the example app and the user's own configure > finds the example in the monorepo and runs the guarded test there",
+   "count": 1,
+   "status": "left",
+   "by": "SW2-05.6",
+   "reason": "These cases read the example apps of this repository; the new tests run on the fixtures of the templates (`wizard/fixtures/rn/`)."
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): the example app and the user's own configure > an unguarded FirebaseApp.configure() of the user is already, untouched, with a warning that it aborts without the plist",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): the example app and the user's own configure > FirebaseApp.configure(options:) also counts, and a configure in a comment does not",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): the example app and the user's own configure > import Firebase or import FirebaseCore that the project already has is not added twice",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): the example app and the user's own configure > a project with a tab indentation gets tabs",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): what it refuses > a file without didFinishLaunchingWithOptions",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): what it refuses > a file without any import to put FirebaseCore next to",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Swift): what it refuses > a method whose body does not open on its own line end",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Objective-C) on an AppDelegate.mm > adds #import <Firebase.h> and the guarded [FIRApp configure] as the first line of the method",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Objective-C) on an AppDelegate.mm > is idempotent, and recognizes a configure of the user",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Objective-C) on an AppDelegate.mm > a guarded configure of the user is already without a warning",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Objective-C) on an AppDelegate.mm > keeps CRLF and refuses a file without the method",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate (Objective-C) on an AppDelegate.mm > picks the language from the content when the context has no file",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "appdelegate|appDelegate through applyPatch on a copy of the template > React Native %s: first run adds, second run changes nothing",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/ios/appdelegate.test.ts::through undo()"
+  },
+  {
+   "case": "entry|the entry point picks the flow > expo and react-native together stay on the Expo flow",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.16",
+   "test": "integrations.test.ts::the detection of the platform",
+   "reason": "The command detects the platform (`-i` forces it); there is no `setup` subcommand and no second program for the bare flow."
+  },
+  {
+   "case": "entry|the entry point picks the flow > expo with a React Native below 0.79 is still the Expo flow (it has its own floor)",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.16",
+   "test": "integrations.test.ts::the detection of the platform",
+   "reason": "The command detects the platform (`-i` forces it); there is no `setup` subcommand and no second program for the bare flow."
+  },
+  {
+   "case": "entry|the entry point picks the flow > react-native without expo reaches the React Native CLI flow",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.16",
+   "test": "integrations.test.ts::the detection of the platform",
+   "reason": "The command detects the platform (`-i` forces it); there is no `setup` subcommand and no second program for the bare flow."
+  },
+  {
+   "case": "entry|the entry point picks the flow > a no at the question of the React Native CLI flow ends with 1 and writes nothing",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.16",
+   "test": "integrations.test.ts::the detection of the platform",
+   "reason": "The command detects the platform (`-i` forces it); there is no `setup` subcommand and no second program for the bare flow."
+  },
+  {
+   "case": "entry|the entry point picks the flow > --dry-run on a React Native CLI app prints the plan and leaves the folder as it was",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.16",
+   "test": "integrations.test.ts::the detection of the platform",
+   "reason": "The command detects the platform (`-i` forces it); there is no `setup` subcommand and no second program for the bare flow."
+  },
+  {
+   "case": "entry|what the entry point refuses (exit 1, nothing written) > a folder without package.json",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "entry|what the entry point refuses (exit 1, nothing written) > a project with neither expo nor react-native says so and points to the guide",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "entry|what the entry point refuses (exit 1, nothing written) > React Native below 0.79 is refused with the floor",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "entry|what the entry point refuses (exit 1, nothing written) > a secret key is refused for a React Native CLI app without repeating it",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07.7",
+   "test": "args.test.ts::keyProblem"
+  },
+  {
+   "case": "entry|the options > --help lists the options and the exit codes of both flows",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-07.9",
+   "test": "args.test.ts::parseArgs",
+   "reason": "The options are parsed by `parseArgs` of the new package; `--help` and `--pods` are tested there."
+  },
+  {
+   "case": "entry|the options > --pods is accepted",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-07.9",
+   "test": "args.test.ts::parseArgs",
+   "reason": "The options are parsed by `parseArgs` of the new package; `--help` and `--pods` are tested there."
+  },
+  {
+   "case": "entry|the options > --pods is accepted by parseArgs and an unknown option is still an error",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-07.9",
+   "test": "args.test.ts::parseArgs",
+   "reason": "The options are parsed by `parseArgs` of the new package; `--help` and `--pods` are tested there."
+  },
+  {
+   "case": "entry|the options > an unknown option is refused for a React Native CLI app too",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-07.9",
+   "test": "args.test.ts::parseArgs",
+   "reason": "The options are parsed by `parseArgs` of the new package; `--help` and `--pods` are tested there."
+  },
+  {
+   "case": "entry|the package stays free of third-party code > every module under bin/lib requires only Node built-ins and files of the package",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-12.1",
+   "test": "package.test.ts::package.json of the wizard",
+   "reason": "The package is one bundled file with no runtime dependency; `build.test.ts` and `verify-dist` prove it."
+  },
+  {
+   "case": "entry|the package stays free of third-party code > bin/setup.js loads the flow from the package folder",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-12.1",
+   "test": "package.test.ts::package.json of the wizard",
+   "reason": "The package is one bundled file with no runtime dependency; `build.test.ts` and `verify-dist` prove it."
+  },
+  {
+   "case": "fixtures|template fixtures %s > has %s at %s",
+   "count": 12,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > keeps only text files under 1 MB, valid UTF-8, and none of the generated or project files",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > has the Podfile anchors: the app target and use_react_native!",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > has the Gradle anchors: buildscript with dependencies in the project file, the plugin list in the app file",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > has the AppDelegate anchors: the Swift method and the module imports",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > has the manifest anchor: <application and a manifest without POST_NOTIFICATIONS",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > is the template of that React Native version",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures %s > has no real data: no machine path, no key, no customer name",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "fixtures|template fixtures README > says where the files came from, when, and for which versions",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-11.2",
+   "test": "fixtures-rn.test.ts::the React Native template fixtures"
+  },
+  {
+   "case": "flow|the table of Firebase versions > maps React Native 0.80 and newer to the major 26 and 0.79 to the major 25",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the table of Firebase versions > has no major below the floor of the SDK",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|what the flow refuses (exit 1, nothing written) > React Native 0.78 is below the floor",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.2",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "flow|what the flow refuses (exit 1, nothing written) > a version that cannot be read from the range (and is not installed) is refused with the way out",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "flow|what the flow refuses (exit 1, nothing written) > a folder without package.json",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "flow|what the flow refuses (exit 1, nothing written) > a project without react-native",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "flow|what the flow refuses (exit 1, nothing written) > a no at the confirmation ends with 1 and writes nothing",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > React Native 0.87 installs @react-native-firebase/app@26 and messaging@26",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > React Native 0.79 installs the major 25",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > React Native 0.80 is the first one on the major 26",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > without node_modules the range of package.json decides",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > the lock %s picks %s",
+   "count": 6,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > a package already in package.json is left out of the command",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > with every package installed no package manager runs and the run says there is nothing to install",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > a Firebase package on another major only warns: it is not touched and not reinstalled",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > an installed Firebase package is read from node_modules before the range",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > the command line holds only constants and versions of the table, and shell is off",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::the major of React Native Firebase"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > on Windows the command goes through cmd.exe with constant arguments and a safe environment",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::running the install"
+  },
+  {
+   "case": "flow|the packages: the Firebase major follows React Native > on Windows without a usable ComSpec the System32 interpreter is used",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::running the install"
+  },
+  {
+   "case": "flow|a failed install > %s ends with 2, prints the command and touches no native file",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/index.test.ts::the install runs the package manager"
+  },
+  {
+   "case": "flow|--dry-run > prints the plan (packages, each file and the lines) and leaves the folder as it was",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07.3",
+   "test": "bare/index.test.ts::--dry-run ends with the same code as the real run and writes nothing"
+  },
+  {
+   "case": "flow|--dry-run > does not ask anything even on a terminal",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07.3",
+   "test": "bare/index.test.ts::--dry-run ends with the same code as the real run and writes nothing"
+  },
+  {
+   "case": "flow|the native files > the first run adds only lines between markers, with a copy of each file, and the second run changes nothing",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the native files > the second run, with the packages installed, makes no copy and runs no package manager",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/index.test.ts::a second run writes nothing"
+  },
+  {
+   "case": "flow|the native files > React Native 0.79 gets the same edits",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/index.test.ts::a second run writes nothing"
+  },
+  {
+   "case": "flow|the native files > a Podfile with static linkage is left alone: the step is printed and the exit code is still 0",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-05.8",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)",
+   "reason": "A Podfile the wizard cannot make dynamic is a step for the person and the run ends with 2, not 0."
+  },
+  {
+   "case": "flow|the native files > a file left alone prints its reason once, with a single full stop at the end",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-07.1",
+   "test": "bare/index.test.ts::groups: a member that is a step stops the others",
+   "reason": "Each step for the person prints its reason and its lines once (`run.ts`)."
+  },
+  {
+   "case": "flow|the native files > a Kotlin DSL Gradle file is left alone and its step is printed",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Kotlin DSL (.kts)",
+   "reason": "Kotlin DSL is edited now."
+  },
+  {
+   "case": "flow|the native files > an app without an ios folder: the ios steps are printed, the android files are edited, exit 0",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/index.test.ts::an app without an ios folder"
+  },
+  {
+   "case": "flow|the native files > an app without an android folder",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/index.test.ts::an app without an android folder"
+  },
+  {
+   "case": "flow|the native files > an AppDelegate that is not found is a printed step",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/index.test.ts::an AppDelegate that is not found"
+  },
+  {
+   "case": "flow|the native files > a write that fails ends with 2 and leaves the file as it was",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.14",
+   "test": "engine/writer.test.ts::writeFileAtomic"
+  },
+  {
+   "case": "flow|the native files > a read-only file that cannot be copied is not written",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the native files > prints the exact steps of what was not edited and lists the copies to delete after checking",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the native files > warns when the AppDelegate already calls FirebaseApp.configure() without the guard",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.6",
+   "test": "bare/ios/appdelegate.test.ts::what the file already has, and what it is not (SW2-05.6, .8)"
+  },
+  {
+   "case": "flow|the native files > keeps the mode of the files it edits",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.14",
+   "test": "engine/writer.test.ts::writeFileAtomic"
+  },
+  {
+   "case": "flow|the flow of the Expo project is not this one > a project with expo is not handled here: it is refused with a pointer, nothing written",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.16",
+   "test": "integrations.test.ts::the detection of the platform",
+   "reason": "One command: the Expo project is handled by the Expo flow of the same wizard."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-04, WB-05, WB-06: outside git every edited file is copied into one folder, nothing sits next to a file, and the .gitignore line is printed",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-05: a .gitignore that exists is left byte for byte as it was",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-01: in a git work tree with every file committed and unchanged there is no copy, git add . takes only the edits, and the review and undo commands are printed per file",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-02: a tracked file that already has an uncommitted change is copied, with the change in the copy; the clean ones are not",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-02: a change that is only staged also counts as a change",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-03: untracked and ignored files are copied, tracked ones are not, and the .gitignore stays as it was",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-04: a repository without a commit is not a backup, so the files are copied",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-04: git missing from the machine (spawnSync reports ENOENT) copies the files",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-07: --dry-run writes nothing, not even the folder, and says per file what it would copy or that git holds the original",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-07: --dry-run outside git names the copy of each file",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-08: the second run touches no file, makes no copy and does not ask git anything",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-08: the second run outside git makes no second folder",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-09: the copy is checked against the original before the file is written, and a copy that differs stops the write",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "flow|the copies of the originals (W-49) > WB-10: on Windows git runs by its name, without a shell, in the app folder, with constant arguments and the safe environment",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::running the install"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > a path of letters, digits and _ + = : . / - is printed as it is, on every platform",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > a character a shell reads is not in the safe set: % @ , $ ! ; & ( ) space are quoted or refused",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > POSIX: every hostile path goes in single quotes, and a real shell gives it back byte for byte",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > Windows: a name with a space goes in double quotes, safe in cmd.exe and in PowerShell",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > Windows: a name with %j gets no command, because cmd.exe or PowerShell would read it",
+   "count": 21,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > Windows: the guard refuses exactly the 21 characters above, and no other character of the first 64 K",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > a name with %j gets no command on any platform, because Git reads it as a pattern",
+   "count": 4,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > a line break or another control character gives no command on any platform",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > the summary prints a plain note, not a command, for a file whose name no command can hold",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a name that no command can hold"
+  },
+  {
+   "case": "flow|the path in a printed git command (W-49) > on Windows a name with a space is printed in double quotes, which cmd.exe and PowerShell both read as one name",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::running the install"
+  },
+  {
+   "case": "flow|a folder name that git or a terminal reads (WB-01) > a glob character in the folder name: no runnable command is printed, and the work in the folder it would match is not touched",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::a path in a printed command"
+  },
+  {
+   "case": "flow|a folder name that git or a terminal reads (WB-01) > a control sequence in the folder name shows as ? in the summary note, and no escape byte is printed",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/shell-path.test.ts::what reaches the terminal"
+  },
+  {
+   "case": "flow|a folder name that git or a terminal reads (WB-01) > %s in the folder name: no escape or bell byte reaches the terminal, in git, outside git, and in a dry run",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/terminal-safety.test.ts::a version read from the project"
+  },
+  {
+   "case": "flow|a folder name that git or a terminal reads (WB-01) > %s: no escape or bell byte reaches the terminal",
+   "count": 5,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/terminal-safety.test.ts::a version read from the project"
+  },
+  {
+   "case": "flow|a folder name that git or a terminal reads (WB-01) > a version read from the project (%s): no escape or bell byte reaches the terminal",
+   "count": 7,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/terminal-safety.test.ts::a version read from the project"
+  },
+  {
+   "case": "flow|a folder name that git or a terminal reads (WB-01) > a control sequence in the folder name does not reach the terminal when the wizard leaves the file alone either",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07",
+   "test": "bare/terminal-safety.test.ts::a version read from the project"
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12b: with --yes it prints the warning and the switch, before the install, and goes on",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12b: without a terminal, and with CI set on a terminal, it only warns",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12b: CI=%s counts as on: it only warns, even on a terminal",
+   "count": 5,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12b: CI=%j does not count as on: on a terminal it still asks, and a no stops",
+   "count": 5,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12a: on a terminal it asks, and a yes goes on",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12a: %j (%s) ends with 1 and changes nothing",
+   "count": 3,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12c: --dry-run neither asks, warns nor asks git for the status",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12d: %s=1 skips the check and does not ask git",
+   "count": 2,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12d: a switch set to 0 does not skip the check",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12e: a clean work tree gives no warning and no question",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12e: a folder that is not a work tree gives no warning and no question",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12e: when %s there is no warning and no question",
+   "count": 4,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12: git is asked with constant arguments, without a shell, in the app folder, and on Windows with the safe environment",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.1",
+   "test": "bare/install.test.ts::running the install"
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12f: a run with nothing to change does not ask git for the status, even when the tree is dirty",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12: the packages are already installed but a native file still needs the edit: the check runs",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "flow|the warning about uncommitted changes (WB-12) > WB-12 with WB-02: the copies are made as before when the person goes on",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "The check of uncommitted changes is `preflight/git.ts`: one question for the tree, `--allow-dirty`, `CI` and the git-skip variables."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-01: a tracked file that is not changed is held by git",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-02: a tracked file with a change on disk, or one in the stage, is not held",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-03: a file that is not tracked (new or ignored) is not held",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-04: %s, so nothing is held",
+   "count": 8,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > asks git nothing until the first file, and only once for any number of files",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > runs git with constant arguments, in the app folder, without a shell",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > nothing from the project reaches the command line: the file asked about is not in it",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > a file outside the app folder is not held",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > a path with spaces, accents and a newline is compared as git lists it",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-10: Windows > compares the backslash path of the disk with the slash path git prints",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-10: Windows > a file on another drive is not held",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a fake git > WB-10: Windows > runs git.exe through the name git, with no shell and the safe environment the wizard gives its commands",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a real git repository > WB-01: a committed file with no change is held",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a real git repository > WB-02: a file changed on disk, and one changed and staged, are not held; the other file still is",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a real git repository > WB-03: an untracked file and an ignored file are not held",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a real git repository > WB-04: a repository without a commit holds nothing, even a staged file",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a real git repository > WB-04: a folder that is not a work tree holds nothing",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|createGitCheck with a real git repository > an app folder inside a bigger repository (a monorepo) is answered by paths relative to the app",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The question to git for each file belonged to the copies (is the original held by git?). With no copies the wizard asks git once for the tree (SW2-02.10)."
+  },
+  {
+   "case": "git|hasUncommittedChanges (WB-12) > is false for a clean work tree",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "One question to git for the whole tree before the first change, in `preflight/git.ts`."
+  },
+  {
+   "case": "git|hasUncommittedChanges (WB-12) > is true for a change on disk, a staged change and an untracked file",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "One question to git for the whole tree before the first change, in `preflight/git.ts`."
+  },
+  {
+   "case": "git|hasUncommittedChanges (WB-12) > looks at the app folder only: a change elsewhere in the repository does not count",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "One question to git for the whole tree before the first change, in `preflight/git.ts`."
+  },
+  {
+   "case": "git|hasUncommittedChanges (WB-12) > is null when git cannot tell: not a work tree, git missing, a failed or non-text answer",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "One question to git for the whole tree before the first change, in `preflight/git.ts`."
+  },
+  {
+   "case": "git|hasUncommittedChanges (WB-12) > asks with constant arguments, without a shell, in the app folder",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.10",
+   "test": "preflight.test.ts::git tree (SW2-02.10, .15)",
+   "reason": "One question to git for the whole tree before the first change, in `preflight/git.ts`."
+  },
+  {
+   "case": "gradle|the google-services version constant (contract) > is a MAJOR.MINOR.PATCH string",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::the version of the plugin"
+  },
+  {
+   "case": "gradle|the google-services version constant (contract) > is the version that goes into the classpath",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::the version of the plugin"
+  },
+  {
+   "case": "gradle|gradleProject on the template of React Native %s > puts the classpath inside buildscript { dependencies { } }, framed by markers, and only adds lines",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradleProject on the template of React Native %s > is idempotent: the patched text is already",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradleProject on the template of React Native %s > keeps CRLF",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradleApp on the template of React Native %s > adds apply plugin at the end of the file, framed by markers, and only adds lines",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradleApp on the template of React Native %s > is idempotent",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradleApp on the template of React Native %s > keeps CRLF",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradleProject: what it recognizes as already done > the user's own %s wins and the text is not touched",
+   "count": 3,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::what the files may already have"
+  },
+  {
+   "case": "gradle|gradleProject: what it recognizes as already done > a plugins block that declares the plugin id counts",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::what the files may already have"
+  },
+  {
+   "case": "gradle|gradleProject: what it recognizes as already done > a commented-out classpath does not count",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::what the files may already have"
+  },
+  {
+   "case": "gradle|gradleProject: what it recognizes as already done > the begin marker alone counts, so a second run never doubles the block",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::what the files may already have"
+  },
+  {
+   "case": "gradle|gradleApp: what it recognizes as already done > %s",
+   "count": 4,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::what the files may already have"
+  },
+  {
+   "case": "gradle|gradleApp: what it recognizes as already done > a commented-out apply plugin does not count",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::what the files may already have"
+  },
+  {
+   "case": "gradle|gradle patchers: what they refuse > Kotlin DSL files",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Kotlin DSL (.kts)",
+   "reason": "Kotlin DSL is edited now, with the equivalent forms."
+  },
+  {
+   "case": "gradle|gradle patchers: what they refuse > a project file without buildscript, and one whose buildscript has no dependencies block",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/android/gradle.test.ts::the group: both files or none"
+  },
+  {
+   "case": "gradle|gradle patchers: what they refuse > a dependencies block that is not inside buildscript",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/android/gradle.test.ts::the group: both files or none"
+  },
+  {
+   "case": "gradle|gradle patchers: what they refuse > a dependencies block written on one line, and unbalanced braces",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/android/gradle.test.ts::the group: both files or none"
+  },
+  {
+   "case": "gradle|gradle patchers: what they refuse > braces inside strings and comments do not confuse the block",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/android/gradle.test.ts::the group: both files or none"
+  },
+  {
+   "case": "gradle|gradle patchers: what they refuse > an app file that is not an Android application module",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/android/gradle.test.ts::the group: both files or none"
+  },
+  {
+   "case": "gradle|gradle patchers: line endings and the end of the file > the app file without a final newline gets none added at the end",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradle patchers: line endings and the end of the file > a mixed file takes the line ending of the anchor line",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.7",
+   "test": "bare/android/gradle.test.ts::Gradle of the template"
+  },
+  {
+   "case": "gradle|gradle patchers through applyPatch on a copy of the template > React Native %s: first run adds, second run changes nothing and makes no copy",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/android/gradle.test.ts::--undo over the Gradle files"
+  },
+  {
+   "case": "guide|the Firebase files > without google-services.json and GoogleService-Info.plist both paths and the place to get them are printed",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the Firebase files > says that the Android build stops until google-services.json is in place",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the Firebase files > with both files in place they are not asked for",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the Firebase files > only the missing one is listed",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the Firebase files > never creates either file",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the steps the wizard does not do > Xcode, the APNs key, the service account, index.js and iOS 27 are all there, with the link of the guide",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the steps the wizard does not do > the Android 13 notification permission comes with react-native-notify-kit (D-246: the manifest is not edited)",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-05.7",
+   "test": "bare/android/manifest.test.ts::AndroidManifest.xml of the template",
+   "reason": "The manifest is edited now: `POST_NOTIFICATIONS` goes in a block of marks."
+  },
+  {
+   "case": "guide|the steps the wizard does not do > a project without android/ gets no step about the Android notification permission",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the steps the wizard does not do > the steps are in English",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the steps the wizard does not do > manualSteps keeps the iOS lines out when there is no ios folder",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the hook and the public key > the key given goes into the snippet and into no file",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-03.8",
+   "test": "bare/index.test.ts::--skip-code writes no code",
+   "reason": "The hook is written into the root component with the key from the login; `--skip-code` prints it."
+  },
+  {
+   "case": "guide|the hook and the public key > without a key the snippet carries the placeholder",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-03.8",
+   "test": "bare/index.test.ts::--skip-code writes no code",
+   "reason": "The hook is written into the root component with the key from the login; `--skip-code` prints it."
+  },
+  {
+   "case": "guide|the hook and the public key > on a terminal the wizard asks for the key, and a secret key typed there ends the run with 1 without repeating it",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-03.8",
+   "test": "bare/index.test.ts::--skip-code writes no code",
+   "reason": "The hook is written into the root component with the key from the login; `--skip-code` prints it."
+  },
+  {
+   "case": "guide|the hook and the public key > a public key typed on a terminal goes into the snippet",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-03.8",
+   "test": "bare/index.test.ts::--skip-code writes no code",
+   "reason": "The hook is written into the root component with the key from the login; `--skip-code` prints it."
+  },
+  {
+   "case": "guide|the hint about async-storage > without @react-native-async-storage/async-storage the queue stays in memory and the hint says so",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|the hint about async-storage > with it the hint is not printed",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The text of what the wizard does not do (Firebase files, APNs key, notes, hints) is the closing of T52 (SW2-08), written from the credentials the person still has to provide."
+  },
+  {
+   "case": "guide|pod install > on macOS with a Gemfile the command is bundle exec pod install, run in ios/",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > on macOS without a Gemfile it is pod install",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > --pods runs it once without asking, even on a terminal",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > --yes without --pods does not run it and prints the command",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)",
+   "reason": "`--yes` accepts the offer of `pod install` now; `--pods` runs it without asking."
+  },
+  {
+   "case": "guide|pod install > without a terminal, --yes or --pods it does not run either",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > on a terminal it asks, and a yes runs it",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > on a terminal an answer of %j does not run it",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > on %s there is no question and no run, and the command is printed for a Mac",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > an app without an ios folder has nothing to install",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > a failed pod install ends with 2, keeps the edits, and prints the command to run",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > an error from spawn ends with 2 as well",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > the step warns that USE_FRAMEWORKS=static at install time breaks Firebase",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > with USE_FRAMEWORKS=static in the environment the wizard does not run it, even with --pods",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > --dry-run says what it would run and runs nothing",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.12",
+   "test": "bare/ios/podfile.test.ts::pod install (SW2-05.5, .12)"
+  },
+  {
+   "case": "guide|pod install > the steps come in order: pods, hook, what is left, then the summary",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-08.1",
+   "reason": "The closing is built by the credentials guide (T52); the order of the old numbered steps is gone with them."
+  },
+  {
+   "case": "patch|markers > writes a begin and an end comment in the syntax of each file",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-06.1",
+   "test": "engine/markers.test.ts::mergeBlock",
+   "reason": "The marks carry a hash now (`@espresso-notify begin <tag> sha:<hash>`) and the comment syntax is chosen by the file."
+  },
+  {
+   "case": "patch|markers > works without a name",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-06.1",
+   "test": "engine/markers.test.ts::mergeBlock",
+   "reason": "The marks carry a hash now (`@espresso-notify begin <tag> sha:<hash>`) and the comment syntax is chosen by the file."
+  },
+  {
+   "case": "patch|applyPatch > copies the file into the backup folder, equal to the original, before it writes",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch > names the copy .espresso-notify-backup/<stamp>/<path of the file> and puts nothing next to the file",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch > keeps the relative path of the file under the project root inside the folder",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch > leaves no temporary file behind",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.14",
+   "test": "engine/writer.test.ts::writeFileAtomic"
+  },
+  {
+   "case": "patch|applyPatch > dry run: no copy, no byte changed, and a preview of the added lines",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-07.3",
+   "test": "bare/index.test.ts::--dry-run ends with the same code as the real run and writes nothing"
+  },
+  {
+   "case": "patch|applyPatch > already: writes nothing and creates no copy",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "engine/markers.test.ts::mergeBlock"
+  },
+  {
+   "case": "patch|applyPatch > unsupported: writes nothing and says why",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "engine/markers.test.ts::mergeBlock"
+  },
+  {
+   "case": "patch|applyPatch > a second run changes no byte and makes no second copy",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/index.test.ts::a second run writes nothing"
+  },
+  {
+   "case": "patch|applyPatch > a folder that already has the same stamp gets a numeric suffix and is never overwritten",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch > skips a file of 1 MB + 1 byte, with the reason, and does not call the patcher",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/native-files.test.ts::a native file above 1 MB"
+  },
+  {
+   "case": "patch|applyPatch > reads a file of exactly 1 MB",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/native-files.test.ts::a native file above 1 MB"
+  },
+  {
+   "case": "patch|applyPatch > skips a file that is not valid UTF-8",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/native-files.test.ts::a native file above 1 MB"
+  },
+  {
+   "case": "patch|applyPatch > skips a folder and reports a missing file",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.8",
+   "test": "bare/native-files.test.ts::a native file above 1 MB"
+  },
+  {
+   "case": "patch|applyPatch > keeps CRLF: a patcher that writes bare LF gets the file's own line ending",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.13",
+   "test": "engine/splice.test.ts::line endings, byte order mark and the end of the file"
+  },
+  {
+   "case": "patch|applyPatch > keeps LF, a missing final newline and a byte order mark",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.13",
+   "test": "engine/splice.test.ts::line endings, byte order mark and the end of the file"
+  },
+  {
+   "case": "patch|applyPatch > leaves a file with mixed line endings as the patcher wrote it",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.13",
+   "test": "engine/splice.test.ts::line endings, byte order mark and the end of the file"
+  },
+  {
+   "case": "patch|applyPatch > keeps the mode of the file",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.14",
+   "test": "engine/writer.test.ts::writeFileAtomic"
+  },
+  {
+   "case": "patch|applyPatch > writes through a symbolic link: the link stays a link and its target changes",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.14",
+   "test": "engine/writer.test.ts::writeFileAtomic"
+  },
+  {
+   "case": "patch|applyPatch > a failed rename leaves the original intact and removes the temporary file",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.14",
+   "test": "engine/writer.test.ts::writeFileAtomic"
+  },
+  {
+   "case": "patch|applyPatch > does not write when the copy cannot be made",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch > turns a throwing patcher into an error and writes nothing",
+   "count": 1,
+   "status": "left",
+   "by": "SW2-03.3",
+   "reason": "There are no patcher callbacks any more: an edit is a pure function of the text that answers with splices, a step or \"already\"."
+  },
+  {
+   "case": "patch|applyPatch > refuses a patch that would remove or reorder a line of the user",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-03.3",
+   "test": "engine/splice.test.ts::applySplices"
+  },
+  {
+   "case": "patch|applyPatch > hands the warning of a patcher back to the caller, for already and for patched",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-07.1",
+   "test": "legacy/legacy-marks.test.ts::the new wizard over a project the old one configured",
+   "reason": "Warnings come back as lines to check in the closing (`Plan.checks`), with exit 0."
+  },
+  {
+   "case": "patch|applyPatch > passes the context to the patcher together with the text",
+   "count": 1,
+   "status": "left",
+   "by": "SW2-03.3",
+   "reason": "An edit function takes the text and the label of the file; there is no context object."
+  },
+  {
+   "case": "patch|applyPatch never removes a line (property) > seed %i: the new text holds every old line in the same order",
+   "count": 40,
+   "status": "ported",
+   "by": "SW2-03.3",
+   "test": "bare/index.test.ts::every file the wizard edits only gets lines added"
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > WB-01: a file git holds is patched with no copy and no backup folder",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > WB-02: when git does not hold the file the copy is made in the folder",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > WB-04: a question to git that throws counts as \"git does not hold it\" and the copy is made",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > only the answer true skips the copy",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > a link to the file is copied even when git holds the link: git does not hold the file the link points to",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > WB-07: dry run with git holding the file says so and creates nothing; without git it names the copy and creates nothing",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > WB-08: a file that is already set up neither asks git nor copies",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch when git holds the original > WB-09: with git holding the file the write still goes through a temporary file and a rename, and keeps CRLF and the mode",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|applyPatch without a backup session (W-49, WB-05) > throws a clear error instead of putting a backup folder next to the file, even in a dry run",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|createBackupSession > WB-06: every file of one session goes to the same folder, and the folder is chosen once",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|createBackupSession > a session that copies nothing creates nothing",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|createBackupSession > WB-10: on Windows the folder and the copy are named with backslashes under the project root",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "patch|createBackupSession > a file outside the project root is kept by its name, still inside the folder",
+   "count": 1,
+   "status": "left",
+   "by": "D-16",
+   "reason": "The copy of the original is gone (D-16, SW2-06.9): git is the safety net, and `--undo` takes out the marks instead of restoring a copy."
+  },
+  {
+   "case": "podfile|podfile on the template of React Native %s > the template carries the stock USE_FRAMEWORKS block (the form the owner decided on)",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile on the template of React Native %s > puts the line inside the app target, before use_react_native!, framed by markers, and only adds lines",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile on the template of React Native %s > is idempotent: the patched text is already",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile on the template of React Native %s > keeps CRLF",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile: the stock block of the template > the block as the owner quoted it (without the Pod::UI.puts line) is the template form too",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: the stock block of the template > the block is left as it is: the patch adds lines and removes none",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: the stock block of the template > %s is not the stock block: unsupported, with the reason and the manual step",
+   "count": 4,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: the stock block of the template > any other use of ENV['USE_FRAMEWORKS'] next to the stock block is unsupported",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: the stock block of the template > a mention of USE_FRAMEWORKS in a comment does not count",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it recognizes as already done > the Podfile of the example (use_frameworks! :linkage => :dynamic at the top, no marker)",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it recognizes as already done > finds the example in the monorepo and runs the guarded test there",
+   "count": 1,
+   "status": "left",
+   "by": "SW2-05.6",
+   "reason": "These cases read the example apps of this repository; the new tests run on the fixtures of the templates (`wizard/fixtures/rn/`)."
+  },
+  {
+   "case": "podfile|podfile: what it recognizes as already done > %s",
+   "count": 4,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it recognizes as already done > the begin marker alone counts, so a second run never doubles the block",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it recognizes as already done > a commented-out static line does not count",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it refuses > static linkage %s: unsupported, with the reason and the manual step",
+   "count": 3,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it refuses > a use_frameworks! whose linkage is not a literal",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it refuses > a Podfile without a target",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it refuses > a Podfile with more than one top-level target",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it refuses > a target without use_react_native!",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: what it refuses > a use_react_native! that is only in a comment",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::what a Podfile may already have (SW2-05.5, .8)"
+  },
+  {
+   "case": "podfile|podfile: indentation, line endings and the end of the file > takes the indentation of the use_react_native! line, tabs included",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile: indentation, line endings and the end of the file > a mixed file takes the line ending of the anchor line",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile: indentation, line endings and the end of the file > a Podfile with no final newline stays without one",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.5",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile through applyPatch on a copy of the template > React Native %s: first run adds, second run changes nothing and makes no copy",
+   "count": 2,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "podfile|podfile through applyPatch on a copy of the template > a static Podfile is not touched and gets no copy",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-06.1",
+   "test": "bare/ios/podfile.test.ts::Podfile of the template"
+  },
+  {
+   "case": "project|detectProject: the kind of project > is expo when expo is a dependency, even with react-native next to it",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the kind of project > is expo when expo is only a devDependency",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the kind of project > is bare when there is react-native and no expo",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the kind of project > is none with neither, and says why",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the kind of project > is none without package.json, and with one that is not JSON",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the kind of project > reads a package.json that starts with a byte order mark",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.1",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the React Native version > reads the installed version from node_modules first",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.2",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the React Native version > reads the range %s from package.json when nothing is installed",
+   "count": 7,
+   "status": "ported",
+   "by": "SW2-02.2",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the React Native version > does not guess from %p",
+   "count": 6,
+   "status": "ported",
+   "by": "SW2-02.2",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the React Native version > parses ranges without touching the disk",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.2",
+   "test": "detect.test.ts::kind and floors"
+  },
+  {
+   "case": "project|detectProject: the package manager > %s means %s",
+   "count": 5,
+   "status": "ported",
+   "by": "SW2-02.6",
+   "test": "detect.test.ts::package manager (SW2-02.6)"
+  },
+  {
+   "case": "project|detectProject: the package manager > is npm without a lock file",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.6",
+   "test": "detect.test.ts::package manager (SW2-02.6)"
+  },
+  {
+   "case": "project|detectProject: the package manager > with two locks takes the one of highest priority and warns",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.6",
+   "test": "detect.test.ts::package manager (SW2-02.6)",
+   "reason": "Two lock files are ambiguous now: the wizard asks, or asks for `--pm`; there is no silent priority."
+  },
+  {
+   "case": "project|detectProject: the package manager > prefers pnpm over yarn and bun over npm when they are together",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-02.6",
+   "test": "detect.test.ts::package manager (SW2-02.6)",
+   "reason": "Two lock files are ambiguous now: the wizard asks, or asks for `--pm`; there is no silent priority."
+  },
+  {
+   "case": "project|detectProject: ios and android > reports hasIos and hasAndroid false when the folders are missing",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > reports each folder on its own",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > takes the app name from the .xcodeproj folder",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > ignores Pods.xcodeproj and falls back to app.json",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > takes the name from app.json when there is no .xcodeproj, and is null with neither",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > finds the five native files of a template app",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > finds AppDelegate.mm when there is no .swift",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > prefers AppDelegate.swift when both exist",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > finds an AppDelegate whose folder is not named like the project when it is the only one",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > leaves appDelegate null when two folders have one and none is named like the project",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-05.3",
+   "test": "bare/native-detect.test.ts::where the native files of an app are"
+  },
+  {
+   "case": "project|detectProject: ios and android > reports Kotlin DSL Gradle files so the wizard can say it does not edit them",
+   "count": 1,
+   "status": "replaced",
+   "by": "SW2-05.7",
+   "test": "bare/native-detect.test.ts::the Gradle files are build.gradle, or build.gradle.kts",
+   "reason": "Kotlin DSL is edited now."
+  },
+  {
+   "case": "project|detectProject: it writes nothing > leaves the folder tree as it was",
+   "count": 1,
+   "status": "ported",
+   "by": "SW2-02.12",
+   "test": "detect.test.ts::detection only reads"
+  }
+ ]
+}

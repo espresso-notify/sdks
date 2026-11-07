@@ -114,6 +114,7 @@ async function handlePush(payload: PushPayload | null): Promise<void> {
       data: {
         url: text(payload?.url) || undefined,
         notificationId: typeof payload?.notificationId === "number" ? payload.notificationId : undefined,
+        category: text((payload as { category?: unknown } | null)?.category) || undefined,
       },
     };
     const image = text(payload?.image);
@@ -230,6 +231,19 @@ async function openTarget(url: unknown): Promise<void> {
   } catch {}
 }
 
+// Tells the pages that are open that the person opened a notification, with its category when the push carried one, so the in-app messages of
+// the page can fire their `push_open` trigger. A page opened by the click starts its own session instead. Never rejects.
+async function announceOpen(category: unknown): Promise<void> {
+  try {
+    const windowClients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    windowClients.forEach((c) => {
+      try {
+        c.postMessage({ type: "espresso:open", category: typeof category === "string" && category ? category : undefined });
+      } catch {}
+    });
+  } catch {}
+}
+
 // The URL kept for the button that was pressed, or undefined for a click on the body of the
 // notification, a button the worker did not keep, or one without a URL of its own.
 function buttonTarget(action: unknown, targets: unknown): unknown {
@@ -242,12 +256,12 @@ self.addEventListener("notificationclick", (event) => {
   try {
     notifEvent.notification.close();
   } catch {}
-  const { url, notificationId, actions } = notifEvent.notification?.data ?? {};
+  const { url, notificationId, actions, category } = notifEvent.notification?.data ?? {};
   // The target of the button goes through the same check again: what was stored with the
   // notification is not trusted just because the worker stored it.
   const pressed = buttonTarget(notifEvent.action, actions);
   const target = safeTarget(pressed, self.location.origin) ? pressed : url;
-  notifEvent.waitUntil(Promise.all([track(notificationId, notifEvent.action), openTarget(target), clearAppBadge()]).then(() => undefined));
+  notifEvent.waitUntil(Promise.all([track(notificationId, notifEvent.action), openTarget(target), announceOpen(category), clearAppBadge()]).then(() => undefined));
 });
 
 // ---- pushsubscriptionchange ------------------------------------------------------------------------

@@ -9,29 +9,29 @@ import * as ts from 'typescript';
 
 const SDK = resolve(__dirname, '..');
 const EXAMPLE = resolve(SDK, '..', 'examples', 'react-native-integration.ts');
-const wizard = require('../bin/setup.js'); // eslint-disable-line @typescript-eslint/no-require-imports
 
 jest.setTimeout(60_000);
 
 describe('the README of the SDK', () => {
   const readme = readFileSync(join(SDK, 'README.md'), 'utf8');
 
-  it('counts the Expo packages the wizard installs: six, not five (SSF-04.3)', () => {
-    const expoPackages = wizard.INSTALL_ARGS.filter((name: string) => name.startsWith('expo-'));
-
-    expect(expoPackages).toHaveLength(6);
-    expect(readme).toContain('the six Expo packages');
-    expect(readme).not.toMatch(/five Expo packages/);
+  it('points to the wizard package, not to a setup command of this package (setup-wizard-v2 SW2-12.4)', () => {
+    expect(readme).toContain('npx @espresso-notify/wizard');
+    expect(readme).not.toMatch(/react-native(@latest)? setup\n/);
+    expect(readme).not.toContain('react-native@latest setup');
   });
 
-  it('says when a code config ends with exit code 2 and when it only asks to check the file, as the reference page does (SSF-02.15, SSF-02.16)', () => {
-    const line = readme.split('\n').find((text) => text.includes('adds the config plugin to `app.json` or `app.config.json`'))!;
+  it('does not describe a wizard that ships inside this package', () => {
+    expect(readme).not.toContain('espresso-notify:begin');
+    expect(readme).not.toContain('.espresso-notify-backup');
+    expect(readme).not.toContain('1 manual step left');
+  });
 
-    expect(line).toContain('and no `app.json` that lists it is spread into it with `...config`');
-    expect(line).toContain('says `1 manual step left` and exits with `2`');
-    expect(line).toContain('when the file mentions the plugin, or spreads the `config` of an `app.json` that lists it');
-    expect(line).toContain('asks you to check it and exits with `0`, and never says the project is set up');
-    expect(line).not.toContain('it prints the line, says `1 manual step left` and exits with `2`), checks');
+  it('the package no longer ships a bin folder or a bin entry', () => {
+    const manifest = JSON.parse(readFileSync(join(SDK, 'package.json'), 'utf8'));
+    expect(manifest.bin).toBeUndefined();
+    expect(manifest.files).not.toContain('bin');
+    expect(existsSync(join(SDK, 'bin'))).toBe(false);
   });
 });
 

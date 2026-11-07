@@ -6,10 +6,11 @@ Open source SDKs of [Espresso Notify](https://espressonotify.com), a push notifi
 | ------ | ------- | --- | ----- |
 | [`sdk/`](sdk) | [`@espresso-notify/react-native`](https://www.npmjs.com/package/@espresso-notify/react-native) | iOS and Android apps built with Expo or React Native | [Documentation](https://docs.espressonotify.com/docs/react-native) |
 | [`sdk-web/`](sdk-web) | [`@espresso-notify/web`](https://www.npmjs.com/package/@espresso-notify/web) | browsers: subscribe, identify the user and receive notifications through a service worker | [Documentation](https://docs.espressonotify.com/docs/sdks/web) |
+| [`wizard/`](wizard) | [`@espresso-notify/wizard`](https://www.npmjs.com/package/@espresso-notify/wizard) | the setup wizard: signs you in from the terminal and wires the SDK into your app, with `npx @espresso-notify/wizard` | [Documentation](https://docs.espressonotify.com/docs/react-native) |
 
 [Website](https://espressonotify.com) · [Documentation](https://docs.espressonotify.com) · [Dashboard](https://espressonotify.com/login) · [SDK changelog](https://docs.espressonotify.com/docs/support#sdk-changelog)
 
-Both are licensed under the [Apache License 2.0](LICENSE) (see also the [NOTICE](NOTICE)); versions 0.0.1 and 0.0.2 were published under the MIT license. The documentation is at [docs.espressonotify.com](https://docs.espressonotify.com), and each folder has its own README.
+The three are licensed under the [Apache License 2.0](LICENSE) (see also the [NOTICE](NOTICE)); versions 0.0.1 and 0.0.2 were published under the MIT license. The documentation is at [docs.espressonotify.com](https://docs.espressonotify.com), and each folder has its own README.
 
 ## Examples
 
@@ -25,11 +26,11 @@ Three small apps show each SDK end to end. Each one has a README with the steps,
 
 ## Status
 
-**The packages are published on npm** from version `0.0.1`: `npm install @espresso-notify/react-native` and `npm install @espresso-notify/web`. Each version is published from this repository, with an npm provenance statement.
+**The two SDKs are published on npm** from version `0.0.1`: `npm install @espresso-notify/react-native` and `npm install @espresso-notify/web`. Each version is published from this repository, with an npm provenance statement. The setup wizard (`wizard/`) is published as `@espresso-notify/wizard` from version `0.2.0`: `npx @espresso-notify/wizard`. The rebuild of its `dist` (job `dist-reproducible`) and its tests (job `wizard-jest`) run on every push of this repository, and [`wizard/SECURITY.md`](wizard/SECURITY.md) says what it contains and what it can reach.
 
 ## What this repository is
 
-This is a **read-only mirror**. The code of the SDKs is developed in a private repository together with the Espresso Notify service, and a workflow copies the two SDK folders and the example apps here, one way, with each commit. That has three consequences:
+This is a **read-only mirror**. The code of the SDKs is developed in a private repository together with the Espresso Notify service, and a workflow copies the three package folders and the example apps here, one way, with each commit. That has three consequences:
 
 - Files in this repository are replaced on every sync. A pull request cannot be merged here, because the next sync would overwrite it. Open an issue instead and describe the change you want.
 - Every commit here carries the subject of the commit it came from (never its body), and a `Monorepo-Commit:` line with its hash.

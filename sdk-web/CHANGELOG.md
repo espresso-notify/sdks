@@ -4,6 +4,12 @@ All notable changes to `@espresso-notify/web` are listed here. The format follow
 
 ## Unreleased
 
+## 0.2.0 - 2026-11-06
+
+### Changed
+
+- The version moves to 0.2.0 together with the React Native SDK, the Node.js library and the new setup wizard `@espresso-notify/wizard`. The API of the package does not change.
+
 ## 0.1.0 - 2026-11-03
 
 ### Changed

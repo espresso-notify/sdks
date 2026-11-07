@@ -152,9 +152,9 @@ Follow the [React Native Firebase getting-started guide](https://rnfirebase.io/)
   `com.google.gms.google-services` Gradle plugin (classpath in `android/build.gradle`, `apply plugin`
   in `android/app/build.gradle`), as the guide shows.
 
-In an app of your own the setup wizard (`npx @espresso-notify/react-native@latest setup`, in the root
+In an app of your own the setup wizard (`npx @espresso-notify/wizard`, in the root
 folder of the app) makes the Podfile, Gradle and `AppDelegate` Firebase edits for you, each between
-`espresso-notify` markers with a copy of the original next to the file, and prints what stays
+`espresso-notify` markers that `--undo` takes back, and prints what stays
 yours. This example keeps its own `Podfile` and `AppDelegate.swift` because of the iOS 27 and
 clipboard changes above. The Android build fails until `google-services.json` is in place.
 

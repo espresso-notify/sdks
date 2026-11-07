@@ -658,3 +658,11 @@ export function usePushIdentity(
     prevTokenRef.current = proof
   }, [userId, identityToken, client])
 }
+
+// The in-app messages: the component that draws them and the hook that reads them.
+export { InAppHost, useInApp } from './inapp/hooks'
+export type { InAppHostProps, UseInApp } from './inapp/hooks'
+
+// The inbox of the signed-in person, for a screen (src/inbox-hook.ts).
+export { useInbox } from './inbox-hook'
+export type { UseInbox, UseInboxOptions } from './inbox-hook'

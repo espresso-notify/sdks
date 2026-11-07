@@ -38,8 +38,8 @@ describe("manifest", () => {
     expect(manifest.description).toMatch(/web push notifications/i);
     expect(manifest.license).toBe("Apache-2.0");
     // The repository and bugs name the public mirror (D-137); scripts/test_publish_sdk_workflow.py pins the exact name.
-    // The homepage, the button of the npm page, opens the documentation of this SDK.
-    expect(manifest.homepage).toBe("https://docs.espressonotify.com/docs/sdks/web");
+    // The homepage, the button of the npm page, opens the product site; the documentation stays linked from the README.
+    expect(manifest.homepage).toBe("https://espressonotify.com");
     expect(manifest.repository).toEqual(
       expect.objectContaining({ type: "git", url: expect.stringMatching(/^git\+https:\/\/github\.com\/[^/]+\/[^/]+\.git$/), directory: "sdk-web" }),
     );
@@ -101,11 +101,11 @@ describe("README links", () => {
 describe("CHANGELOG", () => {
   const changelog = readFileSync(join(ROOT, "CHANGELOG.md"), "utf-8");
 
-  it("follows Keep a Changelog, with an Unreleased section on top and a dated section for the version of the manifest", () => {
+  it("follows Keep a Changelog, with an Unreleased section on top and a section for the version of the manifest, dated, or marked Unreleased until the day it is published", () => {
     expect(changelog).toMatch(/^# Changelog$/m);
     expect(changelog).toContain("https://keepachangelog.com");
     expect(changelog).toMatch(/^## Unreleased$/m);
-    const current = new RegExp(`^## ${manifest.version.replace(/\./g, "\\.")} - \\d{4}-\\d{2}-\\d{2}$`, "m");
+    const current = new RegExp(`^## ${manifest.version.replace(/\./g, "\\.")} - (\\d{4}-\\d{2}-\\d{2}|Unreleased)$`, "m");
     expect(changelog).toMatch(current);
     expect(changelog.search(/^## Unreleased$/m)).toBeLessThan(changelog.search(current));
     const section = changelog.slice(changelog.search(current), changelog.search(/^## 0\.0\.1 - /m));
@@ -120,7 +120,7 @@ describe("CHANGELOG", () => {
   });
 
   it("keeps the package at the version the changelog and the README of the SDK agree on", () => {
-    expect(manifest.version).toBe("0.1.0");
+    expect(manifest.version).toBe("0.2.0");
     expect(require("../src/registration").SDK_VERSION).toBe(manifest.version);
   });
 
@@ -153,8 +153,114 @@ describe("tarball (npm pack --dry-run)", () => {
       "SECURITY.md",
       "dist/cli.d.ts",
       "dist/cli.js",
+      "dist/core/backoff.d.ts",
+      "dist/core/backoff.js",
+      "dist/core/batch-queue.d.ts",
+      "dist/core/batch-queue.js",
+      "dist/core/events.d.ts",
+      "dist/core/events.js",
+      "dist/core/http.d.ts",
+      "dist/core/http.js",
+      "dist/core/identity.d.ts",
+      "dist/core/identity.js",
+      "dist/core/inapp-render/audit.d.ts",
+      "dist/core/inapp-render/audit.js",
+      "dist/core/inapp-render/bridge.d.ts",
+      "dist/core/inapp-render/bridge.js",
+      "dist/core/inapp-render/frame.d.ts",
+      "dist/core/inapp-render/frame.js",
+      "dist/core/inapp-render/hostkit.d.ts",
+      "dist/core/inapp-render/hostkit.js",
+      "dist/core/inapp-render/index.d.ts",
+      "dist/core/inapp-render/index.js",
+      "dist/core/inapp-render/render.d.ts",
+      "dist/core/inapp-render/render.js",
+      "dist/core/inapp-render/safety.d.ts",
+      "dist/core/inapp-render/safety.js",
+      "dist/core/inapp-render/tokens.d.ts",
+      "dist/core/inapp-render/tokens.js",
+      "dist/core/inapp/actions.d.ts",
+      "dist/core/inapp/actions.js",
+      "dist/core/inapp/bundleClient.d.ts",
+      "dist/core/inapp/bundleClient.js",
+      "dist/core/inapp/constants.d.ts",
+      "dist/core/inapp/constants.js",
+      "dist/core/inapp/controller.d.ts",
+      "dist/core/inapp/controller.js",
+      "dist/core/inapp/eventQueue.d.ts",
+      "dist/core/inapp/eventQueue.js",
+      "dist/core/inapp/hooks.d.ts",
+      "dist/core/inapp/hooks.js",
+      "dist/core/inapp/index.d.ts",
+      "dist/core/inapp/index.js",
+      "dist/core/inapp/loader.d.ts",
+      "dist/core/inapp/loader.js",
+      "dist/core/inapp/scheduler.d.ts",
+      "dist/core/inapp/scheduler.js",
+      "dist/core/inapp/store.d.ts",
+      "dist/core/inapp/store.js",
+      "dist/core/inapp/triggers.d.ts",
+      "dist/core/inapp/triggers.js",
+      "dist/core/inapp/types.d.ts",
+      "dist/core/inapp/types.js",
+      "dist/core/inapp/urlRules.d.ts",
+      "dist/core/inapp/urlRules.js",
+      "dist/core/inapp/urlSafety.d.ts",
+      "dist/core/inapp/urlSafety.js",
+      "dist/core/inapp/usability.d.ts",
+      "dist/core/inapp/usability.js",
+      "dist/core/inbox/actions.d.ts",
+      "dist/core/inbox/actions.js",
+      "dist/core/inbox/client.d.ts",
+      "dist/core/inbox/client.js",
+      "dist/core/inbox/feeds.d.ts",
+      "dist/core/inbox/feeds.js",
+      "dist/core/inbox/index.d.ts",
+      "dist/core/inbox/index.js",
+      "dist/core/inbox/queue.d.ts",
+      "dist/core/inbox/queue.js",
+      "dist/core/inbox/refresh.d.ts",
+      "dist/core/inbox/refresh.js",
+      "dist/core/inbox/store.d.ts",
+      "dist/core/inbox/store.js",
+      "dist/core/inbox/types.d.ts",
+      "dist/core/inbox/types.js",
+      "dist/core/ports.d.ts",
+      "dist/core/ports.js",
+      "dist/core/session-user.d.ts",
+      "dist/core/session-user.js",
+      "dist/core/session.d.ts",
+      "dist/core/session.js",
+      "dist/core/sha256.d.ts",
+      "dist/core/sha256.js",
+      "dist/core/storage-scoped.d.ts",
+      "dist/core/storage-scoped.js",
+      "dist/core/storage.d.ts",
+      "dist/core/storage.js",
+      "dist/core/sync.d.ts",
+      "dist/core/sync.js",
+      "dist/core/transport.d.ts",
+      "dist/core/transport.js",
       "dist/errors.d.ts",
       "dist/errors.js",
+      "dist/inapp/a11y.d.ts",
+      "dist/inapp/a11y.js",
+      "dist/inapp/device.d.ts",
+      "dist/inapp/device.js",
+      "dist/inapp/host.d.ts",
+      "dist/inapp/host.js",
+      "dist/inapp/index.d.ts",
+      "dist/inapp/index.js",
+      "dist/inapp/lock.d.ts",
+      "dist/inapp/lock.js",
+      "dist/inapp/storage.d.ts",
+      "dist/inapp/storage.js",
+      "dist/inapp/wiring.d.ts",
+      "dist/inapp/wiring.js",
+      "dist/inbox-impl.d.ts",
+      "dist/inbox-impl.js",
+      "dist/inbox.d.ts",
+      "dist/inbox.js",
       "dist/index.d.ts",
       "dist/index.js",
       "dist/privacy.d.ts",
