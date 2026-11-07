@@ -1,0 +1,83 @@
+{
+  "name": "@espresso-notify/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Headless core shared by the Espresso Notify SDKs: request layer, storage, session, batch queue and the in-app message engine. No DOM, no React, no React Native.",
+  "license": "Apache-2.0",
+  "main": "dist/cjs/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./inbox": {
+      "types": "./dist/esm/inbox/index.d.ts",
+      "import": "./dist/esm/inbox/index.js",
+      "require": "./dist/cjs/inbox/index.js"
+    },
+    "./inapp": {
+      "types": "./dist/esm/inapp/index.d.ts",
+      "import": "./dist/esm/inapp/index.js",
+      "require": "./dist/cjs/inapp/index.js"
+    },
+    "./inapp-render": {
+      "types": "./dist/esm/inapp-render/index.d.ts",
+      "import": "./dist/esm/inapp-render/index.js",
+      "require": "./dist/cjs/inapp-render/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json",
+    "test": "jest",
+    "check:size": "node scripts/check-size.mjs"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.0.0",
+    "@types/node": "^20.0.0",
+    "esbuild": "0.25.0",
+    "jest": "^29.0.0",
+    "jest-environment-jsdom": "29.7.0",
+    "ts-jest": "^29.0.0",
+    "typescript": "5.9.3"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "tsconfig": "tsconfig.test.json"
+        }
+      ]
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/__tests__/helpers/",
+      "/__tests__/contract-fixture.ts"
+    ]
+  },
+  "typesVersions": {
+    "*": {
+      "inapp": [
+        "dist/esm/inapp/index.d.ts"
+      ],
+      "inapp-render": [
+        "dist/esm/inapp-render/index.d.ts"
+      ],
+      "inbox": [
+        "dist/esm/inbox/index.d.ts"
+      ]
+    }
+  }
+}
