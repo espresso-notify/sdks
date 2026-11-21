@@ -1,0 +1,128 @@
+{
+  "fields": {
+    "locale": {
+      "wire": "metadata.locale",
+      "rule": "BCP-47 tag of the preferred language of the device, with the region when the platform has it; never the region alone.",
+      "example": "pt-BR"
+    },
+    "language": {
+      "wire": "language",
+      "rule": "Written only by the explicit language choice of the app through the public language API of the SDK; never the language of the device. A registration without a choice goes without `language` and the server fills it from `metadata.locale`, so the language of the device is used; a `language` the app sends always wins, and forgetting the choice gives the language of the device back at the next registration.",
+      "example": "pt-BR"
+    },
+    "ownText": {
+      "wire": null,
+      "rule": "The SDK shows no text of its own; where a fallback is unavoidable, the app configures it (or it is a resource the app overrides), and the word Espresso never shows in the settings of the customer app.",
+      "example": null
+    },
+    "channelStrings": {
+      "wire": null,
+      "rule": "The Android SDK takes the name and the description of its notification channel from the string resources `espresso_default_channel_name` and `espresso_default_channel_description`. The reference language is `res/values/strings.xml`, every released language gets its own `res/values-<qualifier>/strings.xml` from the translation pipeline, and the app overrides a string by declaring the same name. The SDKs that show no channel have no row for it.",
+      "example": "espresso_default_channel_name"
+    }
+  },
+  "sdks": {
+    "sdk": {
+      "platform": "React Native",
+      "class": "app-mobile",
+      "locale": {
+        "status": "ok",
+        "source": "Localization.getLocales()[0].languageTag"
+      },
+      "language": {
+        "status": "ok",
+        "source": "setLanguage() explicit choice only"
+      },
+      "ownText": {
+        "status": "ok",
+        "source": "none: the SDK shows no text of its own"
+      }
+    },
+    "sdk-web": {
+      "platform": "Web",
+      "class": "app-web",
+      "locale": {
+        "status": "ok",
+        "source": "navigator.language",
+        "wire": "locale"
+      },
+      "language": {
+        "status": "ok",
+        "source": "setLanguage() explicit choice only",
+        "wire": "language"
+      },
+      "ownText": {
+        "status": "ok",
+        "source": "title configured at initialization, else the site name (never a fixed Notification)"
+      }
+    },
+    "sdk-ios": {
+      "platform": "iOS",
+      "class": "app-mobile",
+      "locale": {
+        "status": "ok",
+        "source": "Locale.preferredLanguages.first"
+      },
+      "language": {
+        "status": "ok",
+        "source": "setLanguage() explicit choice only"
+      },
+      "ownText": {
+        "status": "ok",
+        "source": "none: the SDK shows no text of its own"
+      }
+    },
+    "sdk-android": {
+      "platform": "Android",
+      "class": "app-mobile",
+      "locale": {
+        "status": "ok",
+        "source": "Locale.getDefault().toLanguageTag()"
+      },
+      "language": {
+        "status": "ok",
+        "source": "setLanguage() explicit choice only"
+      },
+      "ownText": {
+        "status": "ok",
+        "source": "channel name and description from app-overridable string resources, no Espresso group"
+      },
+      "channelStrings": {
+        "status": "ok",
+        "source": "res/values/strings.xml and res/values-<qualifier>/strings.xml, overridable by the app"
+      }
+    },
+    "sdk-server": {
+      "platform": "Server libraries",
+      "class": "server",
+      "locale": {
+        "status": "n/a",
+        "reason": "Does not register devices; the language option is only forwarded as Accept-Language."
+      },
+      "language": {
+        "status": "n/a",
+        "reason": "Does not register devices; the language option is only forwarded as Accept-Language."
+      },
+      "ownText": {
+        "status": "n/a",
+        "reason": "Shows no text; the typed error code is exposed and the text comes from the server in the resolved language."
+      }
+    },
+    "sdk-ios-fcm": {
+      "platform": "iOS FCM bridge",
+      "class": "app-mobile",
+      "locale": {
+        "status": "n/a",
+        "reason": "Bridge between Firebase Cloud Messaging and the iOS SDK; it does not choose or send a language."
+      },
+      "language": {
+        "status": "n/a",
+        "reason": "Bridge between Firebase Cloud Messaging and the iOS SDK; it does not choose or send a language."
+      },
+      "ownText": {
+        "status": "n/a",
+        "reason": "Bridge between Firebase Cloud Messaging and the iOS SDK; it shows no text."
+      }
+    }
+  }
+}

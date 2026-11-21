@@ -4,11 +4,17 @@ All notable changes to `@espresso-notify/web` are listed here. The format follow
 
 ## Unreleased
 
+## 0.2.1 - Unreleased
+
 ### Added
 
 - `setLanguage(language)`: the page sets the language of the person (`pt-BR`, `es`) and the SDK sends it as `language` of the browser. A browser already subscribed sends it at once and keeps the user `identify` linked; `null` forgets the choice.
 - Every call to the subscription route now carries `locale`, the language of the browser (`navigator.language`), and the API keeps it with the language in the metadata of the subscription, under the names `locale` and `language`, which are reserved: a key of your own with either name in `updateMetadata` is replaced, and the other keys are kept. The SDK never fills `language` with the language of the browser.
 - `WebPushClientOptions.fallbackTitle`: the title the service worker shows for a push that arrives with none. Without it the worker uses the host name of your site, never the fixed word `Notification`.
+
+### Changed
+
+- The version moves to 0.2.1 so that what is listed above reaches npm. Only the Web SDK moves: the React Native SDK stays at 0.2.0. The date of the version is written on the day it is published.
 
 ## 0.2.0 - 2026-11-06
 
