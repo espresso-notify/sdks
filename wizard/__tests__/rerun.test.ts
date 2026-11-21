@@ -115,8 +115,8 @@ describe('the second run on an Expo app that is already set up', () => {
     expect(second.trace[0]).toBe('git');
   });
 
-  it('a step left to the person is never "Nothing to change" (SW2-07.1): the plugin line of app.config.ts stays a manual step, exit 2, no login', async () => {
-    const { code2, second, spy } = await twice(EXPO_APP(false));
+  it('a step left to the person is never "Nothing to change" (SW2-07.1): the plugin line of an app.config.ts the wizard cannot reach stays a manual step, exit 2, no login', async () => {
+    const { code2, second, spy } = await twice({ ...EXPO_APP(false), '/work/app/app.config.ts': "export default require('./base-config');\n" });
     expect(code2).toBe(2);
     const out = second.out.join('');
     expect(out).not.toContain('Nothing to change');

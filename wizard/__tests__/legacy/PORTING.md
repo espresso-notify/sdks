@@ -49,6 +49,15 @@ Result: 273 + 14 cases ported (287) and 10 not ported in the first suite; 23 of 
 | second suite: app.config.ts that already lists the plugin | the closing is `Check that app.config.ts lists ...` (kept, the legacy expectation) |
 | second suite: the manual steps | `manual` of the harness instead of the text `1 manual step left` |
 
+## Cases reversed by the owner decision of 2026-11-16 (the wizard edits app.config.*)
+
+The owner decided on 2026-11-16 that the wizard writes the plugins into a config written as code (WAC-01..17 of
+`.specs/features/wizard-no-markers-appconfig-2026-11/spec.md`). The legacy cases that asserted "never edited, a manual step"
+(SSF-02.3, SSF-02.4), the "check the file" closings of SSF-02.15 and SSF-02.16 and the "goes on to the manual step" of
+SSF-02.2 with a code config now assert the opposite: the plugin is in the object Expo receives (or in `app.json` when the code
+spreads it, WAC-06), exit 0 and no manual step; an export the wizard cannot reach is the manual step with the exact line
+(WAC-12), and it still explains the precedence when `app.json` lists the plugin. The tables below keep the legacy names.
+
 ## The first suite, case by case (`sdk/__tests__/setup-wizard.test.ts`)
 
 | Legacy case | Status | Ported as / reason |

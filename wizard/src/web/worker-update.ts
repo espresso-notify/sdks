@@ -1,9 +1,10 @@
 /**
  * The service worker of an app that already has the package (SWW-07): the worker of the installed package is compared with the
- * file in the public folder. A copy the wizard wrote and nobody edited is renewed, with a summary of the change (the path, the
- * old size and the new size) and the new header, and the next run finds nothing to change. A copy whose body no longer matches
- * the hash of its header, or a file with no header and other bytes, is never replaced: it is a step by hand with the path of
- * the worker of the package. The same reading serves the first install, where the file does not exist yet.
+ * file in the public folder. A copy the wizard of 0.2.0 wrote and nobody edited is renewed, with a summary of the change (the
+ * path, the old size and the new size), as the bytes of the package with no header, and the next run finds nothing to change.
+ * A copy whose body no longer matches the hash of its header, or a file with no header and other bytes, is never replaced: it
+ * is a step by hand with the path of the worker of the package. The same reading serves the first install, where the file
+ * does not exist yet.
  */
 import type { FsIo } from '../detect/fsutil';
 import type { ManualStep, PlanItem } from '../plan';

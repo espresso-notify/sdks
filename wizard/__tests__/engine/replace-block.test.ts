@@ -1,5 +1,7 @@
 import { findBlocks } from '../../src/engine/marks';
-import { removeBlocks, replaceWithBlock, type BlockSpec } from '../../src/engine/markers';
+import { removeBlocks } from '../../src/engine/markers';
+// The writer of 0.2.0 lives in the test helpers only: these tests check that its `was:` blocks are found and given back.
+import { replaceWithBlock, type BlockSpec } from '../helpers/v020';
 import { applySplices } from '../../src/engine/splice';
 import { VARIANT_NAMES, variantOf } from '../helpers/variants';
 

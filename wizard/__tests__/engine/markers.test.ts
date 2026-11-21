@@ -1,5 +1,7 @@
-import { commentLine, markHash, type Comment } from '../../src/engine/marks';
-import { findBlocks, mergeBlock, removeBlocks, type BlockSpec } from '../../src/engine/markers';
+import { markHash, type Comment } from '../../src/engine/marks';
+import { findBlocks, removeBlocks } from '../../src/engine/markers';
+// The writer of 0.2.0 lives in the test helpers only: these tests check that the blocks it built are found and removed.
+import { commentLine, mergeBlock, type BlockSpec } from '../helpers/v020';
 import { applySplices, type EditResult } from '../../src/engine/splice';
 
 function random(seed: number): () => number {

@@ -160,6 +160,13 @@ const find = (dir: string, wanted: RegExp): string[] => {
   return found;
 };
 
+/** The config as a value: JSON, or the object literal `export default {...};` of the app.config.ts of these cases (evaluated: it is the test's own text). */
+function valueOf(kind: ConfigKind, text: string): { expo: Record<string, unknown> } {
+  if (kind !== 'app.config.ts') return JSON.parse(text) as { expo: Record<string, unknown> };
+  const body = text.replace(/^export default /, '').replace(/;\s*$/, '');
+  return { expo: new Function(`return (${body});`)() as Record<string, unknown> };
+}
+
 const suite = process.platform === 'win32' ? describe.skip : describe;
 
 suite('the wizard on top of the real `npx expo install` and `expo prebuild` (offline, fake npm)', () => {
@@ -179,7 +186,7 @@ suite('the wizard on top of the real `npx expo install` and `expo prebuild` (off
           // the plugin
           if (kind === 'app.config.ts') {
             expect(read(dir, kind)).toContain(`"${PLUGIN}"`);
-            expect(read(dir, kind)).toMatch(/@espresso-notify begin config-plugin sha:[0-9a-f]{12}/);
+            expect(read(dir, kind)).not.toMatch(/@espresso-notify (?:begin|end|created)/);
           } else {
             const plugins = (JSON.parse(read(dir, kind)) as { expo: { plugins: unknown[] } }).expo.plugins;
             expect(plugins.filter((entry) => isEspressoPlugin(entry))).toHaveLength(1);
@@ -223,12 +230,11 @@ suite('the wizard on top of the real `npx expo install` and `expo prebuild` (off
           expect(undone.out).toMatch(/package\.json/);
 
           const after = tree(dir);
-          if (kind === 'app.config.ts') {
-            expect(after).toEqual(original);
-          } else {
-            // Expo itself lists plugins of the packages it installs; they are the package manager's, so the config is compared by value
-            const was = JSON.parse(originalConfig) as { expo: Record<string, unknown> };
-            const now = JSON.parse(read(dir, kind)) as { expo: Record<string, unknown> };
+          {
+            // Expo lists plugins of the packages it installs (with a config that is code the wizard writes them for it); they
+            // are the package manager's and stay, so the config is compared by value
+            const was = valueOf(kind, originalConfig);
+            const now = valueOf(kind, read(dir, kind));
             const { plugins: nowPlugins, ...nowRest } = now.expo;
             const { plugins: wasPlugins, ...wasRest } = was.expo;
             expect(nowRest).toEqual(wasRest);
@@ -243,6 +249,45 @@ suite('the wizard on top of the real `npx expo install` and `expo prebuild` (off
           expect(find(dir, /^\.espresso-notify\//)).toEqual([]);
           expect(find(dir, /\.(?:bak|orig)$/)).toEqual([]);
         });
+      });
+    });
+
+    // WAC-06, WAC-08, WAC-15, WAC-17: the shapes of a config that is code; Expo exits 1 on them and the wizard writes the plugins.
+    describe.each([
+      ['app.config.ts alone, a function that spreads the config', { 'app.config.ts': 'export default ({ config }) => ({\n  ...config,\n  name: "A",\n  slug: "a",\n});\n' }, 'app.config.ts'],
+      ['app.config.ts that spreads the config of app.json', { 'app.config.ts': 'export default ({ config }) => ({ ...config, name: "A" });\n', 'app.json': 'json' }, 'app.json'],
+      ['app.config.ts with its own plugins list', { 'app.config.ts': 'export default {\n  name: "A",\n  slug: "a",\n  plugins: [\n    "expo-notifications",\n  ],\n};\n' }, 'app.config.ts'],
+    ] as [string, Record<string, string>, string][])('%s', (_label, files, written) => {
+      it('ends with exit 0, no manual step and Done; the plugins are in the config Expo reads; a second run writes nothing', async () => {
+        const dir = project(cli, 'blank-typescript', 'app.json');
+        const identity = JSON.parse(read(dir, 'app.json')) as { expo: Record<string, unknown> };
+        rmSync(join(dir, 'app.json'));
+        for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text === 'json' ? `${JSON.stringify(identity, null, 2)}\n` : text);
+        if (!files['app.json']) {
+          // the identity of the app, which the code config alone does not hold: given on the command line
+          writeFileSync(join(dir, 'app.config.ts'), read(dir, 'app.config.ts').replace('name: "A",', `name: "A", ios: { bundleIdentifier: "com.example.app" }, android: { package: "com.example.app" }, extra: { eas: { projectId: "00000000-0000-4000-8000-000000000000" } },`));
+        }
+        const r = await wizard(dir, FLAGS);
+        expect(r.err).toBe('');
+        expect(r.code).toBe(0);
+        expect(r.out).not.toMatch(/manual step/);
+        expect(r.out).toMatch(/^Done\.$/m);
+        expect(r.out).not.toMatch(/exited with code \d+, but/);
+        const config = read(dir, written);
+        expect(config).toContain(`"${PLUGIN}"`);
+        expect(config).toContain('"expo-localization"');
+        expect(config).not.toMatch(/@espresso-notify (?:begin|end|created)/);
+        if (written === 'app.json') expect(read(dir, 'app.config.ts')).toBe(files['app.config.ts']);
+        const shown = spawnSync(join(dir, 'node_modules', '.bin', 'expo'), ['config', '--type', 'public', '--json'], { cwd: dir, env, encoding: 'utf8' });
+        expect(shown.status).toBe(0);
+        const plugins = (JSON.parse(shown.stdout) as { plugins: unknown[] }).plugins;
+        expect(plugins).toEqual(expect.arrayContaining([PLUGIN, 'expo-localization']));
+
+        const before = tree(dir);
+        const again = await wizard(dir, FLAGS);
+        expect(again.code).toBe(0);
+        expect(again.out).toMatch(/Nothing to change/);
+        expect(tree(dir)).toEqual(before);
       });
     });
 

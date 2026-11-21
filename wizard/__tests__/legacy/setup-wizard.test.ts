@@ -264,52 +264,50 @@ describe('app.json (exit 0)', () => {
   });
 });
 
-describe('app.config.js / app.config.ts are never edited, and the plugin line is a manual step (SSF-02.3, SSF-02.4)', () => {
-  it.each(['app.config.js', 'app.config.ts', 'app.config.mjs', 'app.config.cjs'])('%s: prints the exact line, changes nothing, says "1 manual step left" and exits 2', async (name) => {
+// Owner decision 2026-11-16 (WAC-01..17): the wizard writes the plugin into a config that is code; the legacy cases of
+// SSF-02.3 and SSF-02.4 ("never edited, a manual step") are asserted the other way round.
+describe('app.config.js / app.config.ts get the plugin from the wizard, with no manual step (WAC-01, WAC-17; was SSF-02.3, SSF-02.4)', () => {
+  it.each(['app.config.js', 'app.config.ts', 'app.config.mjs', 'app.config.cjs'])('%s: the plugin goes into its list, no manual step, Done, exit 0', async (name) => {
     const config = 'module.exports = ({ config }) => ({ ...config, plugins: [] });\n';
     const dir = project(expoApp({ [name]: config }));
     const r = await run(['setup', '--yes'], dir);
 
-    expect(r.exit).toBe(2);
-    expect(read(dir, name)).toBe(config);
-    expect(r.out).toContain(`"${PLUGIN}"`);
-    expect(r.out).toContain(name);
-    expect(r.manual).toHaveLength(1);
-    expect(r.out).not.toContain('Nothing to change');
-    expect(r.out).not.toMatch(/^Done\.$/m);
+    expect(r.exit).toBe(0);
+    expect(read(dir, name)).toBe(`module.exports = ({ config }) => ({ ...config, plugins: ["${PLUGIN}"] });\n`);
+    expect(r.out).toContain(`Added "${PLUGIN}" to the plugins in ${name}.`);
+    expect(r.manual).toHaveLength(0);
+    expect(r.out).toMatch(/^Done\.$/m);
     expect(read(dir, 'app.json')).not.toContain(PLUGIN);
   });
 
-  it('does not ask for the step when the file already mentions the plugin, and a second run exits 0', async () => {
+  it('a file that already lists the plugin is not written, and the run exits 0 with no manual step', async () => {
     const config = `export default ({ config }) => ({ ...config, plugins: ["${PLUGIN}"] })\n`;
-    const deps = {
-      expo: '~57.0.26', [PLUGIN]: '^0.1.0', 'expo-notifications': '~57.0.21', 'expo-constants': '~57.0.0',
-      'expo-device': '~57.0.2', 'expo-application': '~57.0.3', 'expo-localization': '~57.0.2', 'expo-secure-store': '~15.0.0',
-    };
-    const dir = project(expoApp({ 'app.config.ts': config }, deps));
+    const dir = project(expoApp({ 'app.config.ts': config }, ALL_DEPS));
     const r = await run(['setup', '--yes'], dir);
 
     expect(r.exit).toBe(0);
     expect(r.out).not.toContain('manual step');
-    expect(r.out).toContain('Check that app.config.ts lists');
+    expect(r.out).not.toMatch(/Check that app\.config\.ts/);
     expect(read(dir, 'app.config.ts')).toBe(config);
   });
 
-  it('with --dry-run ends with the code of the real run (2, the manual step) and still prints the line (SW2-03.2)', async () => {
+  it('with --dry-run ends with the code of the real run (0) and only says what it would add (SW2-03.2)', async () => {
     const dir = project(expoApp({ 'app.config.ts': 'export default {}\n' }));
     const r = await run(['setup', '--dry-run'], dir);
 
-    expect(r.exit).toBe(2);
-    expect(r.out).toContain(`"${PLUGIN}"`);
+    expect(r.exit).toBe(0);
+    expect(r.out).toContain(`Would add "${PLUGIN}" to the plugins in app.config.ts.`);
     expect(r.out).toContain('Dry run');
+    expect(read(dir, 'app.config.ts')).toBe('export default {}\n');
   });
 
-  it('finds App.Config.TS written with other capitals', async () => {
+  it('finds App.Config.TS written with other capitals and edits it', async () => {
     const dir = project(expoApp({ 'App.Config.TS': 'export default {}\n' }));
     const r = await run(['setup', '--yes'], dir);
 
-    expect(r.exit).toBe(2);
+    expect(r.exit).toBe(0);
     expect(r.out).toContain('App.Config.TS');
+    expect(read(dir, 'App.Config.TS')).toBe(`export default { plugins: ["${PLUGIN}"] }\n`);
     expect(read(dir, 'app.json')).not.toContain(PLUGIN);
   });
 });
@@ -443,13 +441,15 @@ describe('expo install that exits 1 after a good install (SSF-02.1, SSF-02.2)', 
     expect(r.out).toMatch(/^Done\.$/m);
   });
 
-  it('with an app.config.ts it goes on to the manual step instead of stopping at the install', async () => {
+  it('with an app.config.ts the install counts as done and the wizard writes the plugin itself (WAC-15)', async () => {
     const dir = project(expoApp({ 'app.config.ts': 'export default {}\n' }));
     const r = await run(['setup', '--yes'], dir, { closeCode: 1, onInstall: installEverything(dir) });
 
-    expect(r.exit).toBe(2);
-    expect(r.err).not.toMatch(/did not finish/);
-    expect(r.manual).toHaveLength(1);
+    expect(r.exit).toBe(0);
+    expect(r.err).toBe('');
+    expect(r.out).toMatch(/Expo does not write plugins into a config written as code \(app\.config\.ts\)/);
+    expect(r.manual).toHaveLength(0);
+    expect(read(dir, 'app.config.ts')).toContain(`"${PLUGIN}"`);
   });
 
   it('still stops with 2 when a package is missing after the failed install', async () => {
@@ -722,7 +722,7 @@ describe('the plugin written another way is the same plugin (SSF-02.6, SSF-02.7)
       expect(r.out).not.toContain('manual step');
     });
 
-    it('next to an app.config.ts the warning is printed too, and the code file is judged as usual', async () => {
+    it('next to an app.config.ts that spreads config, the warning is printed too and app.json is the list that counts (WAC-06)', async () => {
       const dir = project(expoApp({
         'app.json': { expo: { name: 'A', plugins: ['@espresso-notify\\react-native'] } },
         'app.config.ts': 'export default ({ config }) => ({ ...config, name: "A" });\n',
@@ -733,7 +733,8 @@ describe('the plugin written another way is the same plugin (SSF-02.6, SSF-02.7)
       expect(r.exit).toBe(0);
       expect(snapshot(dir)).toEqual(before);
       expect(r.out).toMatch(/EAS Build \(Linux or macOS\)/);
-      expect(r.out).toContain('Check that app.config.ts keeps');
+      expect(r.out).not.toMatch(/Check that app\.config\.ts/);
+      expect(r.out.split('Check app.json: the plugin is written with')).toHaveLength(2); // said once
       expect(r.out).not.toMatch(/^Done\.$/m);
     });
   });
@@ -1167,25 +1168,24 @@ describe('a code config that only names the package is not "already set up" (SSF
   it.each([
     ['in a comment', '// TODO: add "@espresso-notify/react-native" here\nexport default makeConfig();\n'],
     ['in a string that is not the plugins list', 'export default makeConfig("@espresso-notify/react-native demo");\n'],
-    ['in the plugins list', `export default makeConfig(["${PLUGIN}"]);\n`],
-  ])('app.config.ts that names it %s: asks to check the file, says no success, exits 0', async (_label, config) => {
+    ['in a list given to a call', `export default makeConfig(["${PLUGIN}"]);\n`],
+  ])('app.config.ts that names it %s and exports a value the wizard cannot reach: the exact line is a manual step, never a success, exit 2 (WAC-12)', async (_label, config) => {
     const dir = project(expoApp({ 'app.config.ts': config }, ALL_DEPS));
     const r = await run(['setup', '--yes'], dir);
 
-    expect(r.exit).toBe(0);
+    expect(r.exit).toBe(2);
     expect(read(dir, 'app.config.ts')).toBe(config);
     expect(r.out).not.toMatch(closing);
-    expect(r.out).toMatch(/Check that app\.config\.ts lists/);
-    expect(r.out).not.toContain('manual step');
+    expect(r.manual).toEqual([expect.stringContaining(`add "${PLUGIN}" to the "plugins" list of app.config.ts`)]);
   });
 
   it('says the same after an install that changed package.json', async () => {
     const dir = project(expoApp({ 'app.config.js': `module.exports = makeConfig(["${PLUGIN}"]);\n` }));
     const r = await run(['setup', '--yes'], dir, { onInstall: installEverything(dir) });
 
-    expect(r.exit).toBe(0);
+    expect(r.exit).toBe(2);
     expect(r.out).not.toMatch(closing);
-    expect(r.out).toMatch(/Check that app\.config\.js lists/);
+    expect(r.manual).toHaveLength(1);
   });
 
   it('keeps "Nothing to change" for a project that really needs nothing (app.json lists the plugin)', async () => {
@@ -1197,21 +1197,20 @@ describe('a code config that only names the package is not "already set up" (SSF
   });
 });
 
-describe('app.json that lists the plugin next to an app.config.ts (SSF-02.16)', () => {
+// WAC-06: an object that spreads the `config` Expo fills from app.json, with no "plugins" key and no spread after it, takes
+// its plugins from app.json; the AST proves it, so the legacy "check the file" closing is gone.
+describe('app.json that lists the plugin next to an app.config.ts (SSF-02.16, WAC-06)', () => {
   const listed = { expo: { name: 'A', slug: 'a', plugins: [PLUGIN], extra: { eas: { projectId: 'x' } } } };
   const spreads = 'export default ({ config }) => ({ ...config, name: "A" });\n';
 
-  it.each(['app.config.ts', 'app.config.js', 'app.config.mjs', 'app.config.cjs'])('%s spreads config: no manual step, exit 0, nothing written, and the closing asks to check the file instead of saying it is set up (GAP-G)', async (name) => {
+  it.each(['app.config.ts', 'app.config.js', 'app.config.mjs', 'app.config.cjs'])('%s spreads config: app.json is the list that counts, nothing written, no manual step, exit 0', async (name) => {
     const dir = project(expoApp({ 'app.json': listed, [name]: spreads }, ALL_DEPS));
     const before = snapshot(dir);
     const r = await run(['setup', '--yes'], dir);
 
     expect(r.exit).toBe(0);
     expect(r.out).not.toContain('manual step');
-    expect(r.out).toContain('app.json lists it');
-    expect(r.out).toMatch(/spreads/);
-    expect(r.out).toContain(`Check that ${name} keeps "${PLUGIN}"`);
-    expect(r.out).not.toMatch(/already set up|Nothing to change|^Done\.$|: nothing to add/m);
+    expect(r.out).not.toMatch(/Check that/);
     expect(snapshot(dir)).toEqual(before);
   });
 
@@ -1220,24 +1219,24 @@ describe('app.json that lists the plugin next to an app.config.ts (SSF-02.16)', 
       'app.json': { expo: { plugins: [['./node_modules/@espresso-notify/react-native/app.plugin.js', {}]] } },
       'app.config.ts': 'export default ({config}) => ({...config})\n',
     }, ALL_DEPS));
+    const before = snapshot(dir);
     const r = await run(['setup', '--yes'], dir);
 
     expect(r.exit).toBe(0);
     expect(r.out).not.toContain('manual step');
-    expect(r.out).toContain('Check that app.config.ts keeps');
+    expect(snapshot(dir)).toEqual(before);
   });
 
   it('app.config.json beats app.json: its list is the one that counts', async () => {
     const dir = project(expoApp({ 'app.config.json': listed, 'app.json': { expo: { name: 'no plugin' } }, 'app.config.ts': spreads }, ALL_DEPS));
+    const before = snapshot(dir);
     const r = await run(['setup', '--yes'], dir);
 
     expect(r.exit).toBe(0);
-    expect(r.out).toContain('app.config.json lists it');
-    expect(r.out).toContain('Check that app.config.ts keeps');
+    expect(snapshot(dir)).toEqual(before);
   });
 
-  it('does not spread config: the manual step explains that Expo uses what app.config.ts returns', async () => {
-    // an export the wizard cannot read as an object literal (a literal object is edited by T33, see app-config-plugin.test.ts)
+  it('a value the wizard cannot reach: the manual step explains that Expo uses what app.config.ts returns', async () => {
     const config = 'export default makeConfig();\n';
     const dir = project(expoApp({ 'app.json': listed, 'app.config.ts': config }, ALL_DEPS));
     const r = await run(['setup', '--yes'], dir);
@@ -1258,13 +1257,14 @@ describe('app.json that lists the plugin next to an app.config.ts (SSF-02.16)', 
     expect(r.out).toMatch(/Expo uses what app\.config\.ts returns/);
   });
 
-  it('app.json without the plugin keeps the plain manual step (SSF-02.3)', async () => {
+  it('app.json without the plugin gets it, and the code is left as it is (WAC-06)', async () => {
     const dir = project(expoApp({ 'app.config.ts': spreads }, ALL_DEPS));
     const r = await run(['setup', '--yes'], dir);
 
-    expect(r.exit).toBe(2);
-    expect(r.manual).toHaveLength(1);
-    expect(r.out).not.toMatch(/Expo uses what/);
+    expect(r.exit).toBe(0);
+    expect(r.manual).toHaveLength(0);
+    expect(JSON.parse(read(dir, 'app.json')).expo.plugins).toEqual([PLUGIN]);
+    expect(read(dir, 'app.config.ts')).toBe(spreads);
   });
 
   it('an app.json that cannot be read is no proof: the plain manual step', async () => {
@@ -1482,14 +1482,14 @@ describe('Expo rewrites app.json during `expo install`: the wizard puts the file
     expect(read(dir, 'app.json')).toBe(plain);
   });
 
-  it('with an app.config.ts the JSON file is put back too, and the plugin stays a manual step', async () => {
+  it('with an app.config.ts the JSON file is put back too, and the plugin goes into the code', async () => {
     const before = '{\n  // c\n  "expo": { "name": "A" }\n}\n';
     const dir = project(expoApp({ 'app.json': before, 'app.config.ts': 'export default {}\n' }));
     const r = await run(['setup', '--yes'], dir, { onInstall: expoRewrites(dir, 'app.json', { expo: { name: 'A', plugins: [NOTIFICATIONS] } }) });
 
-    expect(r.exit).toBe(2);
     expect(read(dir, 'app.json')).toBe(before);
-    expect(r.manual).toHaveLength(1);
+    expect(read(dir, 'app.config.ts')).toBe(`export default { plugins: ["${PLUGIN}"] }\n`);
+    expect(r.manual.some((line) => line.includes('"plugins"'))).toBe(false);
   });
 
   it('when Expo leaves the bytes alone, the wizard says nothing about a rewrite', async () => {
@@ -1504,29 +1504,35 @@ describe('Expo rewrites app.json during `expo install`: the wizard puts the file
 
 // ─── sdk-setup-fixes, iteration 3: a `...config` that is not a plain spread is not a proof (SSF-02.16, GAP-B) ──────────
 
-describe('a spread of config that may still drop the plugins of app.json asks to check the file (SSF-02.16)', () => {
+// WAC-01..07: every shape the AST reaches gets the plugin in the object Expo receives; a "...config" that is not a plain
+// spread of the parameter is not a proof, so that object gets a "plugins" of its own. The legacy "check the file" closing is gone.
+describe('a spread of config that may still drop the plugins of app.json (SSF-02.16, WAC-01..07)', () => {
   const listed = { expo: { name: 'A', slug: 'a', plugins: [PLUGIN], extra: { eas: { projectId: 'x' } } } };
   const success = /already set up|Nothing to change|^Done\.$|: nothing to add|passes it on \(it spreads/m;
 
   it.each([
-    ['plugins set after the spread', 'export default ({ config }) => ({ ...config, plugins: ["expo-router"] });\n'],
-    ['plugins set as a string key', 'export default ({ config }) => ({ ...config, "plugins": [] });\n'],
-    ['plugins built from config.plugins', 'export default ({ config }) => ({ ...config, plugins: [...(config.plugins ?? []), "x"] });\n'],
-    ['a spread of config.expo', 'export default ({ config }) => ({ ...config.expo, name: "A" });\n'],
-    ['a spread of config.plugins', 'export default ({ config }) => ({ name: "A", ...config.plugins });\n'],
-    ['a config that is not the parameter', 'const config = { name: "A" };\nexport default { ...config };\n'],
-    ['a call spread, not an object spread', 'export default ({ config }) => build(...config);\n'],
-  ])('%s: the closing asks to check the file, never says it is set up, exit 0', async (_label, code) => {
+    ['plugins set after the spread', 'export default ({ config }) => ({ ...config, plugins: ["expo-router"] });\n', `export default ({ config }) => ({ ...config, plugins: ["expo-router", "${PLUGIN}"] });\n`],
+    ['plugins set as a string key', 'export default ({ config }) => ({ ...config, "plugins": [] });\n', `export default ({ config }) => ({ ...config, "plugins": ["${PLUGIN}"] });\n`],
+    ['plugins built from config.plugins', 'export default ({ config }) => ({ ...config, plugins: [...(config.plugins ?? []), "x"] });\n', `export default ({ config }) => ({ ...config, plugins: [...(config.plugins ?? []), "x", "${PLUGIN}"] });\n`],
+    ['a spread of config.expo', 'export default ({ config }) => ({ ...config.expo, name: "A" });\n', `export default ({ config }) => ({ ...config.expo, plugins: ["${PLUGIN}"], name: "A" });\n`],
+    ['a config that is not the parameter', 'const config = { name: "A" };\nexport default { ...config };\n', `const config = { name: "A" };\nexport default { ...config, plugins: ["${PLUGIN}"] };\n`],
+    ['two spreads', 'const base = { name: "A" };\nexport default ({ config }) => ({ ...config, ...base });\n', `const base = { name: "A" };\nexport default ({ config }) => ({ ...config, ...base, plugins: [...(config.plugins ?? []), "${PLUGIN}"] });\n`],
+    ['a spread in one branch only', 'export default ({ config }) => (process.env.CI ? { ...config, name: "A" } : { name: "B" });\n', `export default ({ config }) => (process.env.CI ? { ...config, plugins: [...(config.plugins ?? []), "${PLUGIN}"], name: "A" } : { plugins: ["${PLUGIN}"], name: "B" });\n`],
+    ['a config that is a constant while the parameter has another name', 'const config = { name: "A" };\nexport default ({ config: app }) => ({ ...config, name: app.name });\n', `const config = { name: "A" };\nexport default ({ config: app }) => ({ ...config, plugins: ["${PLUGIN}"], name: app.name });\n`],
+    // Expo calls the function with { config, projectRoot, ... }: a plain parameter is that context, not the config of app.json
+    ['a plain parameter', 'export default (config) => ({ ...config, name: "A" });\n', `export default (config) => ({ ...config, plugins: ["${PLUGIN}"], name: "A" });\n`],
+    ['a spread into a variable that is never returned', 'export default ({ config }) => { const merged = { ...config, name: "A" }; return { name: "B" }; };\n', `export default ({ config }) => { const merged = { ...config, name: "A" }; return { plugins: ["${PLUGIN}"], name: "B" }; };\n`],
+  ])('%s: the object Expo gets has the plugin, exit 0, Done', async (_label, code, expected) => {
     const dir = project(expoApp({ 'app.json': listed, 'app.config.ts': code }, ALL_DEPS));
-    const before = snapshot(dir);
     const r = await run(['setup', '--yes'], dir);
 
     expect(r.exit).toBe(0);
-    expect(r.out).toMatch(/Check that app\.config\.ts keeps "@espresso-notify\/react-native"/);
-    expect(r.out).toContain('"plugins"');
-    expect(r.out).not.toMatch(success);
+    expect(read(dir, 'app.config.ts')).toBe(expected);
     expect(r.out).not.toContain('manual step');
-    expect(snapshot(dir)).toEqual(before);
+    expect(r.out).not.toMatch(/Check that app\.config\.ts/);
+    const again = await run(['setup', '--yes'], dir);
+    expect(read(dir, 'app.config.ts')).toBe(expected);
+    expect(again.exit).toBe(0);
   });
 
   it.each([
@@ -1534,6 +1540,7 @@ describe('a spread of config that may still drop the plugins of app.json asks to
     ['a single-quoted string', "export default makeConfig('...config');\n"],
     ['a template', 'export default makeConfig(`...config`);\n'],
     ['a comment', '/* ...config */\nexport default makeConfig();\n'],
+    ['a call spread, not an object spread', 'export default ({ config }) => build(...config);\n'],
   ])('a "...config" written only in %s is no spread: the manual step explains the precedence, exit 2', async (_label, code) => {
     const dir = project(expoApp({ 'app.json': listed, 'app.config.ts': code }, ALL_DEPS));
     const r = await run(['setup', '--yes'], dir);
@@ -1542,45 +1549,22 @@ describe('a spread of config that may still drop the plugins of app.json asks to
     expect(r.manual).toHaveLength(1);
     expect(r.out).toMatch(/Expo uses what app\.config\.ts returns/);
     expect(r.out).not.toMatch(success);
+    expect(read(dir, 'app.config.ts')).toBe(code);
   });
 
   it.each([
     ['an arrow function with a destructured parameter', 'export default ({ config }) => ({ ...config, name: "A" });\n'],
     ['a typed arrow function', 'export default ({ config }: ConfigContext): ExpoConfig => ({ ...config, name: "A" });\n'],
-    ['a plain parameter', 'export default (config) => ({ ...config, name: "A" });\n'],
     ['a function declaration', 'module.exports = function ({ config }) { return { ...config, name: "A" }; };\n'],
     ['a spread after other keys', 'export default ({ config }) => ({ name: "A", ...config });\n'],
     ['a plugins word only in a comment', '// plugins come from app.json\nexport default ({ config }) => ({ ...config });\n'],
-    // GAP-G: spreads that look right and can still lose the plugins of app.json, which nothing in the text tells
-    ['two spreads', 'const base = { name: "A" };\nexport default ({ config }) => ({ ...config, ...base });\n'],
-    ['a spread in one branch only', 'export default ({ config }) => (process.env.CI ? { ...config, name: "A" } : { name: "B" });\n'],
-    ['a config that is a constant while the parameter has another name', 'const config = { name: "A" };\nexport default ({ config: app }) => ({ ...config, name: app.name });\n'],
-  ])('%s with a spread of config: the plugin is never claimed, the closing asks to check the file, exit 0 (GAP-G)', async (_label, code) => {
+  ])('%s with a plain spread of config and no plugins: app.json, which lists the plugin, is the list that counts; nothing written, exit 0', async (_label, code) => {
     const dir = project(expoApp({ 'app.json': listed, 'app.config.ts': code }, ALL_DEPS));
     const before = snapshot(dir);
     const r = await run(['setup', '--yes'], dir);
 
     expect(r.exit).toBe(0);
-    expect(r.out).toContain('app.json lists it');
-    expect(r.out).toMatch(/Finished what the wizard can do\. Check that app\.config\.ts keeps "@espresso-notify\/react-native"/);
-    expect(r.out).not.toMatch(success);
-    expect(r.out).not.toMatch(/already set up|Nothing to change|^Done\.$/m);
     expect(r.out).not.toContain('manual step');
-    expect(snapshot(dir)).toEqual(before);
-  });
-
-  // A literal object that the function returns is edited by the wizard when it can (T33); on one line it cannot, so this case
-  // ends as a manual step (exit 2) instead of the "check the file" closing the legacy case had. The plugin is still never claimed.
-  it('a spread into a variable that is never returned: the plugin is never claimed, the file is left alone and the line is a manual step (GAP-G, T33)', async () => {
-    const code = 'export default ({ config }) => { const merged = { ...config, name: "A" }; return { name: "B" }; };\n';
-    const dir = project(expoApp({ 'app.json': listed, 'app.config.ts': code }, ALL_DEPS));
-    const before = snapshot(dir);
-    const r = await run(['setup', '--yes'], dir);
-
-    expect(r.exit).toBe(2);
-    expect(r.manual).toHaveLength(1);
-    expect(r.out).toContain(`"${PLUGIN}"`);
-    expect(r.out).not.toMatch(/already set up|Nothing to change|^Done\.$/m);
     expect(snapshot(dir)).toEqual(before);
   });
 });
@@ -1756,7 +1740,7 @@ describe('the explanation line of the precedence step is printed (SSF-02.16, M30
     expect(r.exit).toBe(2);
     // the manual step carries the explanation: the longer line the old wizard printed before it is not printed when nothing is written
     expect(r.manual).toEqual([expect.stringContaining(`Expo uses what ${code} returns, not ${json}`)]);
-    expect(r.manual[0]).toContain('spread "...config"');
+    expect(r.manual[0]).toContain('spreads "...config"');
   });
 });
 

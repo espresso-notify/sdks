@@ -21,7 +21,9 @@ const LAZY = ["inbox-impl.ts", join("core", "inbox") + sep, join("core", "sync.t
 // 91_000 (was 90_000): the image integrity check of the in-app store hashes the downloaded bytes in the core (sha256 of bytes, base64 decode), ~0.1 KB gzip.
 // 91_500 (was 91_000): `push.inbox` (src/inbox.ts, with its comments) is the part of the inbox a page always carries; the inbox code itself (src/inbox-impl.ts and the
 // core, see LAZY) loads at the first use, so a page that never uses the inbox grows by that file only (inbox-size.test.ts holds that growth under 1 KB gzip).
-export const CEILING_GZIP_BYTES = 91_500;
+// 92_500 (was 91_500): `setLanguage` with the validation of the tag, the `locale` and `language` the subscription calls carry, and `fallbackTitle` for the service worker
+// (~0.55 KB gzip together, with their comments).
+export const CEILING_GZIP_BYTES = 92_500;
 export const CEILING_INAPP_GZIP_BYTES = 64_000;
 
 function walk(dir: string): string[] {

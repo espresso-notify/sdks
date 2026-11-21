@@ -1,6 +1,7 @@
 // feature: platform.installer
-// SWW-07.1 to .3: running the wizard again after the package was updated renews the worker the wizard wrote and nobody edited.
-import { createdHeader, markHash, parseCreatedHeader } from '../../src/engine/marks';
+// SWW-07.1 to .3: running the wizard again after the package was updated renews the worker the wizard of 0.2.0 wrote and nobody
+// edited; a copy with no header holds the package bytes, and nothing proves a copy with other bytes is the wizard's.
+import { createdHeader } from '../helpers/v020';
 import { run, type RunDeps } from '../../src/run';
 import { planWorkerUpdate } from '../../src/web/worker-update';
 import { rig, type Rig } from '../helpers/io';
@@ -48,18 +49,19 @@ const again = async (files: Record<string, string>, argv: string[] = ['--yes']):
   return { r, code };
 };
 
-describe('a worker the wizard wrote, intact, and a newer worker in the package (SWW-07.1)', () => {
-  it('is renewed with a summary of the change and a new header, and the next run changes nothing', async () => {
-    const base = await settled();
-    expect(base[DEST]).toBe(owned(OLD));
-    const world = { ...base, ...packaged(NEW) };
+describe('a worker the wizard of 0.2.0 wrote, intact, and a newer worker in the package (SWW-07.1)', () => {
+  it('the first run copies the bytes of the package and nothing else (WNM-03)', async () => {
+    expect((await settled())[DEST]).toBe(OLD);
+  });
+
+  it('is renewed with a summary of the change, with no header, and the next run changes nothing', async () => {
+    const world = { ...(await settled()), [DEST]: owned(OLD), ...packaged(NEW) };
     const { r, code } = await again(world);
     expect(code).toBe(0);
     const out = r.out.join('');
-    expect(out).toContain(`Replace ${REL} (${Buffer.byteLength(owned(OLD))} bytes -> ${Buffer.byteLength(owned(NEW))} bytes)`);
+    expect(out).toContain(`Replace ${REL} (${Buffer.byteLength(owned(OLD))} bytes -> ${Buffer.byteLength(NEW)} bytes)`);
     expect(out).not.toContain("// show it once\n  });");
-    expect(r.fs.files.get(DEST)!.toString()).toBe(owned(NEW));
-    expect(parseCreatedHeader(r.fs.files.get(DEST)!.toString())).toMatchObject({ sha: markHash(NEW), dir: 'new', intact: true });
+    expect(r.fs.files.get(DEST)!.toString()).toBe(NEW);
     expect(r.spawned.filter((s) => s.file !== 'git')).toEqual([]);
 
     const next = Object.fromEntries([...r.fs.files].map(([file, bytes]) => [file, bytes.toString('utf8')]));
@@ -70,17 +72,17 @@ describe('a worker the wizard wrote, intact, and a newer worker in the package (
   });
 
   it('the dry run says it would update and writes nothing', async () => {
-    const world = { ...(await settled()), ...packaged(NEW) };
+    const world = { ...(await settled()), [DEST]: owned(OLD), ...packaged(NEW) };
     const { r } = await again(world, ['--dry-run']);
     expect(r.out.join('')).toContain(`Would update: ${REL}`);
     expect(r.projectWrites()).toEqual([]);
     expect(r.fs.files.get(DEST)!.toString()).toBe(owned(OLD));
   });
 
-  it('keeps what the header says about the folder (dir:existing stays dir:existing)', async () => {
+  it('a copy of 0.2.0 with dir:existing is renewed the same way: the bytes of the package, nothing that marks them', async () => {
     const files = { ...app(owned(OLD, 'existing')), ...packaged(NEW) };
     const { r } = await again(files);
-    expect(parseCreatedHeader(r.fs.files.get(DEST)!.toString())).toMatchObject({ dir: 'existing', intact: true });
+    expect(r.fs.files.get(DEST)!.toString()).toBe(NEW);
   });
 });
 
@@ -130,6 +132,6 @@ describe('planWorkerUpdate', () => {
   it('the item of an update renews the file and says so in the dry run', () => {
     const change = planWorkerUpdate(io({ ...packaged(NEW), [DEST]: owned(OLD) }), ROOT, web);
     expect(change.item).toMatchObject({ label: REL, create: false, would: `Would update: ${REL}`, done: `Updated ${REL} to the worker of the installed package.` });
-    expect(change.item?.summary).toContain(`${Buffer.byteLength(owned(OLD))} bytes -> ${Buffer.byteLength(owned(NEW))} bytes`);
+    expect(change.item?.summary).toContain(`${Buffer.byteLength(owned(OLD))} bytes -> ${Buffer.byteLength(NEW)} bytes`);
   });
 });

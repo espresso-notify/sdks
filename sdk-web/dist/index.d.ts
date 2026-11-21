@@ -193,9 +193,8 @@ export declare class WebPushClient {
      * The name is 1 to 64 letters, digits, `_`, `.`, `:` or `-`, starting with a letter or a digit, and not one of the
      * six names of the delivery lifecycle (opened, clicked, received, dismissed, converted, app_opened); an invalid
      * name sends nothing and logs a warning. The event is recorded for the person, and journeys and goals react to it
-     * when the person also has a mobile device. Silent: it never throws, has no queue and no retry, so an event the
-     * network or the API refuses (404 `unknown_device`, 429 `rate_limited`) is lost and shows only in the debug
-     * console. Each call carries its own `event_id`, which protects only against the same request arriving twice.
+     * when the person also has a mobile device. The SDK retries transient failures with the same event_id.
+     * It does not persist a queue and never throws to the caller.
      */
     trackEvent(name: string): Promise<void>;
     /**
@@ -212,7 +211,13 @@ export declare class WebPushClient {
     private postWithIdentity;
     private httpError;
     onPush(handler: (data: PushPayload) => void): () => void;
+    /** Sets the language the page lets the person choose (`pt-BR`) and sends it as `language`; `null` forgets it. See the Web SDK reference. */
+    setLanguage(language: string | null): Promise<void>;
     private urlBase64ToUint8Array;
+}
+export interface WebPushClientOptions {
+    /** The title the service worker shows for a push that arrives with none; without it, the host name of your site. The SDK shows no text of its own. */
+    fallbackTitle?: string;
 }
 import type { InboxApi } from "./inbox";
 export interface WebPushClient {

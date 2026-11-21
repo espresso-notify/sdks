@@ -1,11 +1,12 @@
 /**
  * `AndroidManifest.xml`: Android 13 and newer ask the person before a notification shows, and the app can ask only if the
  * manifest declares `POST_NOTIFICATIONS`. The wizard puts `<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>`
- * in a block of marks (`android-permission`) right before `<application`, with the indentation of that line. The file is read
+ * right before `<application`, with the indentation of that line and no marker comment (the line itself is what a second run
+ * and `--undo` read). The file is read
  * with the tag scan of the property lists (comments, CDATA and the DOCTYPE are skipped), so a permission named in a comment
  * does not count and the attributes may come in any order. A manifest the wizard cannot read gets a step for the person.
  */
-import { mergeBlock } from '../../engine/markers';
+import { insertSnippet } from '../../engine/insert';
 import type { EditResult } from '../../engine/splice';
 import { parse, type Element } from '../ios/plist';
 
@@ -44,5 +45,5 @@ export function planManifest(text: string, file: string): EditResult {
     return manual(file, '<application is not at the start of its line. Add the line inside <manifest>, before <application.');
   }
   const indent = indentOfLine(text, application.start);
-  return mergeBlock(text, { file, tag: PERMISSION_TAG, comment: '<!--', anchor: lineStart(text, application.start), body: `${indent}${PERMISSION_LINE}`, indent });
+  return insertSnippet(text, { file, anchor: lineStart(text, application.start), body: `${indent}${PERMISSION_LINE}`, snippet: PERMISSION_LINE, why: `declare ${PERMISSION}` });
 }

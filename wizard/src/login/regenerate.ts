@@ -17,7 +17,7 @@ export async function loginWithNewLinks(io: LoginIo, endpoints: Endpoints, state
       io.err(`[espresso-notify] Run \`${REPEAT_COMMAND}\` again to get a new link.\n`);
       return outcome;
     }
-    const answer = (await io.ask('Generate a new link? (Y/n) ')).trim().toLowerCase();
+    const answer = (await io.ask('Generate a new link? (Y/n) ', { keys: ['y', 'n'], enter: 'y' })).trim().toLowerCase();
     if (answer !== '' && answer !== 'y' && answer !== 'yes') return outcome;
   }
 }

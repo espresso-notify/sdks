@@ -13,6 +13,8 @@ export interface JsonSet {
   value: string;
   /** What the person calls it in the report. */
   label: string;
+  /** `code`: the value goes into the config written as code (WAC-18), not into the JSON config. */
+  target?: 'code';
 }
 
 type Loose = Record<string, unknown>;

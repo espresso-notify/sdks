@@ -24,6 +24,51 @@ async function runOnce(client: PushClient, kind: RegistrationKind, parts: Regist
   return true
 }
 
+/**
+ * A logout the server has not confirmed (NV-37). The unregister that unlinks the device from the previous user can fail
+ * (no network, a refusal, a server error); then the device is still linked to that user on the server and the client
+ * still holds that identity, so the logout stays pending: it is tried again on the next identity change, on the next
+ * foreground and when the hook starts, and the identify of the next user waits until it has worked.
+ */
+interface LogoutState {
+  /** True from the logout on until the server confirmed the unregister. */
+  pending: boolean
+  /** The unregister under way, shared by whoever asks while it runs. */
+  run: Promise<boolean> | null
+}
+
+/**
+ * Makes the logout that is pending reach the server: resolves true when nothing is pending or the unregister worked,
+ * false when it failed (the logout stays pending). `after` is the token rotation under way: the unregister waits for the
+ * new token to be registered.
+ */
+function settleLogout(
+  client: PushClient,
+  state: LogoutState,
+  token: string | undefined,
+  after: Promise<unknown> | null,
+  isCancelled: () => boolean,
+): Promise<boolean> {
+  if (!state.pending) return Promise.resolve(true)
+  if (state.run) return state.run
+  const call = (): Promise<boolean> =>
+    withRetry(() => client.devices.unregister(token), { isCancelled }).then(
+      async () => {
+        // The device is anonymous again: the next login must identify, even as the same user in this session.
+        try { await client.registration?.forget('identify') } catch { /* the record is best effort */ }
+        return true
+      },
+      () => false,
+    )
+  const run = (after ? after.then(call, call) : call()).then((ok) => {
+    if (ok) state.pending = false
+    state.run = null
+    return ok
+  })
+  state.run = run
+  return run
+}
+
 // Re-export so callers can import PermissionStatus from either file.
 export type { PermissionStatus } from './index'
 
@@ -266,6 +311,10 @@ export function usePushNotifications({
   // What the app returning to the foreground runs: the register that failed for good, or the check of whether this
   // new session has to register and identify again (SCALE-39).
   const foregroundRef      = useRef<(() => void) | null>(null)
+  // The logout that the server has not confirmed yet (NV-37): see settleLogout.
+  const logoutRef          = useRef<LogoutState>({ pending: false, run: null })
+  // True once the identity effect has run with the hook ready: the start-up check of a logout left pending runs once.
+  const startedRef         = useRef(false)
 
   // Phase 1 — Init: request permission → get token → create client → register()
   // Re-runs only if projectId changes (one-time setup per project).
@@ -467,6 +516,8 @@ export function usePushNotifications({
               try { await complete() } catch (err) { if (!cancelled) setError(err as Error) }
               return
             }
+            // A logout the server did not confirm is tried again before anything is sent for the user of now (NV-37).
+            if (!(await settleLogout(client, logoutRef.current, client.pushToken ?? token ?? undefined, rotationRef.current, () => cancelled || unmountedRef.current))) return
             if (!client.registration) return // nothing says what the server already has: do not repeat the calls on every foreground
             const pending = rotationRef.current
             if (pending) await pending
@@ -528,17 +579,39 @@ export function usePushNotifications({
       ;(pending ? pending.then(call) : call()).catch(() => {})
     }
 
+    // The logout: the device must become anonymous on the server, and it stays pending until the server confirmed it
+    // (NV-37). Every run of this effect (an identity change, or the hook becoming ready) tries it again.
+    const logout = logoutRef.current
+    if (!externalId && prevId !== null) logout.pending = true
+    const logoutWorked = () => settleLogout(client, logout, token, rotationRef.current, () => unmountedRef.current)
+
+    // The hook starts anonymous but the tracker still remembers an identify that worked: the app stopped before the
+    // server confirmed the logout, so the device may still be linked to that user. The logout is tried now.
+    if (!startedRef.current) {
+      startedRef.current = true
+      if (!externalId && !logout.pending) {
+        send(async () => {
+          if (!(await client.registration?.remembers('identify'))) return
+          logout.pending = true
+          await logoutWorked()
+        })
+      }
+    }
+
     if (externalId && (externalId !== prevId || userName !== prevName || tokenChanged)) {
       // Only when the server may not have this user in this session (registration.ts); a failed call is not remembered.
-      send(() => runOnce(client, 'identify', { token: client.pushToken ?? token ?? '', userId: externalId, userName, identityToken: proof },
-        () => withRetry(() => client.devices.identify({
-          externalId,
-          ...(userName ? { name: userName } : {}),
-          ...(proof ? { identityToken: proof } : {}),
-        }, token), { isCancelled: () => unmountedRef.current })))
-    } else if (!externalId && prevId !== null) {
-      // The device is anonymous again: the next login must identify, even as the same user in this session.
-      send(() => client.devices.unregister(token).then(async (result) => { await client.registration?.forget('identify'); return result }))
+      // The previous user's logout goes first: while the device is still linked to that user, nobody else is identified.
+      send(async () => {
+        if (logout.pending && !(await logoutWorked())) return
+        await runOnce(client, 'identify', { token: client.pushToken ?? token ?? '', userId: externalId, userName, identityToken: proof },
+          () => withRetry(() => client.devices.identify({
+            externalId,
+            ...(userName ? { name: userName } : {}),
+            ...(proof ? { identityToken: proof } : {}),
+          }, token), { isCancelled: () => unmountedRef.current }))
+      })
+    } else if (logout.pending) {
+      send(logoutWorked)
     }
 
     // The user logged out: the token the provider returned for him is not kept.
@@ -640,6 +713,17 @@ export function usePushIdentity(
 ): void {
   const prevUserRef = useRef<string | null>(null)
   const prevTokenRef = useRef<string | null>(null)
+  // The logout that the server has not confirmed yet (NV-37): see settleLogout.
+  const logoutRef = useRef<LogoutState>({ pending: false, run: null })
+  // The user of now, for the foreground that finds a logout still pending.
+  const latestRef = useRef<{ userId: string | null; proof: string | null }>({ userId, proof: identityToken || null })
+  latestRef.current = { userId, proof: identityToken || null }
+  const unmountedRef = useRef(false)
+
+  useEffect(() => {
+    unmountedRef.current = false
+    return () => { unmountedRef.current = true }
+  }, [])
 
   useEffect(() => {
     if (!client) return
@@ -648,15 +732,45 @@ export function usePushIdentity(
     const proof  = identityToken || null
     const tokenChanged = proof !== null && proof !== prevTokenRef.current
 
+    const logout = logoutRef.current
+    if (!userId && prevId !== null) logout.pending = true
+    const logoutWorked = () => settleLogout(client, logout, undefined, null, () => unmountedRef.current)
+
     if (userId && (userId !== prevId || tokenChanged)) {
-      withRetry(() => client.devices.identify({ externalId: userId, ...(proof ? { identityToken: proof } : {}) })).catch(() => {})
-    } else if (!userId && prevId !== null) {
-      client.devices.unregister().catch(() => {})
+      // The previous user's logout goes first: while the device is still linked to that user, nobody else is identified.
+      const identify = () => withRetry(() => client.devices.identify({ externalId: userId, ...(proof ? { identityToken: proof } : {}) }), { isCancelled: () => unmountedRef.current })
+      if (!logout.pending) identify().catch(() => {})
+      else logoutWorked().then((worked) => (worked ? identify() : undefined)).catch(() => {})
+    } else if (logout.pending) {
+      void logoutWorked()
     }
 
     prevUserRef.current = userId
     prevTokenRef.current = proof
   }, [userId, identityToken, client])
+
+  // The app comes back to the foreground with a logout still pending: it is tried again, and the user of now is
+  // identified once it worked.
+  useEffect(() => {
+    if (!client) return
+    try {
+      const AppState = require('react-native').AppState
+      if (!AppState?.addEventListener) return
+      let prev: string = AppState.currentState ?? 'unknown'
+      const subscription = AppState.addEventListener('change', (next: string) => {
+        const wasActive = prev === 'active'
+        prev = next
+        const logout = logoutRef.current
+        if (next !== 'active' || wasActive || !logout.pending) return
+        void settleLogout(client, logout, undefined, null, () => unmountedRef.current).then((worked) => {
+          const { userId: now, proof } = latestRef.current
+          if (!worked || !now) return undefined
+          return withRetry(() => client.devices.identify({ externalId: now, ...(proof ? { identityToken: proof } : {}) }), { isCancelled: () => unmountedRef.current })
+        }).catch(() => {})
+      })
+      return () => subscription?.remove?.()
+    } catch { return undefined /* AppState unavailable — web/test env; best-effort */ }
+  }, [client])
 }
 
 // The in-app messages: the component that draws them and the hook that reads them.

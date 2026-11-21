@@ -4,11 +4,23 @@ All notable changes to `@espresso-notify/web` are listed here. The format follow
 
 ## Unreleased
 
+### Added
+
+- `setLanguage(language)`: the page sets the language of the person (`pt-BR`, `es`) and the SDK sends it as `language` of the browser. A browser already subscribed sends it at once and keeps the user `identify` linked; `null` forgets the choice.
+- Every call to the subscription route now carries `locale`, the language of the browser (`navigator.language`), and the API keeps it with the language in the metadata of the subscription, under the names `locale` and `language`, which are reserved: a key of your own with either name in `updateMetadata` is replaced, and the other keys are kept. The SDK never fills `language` with the language of the browser.
+- `WebPushClientOptions.fallbackTitle`: the title the service worker shows for a push that arrives with none. Without it the worker uses the host name of your site, never the fixed word `Notification`.
+
 ## 0.2.0 - 2026-11-06
 
 ### Changed
 
 - The version moves to 0.2.0 together with the React Native SDK, the Node.js library and the new setup wizard `@espresso-notify/wizard`. The API of the package does not change.
+
+### Added
+
+- `push.inApp`, with sixteen methods (`start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`, `onBeforeDisplay`, `on`, `registerRenderer`, `dismissCurrent`, `notifyReady`, `suppressUntil` and `clear`) that start, hold and read the in-app messages of a project on a site. The messages are drawn in a sandboxed frame, work offline from the set the client keeps, and follow the user after `identify`.
+- `trackEvent`, `identify` and `unsubscribe` feed the in-app messages without a second call, and an open page listens to the notification that was opened and to the push received, to fire the `push_open` trigger and refresh the messages.
+- The registration of a browser answers `in_app_device_id` and, once, `in_app_device_secret`, which the client keeps and sends only in request headers, so a message sent to one browser reaches only that browser.
 
 ## 0.1.0 - 2026-11-03
 

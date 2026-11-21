@@ -111,6 +111,20 @@ class RegistrationTracker {
     commit(ticket) {
         return this._update((record) => { record[ticket.kind] = { f: ticket.fingerprint, s: ticket.session }; });
     }
+    /**
+     * Whether a call of this kind is remembered as having worked, in this session or an earlier one: the server may hold what it
+     * sent. A cold start with no user and an `identify` still remembered is a logout that was never confirmed. Never throws.
+     */
+    remembers(kind) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                return Boolean((yield this._read())[kind]);
+            }
+            catch (_a) {
+                return false;
+            }
+        });
+    }
     /** Forgets a call, so the next `plan` of it runs (the user logged out: the next login must identify again). */
     forget(kind) {
         return this._update((record) => { delete record[kind]; });

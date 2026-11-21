@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { readPackage } from '../../src/detect/fsutil';
-import { findBlocks } from '../../src/engine/marks';
-import { removeBlocks } from '../../src/engine/markers';
+import { recognise, removal } from '../../src/engine/owned';
+import '../../src/web/owned';
 import { applySplices } from '../../src/engine/splice';
 import { planClientFile } from '../../src/web/client-module';
 import { detectWeb, webLanguage, type WebDetection } from '../../src/web/detect';
@@ -32,7 +32,5 @@ export const applyPlan = (original: string, plan: EntryPlan): string => {
   return applySplices(Buffer.from(original), plan.result.splices).toString('utf8');
 };
 
-export const undoBlocks = (text: string): string => {
-  const { blocks } = findBlocks(text);
-  return applySplices(Buffer.from(text), removeBlocks(text, blocks).splices).toString('utf8');
-};
+/** `text` (a file at `rel`) with the edits of the wizard, as `--undo` recognises them from the code, taken out. */
+export const undoBlocks = (text: string, rel = 'src/main.tsx'): string => applySplices(Buffer.from(text), removal(text, recognise(rel, text))).toString('utf8');

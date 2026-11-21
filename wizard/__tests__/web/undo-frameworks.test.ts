@@ -47,11 +47,11 @@ describe('apply and undo on the fixtures of the new frameworks (SWF-09.7)', () =
     sameTree(snapshot(r), before);
   });
 
-  it.each<[WebFrameworkTemplate]>([['remix-no-entry'], ['react-router-fw']])('%s without an entry.client: the file the wizard created is deleted with its hash', async (template) => {
+  it.each<[WebFrameworkTemplate]>([['remix-no-entry'], ['react-router-fw']])('%s without an entry.client: the file the wizard created is deleted, known by its exact content', async (template) => {
     const files = withoutEntry(template);
     const { r, before, after } = await applied(files);
     const entry = `${ROOT}/app/entry.client.tsx`;
-    expect(after[entry]).toContain('@espresso-notify created');
+    expect(after[entry]).not.toMatch(/@espresso-notify (?:begin|end|created)/);
     expect(before[entry]).toBeUndefined();
     expect(await runUndo(r)).toBe(0);
     expect(r.fs.files.has(entry)).toBe(false);
@@ -60,30 +60,30 @@ describe('apply and undo on the fixtures of the new frameworks (SWF-09.7)', () =
 });
 
 describe('a file the wizard created and the person edited afterwards (SWF-09.7)', () => {
-  it('without a terminal it stays and is listed as a step by hand; the rest is undone', async () => {
+  it('an entry.client edited afterwards reads as the person\'s own entry: only the import of the client goes, the rest stays (WNM-12)', async () => {
     const { r } = await applied(withoutEntry('remix-no-entry'));
     const entry = `${ROOT}/app/entry.client.tsx`;
-    r.fs.files.set(entry, Buffer.from(`${r.fs.files.get(entry)!.toString()}// mine\n`));
-    expect(await runUndo(r)).toBe(2);
-    expect(r.fs.files.has(entry)).toBe(true);
-    expect(r.out.join('')).toContain('was edited after the wizard created it, so it was kept');
+    const edited = `${r.fs.files.get(entry)!.toString()}// mine\n`;
+    r.fs.files.set(entry, Buffer.from(edited));
+    expect(await runUndo(r)).toBe(0);
+    expect(r.fs.files.get(entry)!.toString()).toBe(edited.replace("import '../lib/espresso-notify';\n", ''));
     expect(r.fs.files.has(`${ROOT}/public/push/espressonotify/espresso-notify-sw.js`)).toBe(false);
   });
 
-  it('with a terminal it asks first, and a no keeps the file; a yes deletes it', async () => {
+  it('an edited key module the wizard created is asked about first; a no keeps it, and without an answer it is listed (WNM-12)', async () => {
     const no = await applied(withoutEntry('react-router-fw'), true);
-    const entry = `${ROOT}/app/entry.client.tsx`;
-    no.r.fs.files.set(entry, Buffer.from(`${no.r.fs.files.get(entry)!.toString()}// mine\n`));
+    const module = [...no.r.fs.files.keys()].find((file) => /\/espresso-notify\.(?:ts|js)$/.test(file))!;
+    no.r.fs.files.set(module, Buffer.from(`${no.r.fs.files.get(module)!.toString()}// mine\n`));
     no.r.confirms.push('no');
     expect(await undo(no.r.io, { yes: false, dryRun: false })).toBe(2);
     expect(no.r.asked.some((q) => q.includes('was edited after the wizard created it. Delete it anyway?'))).toBe(true);
-    expect(no.r.fs.files.has(entry)).toBe(true);
+    expect(no.r.fs.files.has(module)).toBe(true);
 
-    const yes = await applied(withoutEntry('react-router-fw'), true);
-    yes.r.fs.files.set(entry, Buffer.from(`${yes.r.fs.files.get(entry)!.toString()}// mine\n`));
-    yes.r.confirms.push('yes', 'yes', 'yes');
-    expect(await undo(yes.r.io, { yes: false, dryRun: false })).toBe(0);
-    expect(yes.r.fs.files.has(entry)).toBe(false);
+    const quiet = await applied(withoutEntry('react-router-fw'));
+    quiet.r.fs.files.set(module, Buffer.from(`${quiet.r.fs.files.get(module)!.toString()}// mine\n`));
+    expect(await runUndo(quiet.r)).toBe(2);
+    expect(quiet.r.fs.files.has(module)).toBe(true);
+    expect(quiet.r.out.join('')).toContain('was edited after the wizard created it, so it was kept');
   });
 
   it('a line the person added to the Astro layout outside the block is kept by the undo', async () => {
@@ -105,11 +105,11 @@ function refuseNonEmptyFolders(r: Rig): void {
   };
 }
 
-describe('the folder the wizard made (dir:new) (SWF-09.7)', () => {
+describe('the folder the wizard made (SWF-09.7, WNM-11)', () => {
   it('goes away when it is empty, and stays when the person put a file in it', async () => {
     const empty = await applied(webApp('react-router-fw', ROOT));
     refuseNonEmptyFolders(empty.r);
-    expect(empty.after[`${ROOT}/lib/espresso-notify.ts`]).toContain('dir:new');
+    expect(empty.after[`${ROOT}/lib/espresso-notify.ts`]).not.toMatch(/@espresso-notify created/);
     expect(await runUndo(empty.r)).toBe(0);
     expect(empty.r.fs.writes.some((w) => w === `rmdir ${ROOT}/lib`)).toBe(true);
 
@@ -122,9 +122,9 @@ describe('the folder the wizard made (dir:new) (SWF-09.7)', () => {
     expect(kept.r.fs.writes.some((w) => w === `rmdir ${ROOT}/lib`)).toBe(false);
   });
 
-  it('a folder that was there before (dir:existing) is never removed', async () => {
+  it('a folder of the app (src) is never removed', async () => {
     const { r, after } = await applied(webApp('vite-vue-ts', ROOT));
-    expect(after[`${ROOT}/src/espresso-notify.ts`]).toContain('dir:existing');
+    expect(after[`${ROOT}/src/espresso-notify.ts`]).toBeDefined();
     expect(await runUndo(r)).toBe(0);
     expect(r.fs.writes.some((w) => w === `rmdir ${ROOT}/src`)).toBe(false);
   });

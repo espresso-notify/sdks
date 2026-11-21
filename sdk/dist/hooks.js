@@ -41,6 +41,34 @@ function runOnce(client, kind, parts, call) {
     });
 }
 /**
+ * Makes the logout that is pending reach the server: resolves true when nothing is pending or the unregister worked,
+ * false when it failed (the logout stays pending). `after` is the token rotation under way: the unregister waits for the
+ * new token to be registered.
+ */
+function settleLogout(client, state, token, after, isCancelled) {
+    if (!state.pending)
+        return Promise.resolve(true);
+    if (state.run)
+        return state.run;
+    const call = () => (0, retry_1.withRetry)(() => client.devices.unregister(token), { isCancelled }).then(() => __awaiter(this, void 0, void 0, function* () {
+        var _a;
+        // The device is anonymous again: the next login must identify, even as the same user in this session.
+        try {
+            yield ((_a = client.registration) === null || _a === void 0 ? void 0 : _a.forget('identify'));
+        }
+        catch ( /* the record is best effort */_b) { /* the record is best effort */ }
+        return true;
+    }), () => false);
+    const run = (after ? after.then(call, call) : call()).then((ok) => {
+        if (ok)
+            state.pending = false;
+        state.run = null;
+        return ok;
+    });
+    state.run = run;
+    return run;
+}
+/**
  * React hook that manages the full push notification device lifecycle.
  *
  * Place this once in your root layout (App.tsx or app/_layout.tsx with Expo Router),
@@ -116,6 +144,10 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
     // What the app returning to the foreground runs: the register that failed for good, or the check of whether this
     // new session has to register and identify again (SCALE-39).
     const foregroundRef = (0, react_1.useRef)(null);
+    // The logout that the server has not confirmed yet (NV-37): see settleLogout.
+    const logoutRef = (0, react_1.useRef)({ pending: false, run: null });
+    // True once the identity effect has run with the hook ready: the start-up check of a logout left pending runs once.
+    const startedRef = (0, react_1.useRef)(false);
     // Phase 1 — Init: request permission → get token → create client → register()
     // Re-runs only if projectId changes (one-time setup per project).
     (0, react_1.useEffect)(() => {
@@ -280,7 +312,7 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                 // The app comes back to the foreground. A register that failed for good is tried again; once ready, a new
                 // session (a return after 30 s or more) registers and identifies again, and a state that changed is sent.
                 const onForeground = () => __awaiter(this, void 0, void 0, function* () {
-                    var _a, _b;
+                    var _a, _b, _c, _d;
                     if (cancelled || busy)
                         return;
                     busy = true;
@@ -296,6 +328,9 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                             }
                             return;
                         }
+                        // A logout the server did not confirm is tried again before anything is sent for the user of now (NV-37).
+                        if (!(yield settleLogout(client, logoutRef.current, (_b = (_a = client.pushToken) !== null && _a !== void 0 ? _a : token) !== null && _b !== void 0 ? _b : undefined, rotationRef.current, () => cancelled || unmountedRef.current)))
+                            return;
                         if (!client.registration)
                             return; // nothing says what the server already has: do not repeat the calls on every foreground
                         const pending = rotationRef.current;
@@ -305,11 +340,11 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                             return;
                         const { externalId: id, userName: name, identityToken: passed, metadata: meta } = latestRef.current;
                         const proof = id ? tokenOf(id, passed || null) : null;
-                        const current = (_b = (_a = client.pushToken) !== null && _a !== void 0 ? _a : token) !== null && _b !== void 0 ? _b : '';
+                        const current = (_d = (_c = client.pushToken) !== null && _c !== void 0 ? _c : token) !== null && _d !== void 0 ? _d : '';
                         try {
                             yield runOnce(client, 'register', { token: current, userId: id }, () => (0, retry_1.withRetry)(() => client.devices.register({ metadata: meta }), stopped));
                         }
-                        catch (_c) {
+                        catch (_e) {
                             return;
                         } // the next foreground tries again
                         if (!id || cancelled)
@@ -317,7 +352,7 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                         try {
                             yield runOnce(client, 'identify', { token: current, userId: id, userName: name, identityToken: proof }, () => (0, retry_1.withRetry)(() => client.devices.identify(Object.assign(Object.assign({ externalId: id }, (name ? { name } : {})), (proof ? { identityToken: proof } : {})), current), stopped));
                         }
-                        catch ( /* the next foreground tries again */_d) { /* the next foreground tries again */ }
+                        catch ( /* the next foreground tries again */_f) { /* the next foreground tries again */ }
                     }
                     finally {
                         busy = false;
@@ -364,16 +399,38 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
             const pending = rotationRef.current;
             (pending ? pending.then(call) : call()).catch(() => { });
         };
+        // The logout: the device must become anonymous on the server, and it stays pending until the server confirmed it
+        // (NV-37). Every run of this effect (an identity change, or the hook becoming ready) tries it again.
+        const logout = logoutRef.current;
+        if (!externalId && prevId !== null)
+            logout.pending = true;
+        const logoutWorked = () => settleLogout(client, logout, token, rotationRef.current, () => unmountedRef.current);
+        // The hook starts anonymous but the tracker still remembers an identify that worked: the app stopped before the
+        // server confirmed the logout, so the device may still be linked to that user. The logout is tried now.
+        if (!startedRef.current) {
+            startedRef.current = true;
+            if (!externalId && !logout.pending) {
+                send(() => __awaiter(this, void 0, void 0, function* () {
+                    var _a;
+                    if (!(yield ((_a = client.registration) === null || _a === void 0 ? void 0 : _a.remembers('identify'))))
+                        return;
+                    logout.pending = true;
+                    yield logoutWorked();
+                }));
+            }
+        }
         if (externalId && (externalId !== prevId || userName !== prevName || tokenChanged)) {
             // Only when the server may not have this user in this session (registration.ts); a failed call is not remembered.
-            send(() => {
+            // The previous user's logout goes first: while the device is still linked to that user, nobody else is identified.
+            send(() => __awaiter(this, void 0, void 0, function* () {
                 var _a, _b;
-                return runOnce(client, 'identify', { token: (_b = (_a = client.pushToken) !== null && _a !== void 0 ? _a : token) !== null && _b !== void 0 ? _b : '', userId: externalId, userName, identityToken: proof }, () => (0, retry_1.withRetry)(() => client.devices.identify(Object.assign(Object.assign({ externalId }, (userName ? { name: userName } : {})), (proof ? { identityToken: proof } : {})), token), { isCancelled: () => unmountedRef.current }));
-            });
+                if (logout.pending && !(yield logoutWorked()))
+                    return;
+                yield runOnce(client, 'identify', { token: (_b = (_a = client.pushToken) !== null && _a !== void 0 ? _a : token) !== null && _b !== void 0 ? _b : '', userId: externalId, userName, identityToken: proof }, () => (0, retry_1.withRetry)(() => client.devices.identify(Object.assign(Object.assign({ externalId }, (userName ? { name: userName } : {})), (proof ? { identityToken: proof } : {})), token), { isCancelled: () => unmountedRef.current }));
+            }));
         }
-        else if (!externalId && prevId !== null) {
-            // The device is anonymous again: the next login must identify, even as the same user in this session.
-            send(() => client.devices.unregister(token).then((result) => __awaiter(this, void 0, void 0, function* () { var _a; yield ((_a = client.registration) === null || _a === void 0 ? void 0 : _a.forget('identify')); return result; })));
+        else if (logout.pending) {
+            send(logoutWorked);
         }
         // The user logged out: the token the provider returned for him is not kept.
         if (!externalId)
@@ -464,21 +521,70 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
 function usePushIdentity(client, userId, identityToken) {
     const prevUserRef = (0, react_1.useRef)(null);
     const prevTokenRef = (0, react_1.useRef)(null);
+    // The logout that the server has not confirmed yet (NV-37): see settleLogout.
+    const logoutRef = (0, react_1.useRef)({ pending: false, run: null });
+    // The user of now, for the foreground that finds a logout still pending.
+    const latestRef = (0, react_1.useRef)({ userId, proof: identityToken || null });
+    latestRef.current = { userId, proof: identityToken || null };
+    const unmountedRef = (0, react_1.useRef)(false);
+    (0, react_1.useEffect)(() => {
+        unmountedRef.current = false;
+        return () => { unmountedRef.current = true; };
+    }, []);
     (0, react_1.useEffect)(() => {
         if (!client)
             return;
         const prevId = prevUserRef.current;
         const proof = identityToken || null;
         const tokenChanged = proof !== null && proof !== prevTokenRef.current;
+        const logout = logoutRef.current;
+        if (!userId && prevId !== null)
+            logout.pending = true;
+        const logoutWorked = () => settleLogout(client, logout, undefined, null, () => unmountedRef.current);
         if (userId && (userId !== prevId || tokenChanged)) {
-            (0, retry_1.withRetry)(() => client.devices.identify(Object.assign({ externalId: userId }, (proof ? { identityToken: proof } : {})))).catch(() => { });
+            // The previous user's logout goes first: while the device is still linked to that user, nobody else is identified.
+            const identify = () => (0, retry_1.withRetry)(() => client.devices.identify(Object.assign({ externalId: userId }, (proof ? { identityToken: proof } : {}))), { isCancelled: () => unmountedRef.current });
+            if (!logout.pending)
+                identify().catch(() => { });
+            else
+                logoutWorked().then((worked) => (worked ? identify() : undefined)).catch(() => { });
         }
-        else if (!userId && prevId !== null) {
-            client.devices.unregister().catch(() => { });
+        else if (logout.pending) {
+            void logoutWorked();
         }
         prevUserRef.current = userId;
         prevTokenRef.current = proof;
     }, [userId, identityToken, client]);
+    // The app comes back to the foreground with a logout still pending: it is tried again, and the user of now is
+    // identified once it worked.
+    (0, react_1.useEffect)(() => {
+        var _a;
+        if (!client)
+            return;
+        try {
+            const AppState = require('react-native').AppState;
+            if (!(AppState === null || AppState === void 0 ? void 0 : AppState.addEventListener))
+                return;
+            let prev = (_a = AppState.currentState) !== null && _a !== void 0 ? _a : 'unknown';
+            const subscription = AppState.addEventListener('change', (next) => {
+                const wasActive = prev === 'active';
+                prev = next;
+                const logout = logoutRef.current;
+                if (next !== 'active' || wasActive || !logout.pending)
+                    return;
+                void settleLogout(client, logout, undefined, null, () => unmountedRef.current).then((worked) => {
+                    const { userId: now, proof } = latestRef.current;
+                    if (!worked || !now)
+                        return undefined;
+                    return (0, retry_1.withRetry)(() => client.devices.identify(Object.assign({ externalId: now }, (proof ? { identityToken: proof } : {}))), { isCancelled: () => unmountedRef.current });
+                }).catch(() => { });
+            });
+            return () => { var _a; return (_a = subscription === null || subscription === void 0 ? void 0 : subscription.remove) === null || _a === void 0 ? void 0 : _a.call(subscription); };
+        }
+        catch (_b) {
+            return undefined; /* AppState unavailable — web/test env; best-effort */
+        }
+    }, [client]);
 }
 // The in-app messages: the component that draws them and the hook that reads them.
 var hooks_1 = require("./inapp/hooks");

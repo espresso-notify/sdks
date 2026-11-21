@@ -4,7 +4,8 @@ import path from 'node:path';
 import ts from 'typescript';
 import vm from 'node:vm';
 import { keyProblem } from '../../src/args';
-import { createdHeader, markHash, parseCreatedHeader } from '../../src/engine/marks';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { createdHeader } from '../helpers/v020';
 import { applySplices } from '../../src/engine/splice';
 import { clientBody, clientContent, clientFolder, componentBody, planClientFile, planNextComponent, planNuxtPlugin, pluginBody, buttonSnippet, type ClientPlan, type Language } from '../../src/web/client-module';
 import { memfs } from '../helpers/memfs';
@@ -24,13 +25,13 @@ const text = (p: { result: { kind: string } }, original = ''): string => {
 };
 
 describe('the module of the client (SWW-03.1, .2)', () => {
-  it.each(['ts', 'js'] as const)('%s: the header carries the hash of the body and the folder state, the key is inline, nothing else is read from the environment', (language) => {
+  it.each(['ts', 'js'] as const)('%s: only the template, no header (WNM-03); the key is inline, nothing else is read from the environment', (language) => {
     const p = plan({ [`${ROOT}/package.json`]: '{}' }, language);
     expect(p).toMatchObject({ create: true, dirNew: true, rel: `lib/espresso-notify.${language}` });
     const content = text(p);
-    expect(content).toBe(clientContent(KEY, language, true));
-    expect(content.split('\n')[0]).toBe(createdHeader('//', clientBody(KEY, language), true));
-    expect(parseCreatedHeader(content)).toMatchObject({ sha: markHash(clientBody(KEY, language)), dir: 'new', intact: true });
+    expect(content).toBe(clientBody(KEY, language));
+    expect(content).toBe(clientContent(KEY, language));
+    expect(MARK_TEXT.test(content)).toBe(false);
     expect(content).toContain(`export const ESPRESSO_PUBLIC_KEY = '${KEY}';`);
     expect(content).toContain('export const push = new WebPushClient({ projectId: ESPRESSO_PUBLIC_KEY });');
     expect(content).not.toMatch(/process\.env|import\.meta\.env|\.env\b/);
@@ -38,10 +39,10 @@ describe('the module of the client (SWW-03.1, .2)', () => {
     expect(content.includes('SubscribeResult')).toBe(language === 'ts');
   });
 
-  it('dir:existing when the folder was there', () => {
+  it('the same template when the folder was there', () => {
     const p = plan({ [`${ROOT}/src/lib/util.ts`]: 'export {}' });
     expect(p).toMatchObject({ create: true, dirNew: false, rel: 'src/lib/espresso-notify.ts' });
-    expect(parseCreatedHeader(text(p))).toMatchObject({ dir: 'existing' });
+    expect(text(p)).toBe(clientBody(KEY, 'ts'));
   });
 
   it.each([
@@ -65,7 +66,7 @@ describe('the module of the client (SWW-03.1, .2)', () => {
 describe('a module that already exists (SWW-03.8)', () => {
   const FILE = `${ROOT}/src/lib/espresso-notify.ts`;
 
-  it('without the header it is not touched: a step by hand with the module to write', () => {
+  it('a module the wizard did not write is not touched: a step by hand with the module to write', () => {
     const p = plan({ [FILE]: "export const push = 1;\n" });
     expect(p.result.kind).toBe('manual');
     expect(p.result).toMatchObject({ file: FILE });
@@ -73,27 +74,28 @@ describe('a module that already exists (SWW-03.8)', () => {
   });
 
   it('written by the wizard with the key of this project: already', () => {
-    const p = plan({ [FILE]: clientContent(KEY, 'ts', false) });
-    expect(p.result.kind).toBe('already');
+    expect(plan({ [FILE]: clientContent(KEY, 'ts') }).result.kind).toBe('already');
+    const old = `${createdHeader('//', clientBody(KEY, 'ts'), false)}\n${clientBody(KEY, 'ts')}`;
+    expect(plan({ [FILE]: old }).result.kind).toBe('already');
   });
 
-  it('written by the wizard for another project: only the key and the hash change', () => {
-    const old = clientContent(OTHER, 'ts', false);
+  it('written by the wizard for another project: only the key literal changes (WNM-07)', () => {
+    const old = clientBody(OTHER, 'ts');
     const p = plan({ [FILE]: old });
-    const next = text(p, old);
-    expect(next).toBe(clientContent(KEY, 'ts', false));
-    expect(parseCreatedHeader(next)).toMatchObject({ intact: true });
+    expect(text(p, old)).toBe(clientBody(KEY, 'ts'));
+    const marked = `${createdHeader('//', clientBody(OTHER, 'ts'), false)}\n${clientBody(OTHER, 'ts')}`;
+    expect(text(plan({ [FILE]: marked }), marked)).toBe(marked.replace(OTHER, KEY));
   });
 
   it('the probe counts any key as done and says when it is not the one given', () => {
-    const files = { [FILE]: clientContent(OTHER, 'ts', false) };
+    const files = { [FILE]: clientContent(OTHER, 'ts') };
     expect(plan(files, 'ts', { probe: true }).result.kind).toBe('already');
     expect(plan(files, 'ts', { probe: true, givenKey: KEY })).toMatchObject({ differs: true });
     expect(plan(files, 'ts', { probe: true, givenKey: OTHER }).differs).toBeUndefined();
   });
 
   it('edited after the wizard wrote it: a step by hand, no byte written', () => {
-    const edited = `${clientContent(OTHER, 'ts', false)}// mine\n`;
+    const edited = `${clientContent(OTHER, 'ts')}// mine\n`;
     expect(plan({ [FILE]: edited }).result.kind).toBe('manual');
   });
 
@@ -109,7 +111,7 @@ describe('the client component of Next.js and the plugin of Nuxt (SWW-03.4, .5)'
     const p = planNextComponent(io({}), ROOT, `${ROOT}/src/lib`, 'ts');
     expect(p).toMatchObject({ create: true, rel: 'src/lib/EspressoNotify.tsx' });
     const content = text(p);
-    expect(content).toBe(`${createdHeader('//', componentBody(), true)}\n${componentBody()}`);
+    expect(content).toBe(componentBody());
     expect(componentBody().startsWith("'use client';")).toBe(true);
     expect(componentBody()).toContain("import './espresso-notify';");
     expect(planNextComponent(io({}), ROOT, `${ROOT}/lib`, 'js').rel).toBe('lib/EspressoNotify.jsx');
@@ -131,6 +133,8 @@ describe('the client component of Next.js and the plugin of Nuxt (SWW-03.4, .5)'
     const made = text(planNuxtPlugin(io({}), ROOT, `${ROOT}/lib/espresso-notify.ts`, 'ts'));
     expect(planNuxtPlugin(io({ [own]: made }), ROOT, `${ROOT}/lib/espresso-notify.ts`, 'ts').result.kind).toBe('already');
     expect(planNuxtPlugin(io({ [own]: `${made}// mine\n` }), ROOT, `${ROOT}/lib/espresso-notify.ts`, 'ts').result.kind).toBe('manual');
+    const old = `${createdHeader('//', made, true)}\n${made}`;
+    expect(planNuxtPlugin(io({ [own]: old }), ROOT, `${ROOT}/lib/espresso-notify.ts`, 'ts').result.kind).toBe('already');
   });
 
   it('the button in the form of the framework', () => {

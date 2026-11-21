@@ -4,9 +4,11 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'os';
 import path from 'path';
 import { nodeEngineIo, type EngineFs } from '../../src/engine/io';
-import { createdHeader, markHash, type Comment } from '../../src/engine/marks';
-import { mergeBlock } from '../../src/engine/markers';
+import { markHash, type Comment } from '../../src/engine/marks';
+import { createdHeader, mergeBlock } from '../helpers/v020';
 import { PLUGIN } from '../../src/engine/json-insert';
+import { configContent } from '../../src/js/config-file';
+import '../../src/js/owned';
 import { addPluginsToJsonText } from '../../src/engine/json-insert';
 import { applySplices } from '../../src/engine/splice';
 import { registerUndoHandler, undo, type UndoArgs, type UndoFile, type UndoIo } from '../../src/engine/undo';
@@ -362,18 +364,17 @@ describe('the plugin element in app.json (SW2-06.11, .12)', () => {
     expect(readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8')).toBe(TSX);
   });
 
-  it('with no other mark asks, the default being no', async () => {
+  it('alone, it is shown and asked with default yes (only the wizard\'s setup names it, owner answer B); a no keeps it and exits 2', async () => {
     const root = project({ 'app.json': withPlugin(APP) });
     const h = harness(root, { tty: true, answers: ['no'] });
     expect(await undo(h.io, args())).toBe(2);
     expect(h.questions).toHaveLength(1);
-    expect(h.questions[0]).toMatchObject({ defaultYes: false });
-    expect(h.questions[0].question).toContain('may have been written by hand');
+    expect(h.questions[0]).toMatchObject({ defaultYes: true });
     expect(text(h)).toContain(`+      ${NAME}`.replace('+', '-'));
     expect(readFileSync(path.join(root, 'app.json'), 'utf8')).toBe(withPlugin(APP));
   });
 
-  it('with no other mark and a yes removes it', async () => {
+  it('alone, a yes removes it', async () => {
     const root = project({ 'app.json': withPlugin(APP) });
     const h = harness(root, { tty: true, answers: ['yes'] });
     expect(await undo(h.io, args())).toBe(0);
@@ -383,12 +384,11 @@ describe('the plugin element in app.json (SW2-06.11, .12)', () => {
   it.each([
     ['without a terminal', { tty: false }, false],
     ['with --yes at a terminal', { tty: true }, true],
-  ])('with no other mark, %s, leaves the entry, prints the exact line as a manual step and exits 2', async (_label, mode, yes) => {
+  ])('alone, %s, it is removed (distinctive) and the exit is 0 (WNM-09)', async (_label, mode, yes) => {
     const root = project({ 'app.json': withPlugin(APP) });
     const h = harness(root, mode);
-    expect(await undo(h.io, args({ yes }))).toBe(2);
-    expect(readFileSync(path.join(root, 'app.json'), 'utf8')).toBe(withPlugin(APP));
-    expect(text(h)).toContain(`remove this line by hand: ${NAME}`);
+    expect(await undo(h.io, args({ yes }))).toBe(0);
+    expect(readFileSync(path.join(root, 'app.json'), 'utf8')).toBe(APP);
     expect(h.questions).toEqual([]);
   });
 
@@ -398,6 +398,73 @@ describe('the plugin element in app.json (SW2-06.11, .12)', () => {
     expect(await undo(harness(root).io, args())).toBe(0);
     expect(readFileSync(path.join(root, 'app.config.json'), 'utf8')).toBe(APP);
     expect(readFileSync(path.join(root, 'app.json'), 'utf8')).toBe(APP);
+  });
+});
+
+describe('the plugin in a config written as code (WAC-11)', () => {
+  it.each(['app.config.ts', 'app.config.js', 'app.config.mjs', 'app.config.cjs'])('%s: --undo removes the element of the SDK only, without a question with --yes, and keeps the plugins Expo added; a second --undo finds nothing there', async (name) => {
+    const before = 'export default ({ config }) => ({\n  ...config,\n  plugins: [\n    ...(config.plugins ?? []),\n    "expo-localization",\n  ],\n});\n';
+    const edited = before.replace('    "expo-localization",\n', `    ${NAME},\n    "expo-localization",\n`);
+    const root = project({ [name]: edited, 'package.json': '{ "name": "app" }\n' });
+    const h = harness(root, { tty: true });
+    expect(await undo(h.io, args({ yes: true }))).toBe(0);
+    expect(readFileSync(path.join(root, name), 'utf8')).toBe(before);
+    expect(h.questions).toEqual([]);
+    expect(text(h)).toContain(name);
+  });
+
+  it('the plugins member the wizard added goes as a whole when the SDK was all it held', async () => {
+    const before = 'export default {\n  name: "A",\n};\n';
+    const root = project({ 'app.config.ts': `export default {\n  plugins: [\n    ${NAME},\n  ],\n  name: "A",\n};\n` });
+    expect(await undo(harness(root).io, args())).toBe(0);
+    expect(readFileSync(path.join(root, 'app.config.ts'), 'utf8')).toBe(before);
+  });
+});
+
+describe('the wizard\'s code without marks, found from the code (WNM-08, WNM-09, WNM-11, WNM-12)', () => {
+  const KEY_FILE = configContent('pk_live_xxxxxxxxxxxx');
+  const HOOKED = [
+    'import React from "react";',
+    "import { usePushNotifications } from '@espresso-notify/react-native/hooks';",
+    "import { ESPRESSO_PUBLIC_KEY } from '../config/espresso-notify';",
+    'export default function App() {',
+    '  usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });',
+    '  return null;',
+    '}',
+    '',
+  ].join('\n');
+
+  it('shows the removal, takes the hook and its imports out after a yes, deletes the key file (its template) and its folder', async () => {
+    const root = project({ 'src/App.tsx': HOOKED, 'config/espresso-notify.ts': KEY_FILE });
+    const h = harness(root, { tty: true, answers: ['yes', 'yes'] });
+    expect(await undo(h.io, args())).toBe(0);
+    expect(h.questions.map((q) => q.defaultYes)).toEqual([true, true]);
+    expect(text(h)).toContain("-  usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });");
+    expect(readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8')).toBe(TSX);
+    expect(existsSync(path.join(root, 'config'))).toBe(false);
+  });
+
+  it('with --yes does the same and asks nothing', async () => {
+    const root = project({ 'src/App.tsx': HOOKED, 'config/espresso-notify.ts': KEY_FILE });
+    const h = harness(root, { tty: true });
+    expect(await undo(h.io, args({ yes: true }))).toBe(0);
+    expect(h.questions).toEqual([]);
+    expect(readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8')).toBe(TSX);
+  });
+
+  it('a hook call the person changed is not removed, even with --yes: it is listed as a line to remove by hand and the exit is 2', async () => {
+    const edited = HOOKED.replace('usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });', 'usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY, debug: true });');
+    const root = project({ 'src/App.tsx': edited });
+    const h = harness(root, { tty: true });
+    expect(await undo(h.io, args({ yes: true }))).toBe(2);
+    expect(readFileSync(path.join(root, 'src', 'App.tsx'), 'utf8')).toBe(edited);
+    expect(text(h)).toContain('remove this line by hand: usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY, debug: true });');
+    expect(text(h)).toContain("remove this line by hand: import { usePushNotifications } from '@espresso-notify/react-native/hooks';");
+  });
+
+  it('the same text inside a comment is nothing to undo', async () => {
+    const root = project({ 'src/App.tsx': `// usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });\n${TSX}` });
+    expect(await undo(harness(root).io, args())).toBe(1);
   });
 });
 
@@ -506,7 +573,7 @@ describe('--dry-run (SW2-06.10)', () => {
     ['the plugin line alone', async () => {
       const result = addPluginsToJsonText('{ "expo": { "name": "A" } }\n');
       return project({ 'app.json': 'text' in result ? result.text : '' });
-    }, 2],
+    }, 0],
     ['no mark at all', async () => project({ 'src/App.tsx': TSX }), 1],
   ];
 

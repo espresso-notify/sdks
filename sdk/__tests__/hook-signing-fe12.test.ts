@@ -9,6 +9,9 @@
  * edges are fake: `fetch`, the native signer (`react-native-secure-sign`) and the
  * App Attest module (`react-native-ios-appattest`). The tests read what went
  * over the wire.
+ *
+ * feature: registration.device-id
+ * feature: inapp.device-secret
  */
 
 import { createHash } from 'crypto'
@@ -128,6 +131,31 @@ describe('enableSigning on the hook (SDKS-01)', () => {
       )
       expect(call.headers['X-KM-Signature']).toBe(`SIG:${Buffer.from(canonical, 'binary').toString('base64')}`)
     }
+  })
+
+  // D-285: the register goes out signed, with the device id of its body in X-KM-Device-Id and the public key it carries:
+  // the server checks the first register of a new device against that key.
+  it('signs the first register with the key it carries in its own body', async () => {
+    const { result } = renderHook(() => usePushNotifications({ ...BASE, externalId: 'user-1', enableSigning: true }))
+    await waitFor(() => expect(result.current.isReady).toBe(true))
+
+    const register = calls.find((c) => c.path === '/v1/devices/register')!
+    const body = JSON.parse(register.body)
+    for (const h of SIGN_HEADERS) expect(register.headers[h]).toBeTruthy()
+    expect(register.headers['X-KM-Device-Id']).toBe(body.device_id)
+    expect(register.headers['X-KM-Sig-Alg']).toBe('ES256')
+    expect(body.signing_public_key).toBe('SPKI_B64==')
+    expect(body.signing_key_type).toBe('ecdsa_p256')
+    const canonical = buildCanonical(
+      register.method,
+      '/v1/devices/register',
+      '',
+      sha256HexUtf8(register.body),
+      register.headers['X-KM-Timestamp'],
+      register.headers['X-KM-Nonce'],
+      body.device_id,
+    )
+    expect(register.headers['X-KM-Signature']).toBe(`SIG:${Buffer.from(canonical, 'binary').toString('base64')}`)
   })
 
   it('signs the unregister when the user logs out', async () => {

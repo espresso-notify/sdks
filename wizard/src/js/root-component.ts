@@ -8,8 +8,7 @@ import { parse } from '@babel/parser';
 import type * as t from '@babel/types';
 import type { Mode } from '../args';
 import type { EditResult, Splice } from '../engine/splice';
-import { findBlocks } from '../engine/marks';
-import { mergeBlock, type BlockSpec } from '../engine/markers';
+import { insertSnippet } from '../engine/insert';
 import { findFile } from '../engine/json-insert';
 import { listDir, readPackage, type FsIo } from '../detect/fsutil';
 
@@ -407,7 +406,7 @@ function hookAnchor(text: string, fn: Fn): HookPoint | Unsafe {
   return { anchor, indent };
 }
 
-/** The `usePushNotifications` calls of a program, outside the blocks the wizard wrote. */
+/** The `usePushNotifications` calls of a program, the wizard's and the person's alike. */
 function hookCalls(program: t.Program): t.CallExpression[] {
   return calls(program, (callee) => calleeName(callee) === 'usePushNotifications');
 }
@@ -438,54 +437,41 @@ function snippetFor(style: Style, importPath: string): string {
   ].join('\n');
 }
 
-/** The edit that puts the imports and the call of the hook in the root component; pure over the text of one file. */
+/**
+ * The edit that puts the imports and the call of the hook in the root component; pure over the text of one file. A call that
+ * is there already, the wizard's or the person's, makes the item done: the code is the only proof, no comment is read.
+ */
 export function planHookInText(source: Source, fn: Fn | null, why: string | null, importPath: string): { result: EditResult; checks: string[] } {
   const { text, ast, rel, file } = source;
   const style = styleOf(text, ast.program);
   const checks: string[] = [];
-  const marks = findBlocks(text, '//');
-  const hasMark = (tag: string): boolean => marks.blocks.some((b) => b.tag === tag) || marks.malformed.some((p) => p.tag === tag);
 
-  if (!hasMark('root-hook')) {
-    const written = hookCalls(ast.program).filter((c) => !marks.blocks.some((b) => (c.start ?? 0) >= b.start && (c.end ?? 0) <= b.end));
-    if (written.length > 0) {
-      if (!written.every(sameKey)) checks.push(`Check ${rel}: it already calls usePushNotifications, with a key other than the one of this project. The wizard did not change it.`);
-      return { result: { kind: 'already', why: `usePushNotifications is already called in ${rel}.` }, checks };
-    }
-    const imported = [...scopeOf(ast.program).imports.keys()].includes('usePushNotifications');
-    if (imported && !hasMark('root-import')) {
-      return { result: { kind: 'manual', why: `${rel} already imports usePushNotifications but does not call it. Call it as the first line of the root component.`, snippet: snippetFor(style, importPath), file }, checks };
-    }
+  const written = hookCalls(ast.program);
+  if (written.length > 0) {
+    if (!written.every(sameKey)) checks.push(`Check ${rel}: it already calls usePushNotifications, with a key other than the one of this project. The wizard did not change it.`);
+    return { result: { kind: 'already', why: `usePushNotifications is already called in ${rel}.` }, checks };
+  }
+  if ([...scopeOf(ast.program).imports.keys()].includes('usePushNotifications')) {
+    return { result: { kind: 'manual', why: `${rel} already imports usePushNotifications but does not call it. Call it as the first line of the root component.`, snippet: snippetFor(style, importPath), file }, checks };
   }
 
   const importBody = [
     `import { usePushNotifications } from ${style.quote}${HOOK_SOURCE}${style.quote}${style.semi}`,
     `import { ${KEY_NAME} } from ${style.quote}${importPath}${style.quote}${style.semi}`,
   ].join('\n');
-  const needImport = !hasMark('root-import');
-  const needHook = !hasMark('root-hook');
   const failure = (reason: string): { result: EditResult; checks: string[] } => ({
     result: { kind: 'manual', why: `The root component was not changed: ${reason}. Add the two imports after your last import and the call as the first line of the root component of ${rel}.`, snippet: snippetFor(style, importPath), file },
     checks,
   });
-  let importPoint: number | Unsafe | null = null;
-  let hookPoint: HookPoint | Unsafe | null = null;
-  if (needImport) importPoint = importAnchor(text, ast.program);
-  if (needHook) hookPoint = why ? unsafe(why) : fn ? hookAnchor(text, fn) : unsafe('no root component was found');
-  if (importPoint !== null && isUnsafe(importPoint)) return failure(importPoint.why);
-  if (hookPoint !== null && isUnsafe(hookPoint)) return failure(hookPoint.why);
+  const importPoint = importAnchor(text, ast.program);
+  const hookPoint: HookPoint | Unsafe = why ? unsafe(why) : fn ? hookAnchor(text, fn) : unsafe('no root component was found');
+  if (isUnsafe(importPoint)) return failure(importPoint.why);
+  if (isUnsafe(hookPoint)) return failure(hookPoint.why);
 
-  const importSpec: BlockSpec = { file: rel, tag: 'root-import', comment: '//', anchor: typeof importPoint === 'number' ? importPoint : null, body: importBody };
-  const hookIndent = hookPoint && !isUnsafe(hookPoint) ? hookPoint.indent : '';
-  const hookSpec: BlockSpec = {
-    file: rel,
-    tag: 'root-hook',
-    comment: '//',
-    anchor: hookPoint && !isUnsafe(hookPoint) ? hookPoint.anchor : null,
-    body: `${hookIndent}usePushNotifications({ projectId: ${KEY_NAME} })${style.semi}`,
-    indent: hookIndent,
-  };
-  const results = [mergeBlock(text, importSpec), mergeBlock(text, hookSpec)];
+  const results = [
+    insertSnippet(text, { file: rel, anchor: importPoint, body: importBody, why: 'import the hook and the key' }),
+    insertSnippet(text, { file: rel, anchor: hookPoint.anchor, body: `${hookPoint.indent}usePushNotifications({ projectId: ${KEY_NAME} })${style.semi}`, why: 'call the hook first in the root component' }),
+  ];
   return { result: combine(results, rel), checks };
 }
 

@@ -107,7 +107,7 @@ async function clearAppBadge(): Promise<void> {
 // still gets the payload through `onPush` so it can draw its own UI next to the system one.
 async function handlePush(payload: PushPayload | null): Promise<void> {
   try {
-    const title = text(payload?.title) || self.location?.hostname || "Notification";
+    const title = text(payload?.title) || (await fallbackTitle());
     const options: Record<string, unknown> = {
       body: text(payload?.body),
       icon: text(payload?.icon) || FALLBACK_ICON,
@@ -458,3 +458,14 @@ function handleSubscriptionChange(event: any): Promise<void> {
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(handleSubscriptionChange(event));
 });
+
+// The title of a push that has none: the one the site configured at initialization (`fallbackTitle`, kept in the state record by the
+// page), else the host name of the site. The worker has no text of its own, so no fixed word ever shows. Declared after everything else
+// so the lines the documentation cites stay where they are.
+async function fallbackTitle(): Promise<string> {
+  try {
+    const configured = text(((await readState()) as { fallbackTitle?: unknown }).fallbackTitle).trim();
+    if (configured) return configured.slice(0, 120);
+  } catch {}
+  return self.location?.hostname || "";
+}

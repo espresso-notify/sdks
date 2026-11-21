@@ -14,6 +14,12 @@ export const EXPO_PACKAGES = ['expo-notifications', 'expo-constants', 'expo-devi
 export const INSTALL_ARGS = ['expo', 'install', PLUGIN, ...EXPO_PACKAGES];
 export const WANTED_PACKAGES = [PLUGIN, ...EXPO_PACKAGES];
 export const CODE_CONFIGS = ['app.config.js', 'app.config.ts', 'app.config.mjs', 'app.config.cjs'];
+/**
+ * The config plugins `expo install` adds by itself for `EXPO_PACKAGES`: the packages that ship an `app.plugin.js` and are not
+ * among the plugins Expo applies on its own (`getAutoPlugins` of `@expo/prebuild-config`, which lists expo-notifications).
+ * With a config written as code Expo cannot add them, so the wizard writes them with its own plugin (WAC-08).
+ */
+export const EXPO_CONFIG_PLUGINS = ['expo-localization', 'expo-secure-store'];
 
 export type InstallIo = Pick<Io, 'fs' | 'path' | 'spawn' | 'platform' | 'env' | 'out' | 'err' | 'pid'>;
 
@@ -284,10 +290,13 @@ export async function runExpoInstall(io: InstallIo, root: string): Promise<Insta
     // `expo install` installs the packages first and only then tries to add the plugin to the config; with an
     // app.config.js / app.config.ts it cannot, and it exits 1 after a good install. package.json says which happened.
     const left = code instanceof Error ? null : stillMissing(io, root);
-    if (left && left.length === 0) {
+    const codeConfig = findFile(listDir(io, root), CODE_CONFIGS);
+    if (left && left.length === 0 && codeConfig) {
+      // Expo installs the packages first and then refuses to edit a config that is code: the install is done (WAC-15).
+      io.out(`      Expo does not write plugins into a config written as code (${codeConfig}), so \`expo install\` exited with code ${code} after installing every package; step 3 adds them.\n`);
+    } else if (left && left.length === 0) {
       io.err(
-        `[espresso-notify] \`expo install\` exited with code ${code}, but every package is in package.json now. ` +
-          'It does this when it cannot add the plugin to a config that is code (app.config.js / app.config.ts); the wizard goes on.\n',
+        `[espresso-notify] \`expo install\` exited with code ${code}, but every package is in package.json now; the wizard goes on.\n`,
       );
     } else {
       const message =

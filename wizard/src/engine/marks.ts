@@ -1,8 +1,10 @@
 /**
- * The marks the wizard leaves in the files it changes, and the scan that finds them again. There is no file of state: a
- * block of inserted lines is wrapped in `@espresso-notify begin <tag> sha:<hash>` ... `@espresso-notify end <tag>`, a file
- * the wizard creates starts with `@espresso-notify created sha:<hash> dir:<new|existing>`, and `--undo` reads those back.
- * The hash is the first 12 hexadecimals of the SHA-256 of the body, so a block the person edited no longer matches.
+ * The marks the wizard of 0.2.0 left in the files it changed, and the scan that finds them again. This version writes none
+ * (it finds its edits from the code, see `owned.ts`); it reads them so that an app set up by 0.2.0 still works: a re-run drops
+ * the mark lines and keeps the code (`stripMarkLines`), and `--undo` removes the blocks as 0.2.0 did. A block of inserted lines
+ * was wrapped in `@espresso-notify begin <tag> sha:<hash>` ... `@espresso-notify end <tag>`, and a created file started with
+ * `@espresso-notify created sha:<hash> dir:<new|existing>`. The hash is the first 12 hexadecimals of the SHA-256 of the body,
+ * so a block the person edited no longer matches.
  */
 import { createHash } from 'node:crypto';
 import type { EngineIo } from './io';
@@ -35,18 +37,6 @@ export function markHash(body: string): string {
     .filter((line) => line !== '')
     .join('\n');
   return createHash('sha256').update(normalized, 'utf8').digest('hex').slice(0, 12);
-}
-
-/** `text` as one comment line of the style (without a line ending). */
-export function commentLine(comment: Comment, text: string, indent = ''): string {
-  if (comment === '<!--') return `${indent}<!-- ${text} -->`;
-  if (comment === '{/*') return `${indent}{/* ${text} */}`;
-  return `${indent}${comment} ${text}`;
-}
-
-/** The header line of a file the wizard creates; `body` is everything that comes after it. */
-export function createdHeader(comment: Comment, body: string, dirNew: boolean): string {
-  return commentLine(comment, `@espresso-notify created sha:${markHash(body)} dir:${dirNew ? 'new' : 'existing'}`);
 }
 
 export interface CreatedHeader {
@@ -157,6 +147,40 @@ function linesWithOffsets(text: string): TextLine[] {
     offset += raw.length;
   }
   return lines;
+}
+
+export interface StripResult {
+  /** Byte splices that take out each well-formed mark line, line ending included; the lines between the marks stay. */
+  splices: { start: number; end: number; text: string; why: string }[];
+  /** Lines (from 1) that start a mark but are not written the way the wizard of 0.2.0 wrote them: left as they are. */
+  bad: number[];
+}
+
+/**
+ * The splices that drop the marks the wizard of 0.2.0 left (`begin`, `end`, `created`, in any comment style) and keep every byte
+ * between them, so the code reads as if the wizard of this version had written it. A mark line that is the last line of a text
+ * without a final line break takes the break before it too (the wizard of 0.2.0 added both). A line that starts a mark but is
+ * not well formed stays, and its number is returned.
+ */
+export function stripMarkLines(text: string): StripResult {
+  const result: StripResult = { splices: [], bad: [] };
+  if (!text.includes('@espresso-notify ')) return result;
+  const bytes = (char: number): number => Buffer.byteLength(text.slice(0, char), 'utf8');
+  for (const line of linesWithOffsets(text)) {
+    const mark = readMark(line.text);
+    if (!mark) continue;
+    if (mark.bad) {
+      result.bad.push(line.number);
+      continue;
+    }
+    let start = line.start;
+    const lastWithoutBreak = line.end === text.length && !text.endsWith('\n');
+    if (lastWithoutBreak && start > 0 && text[start - 1] === '\n') start -= start > 1 && text[start - 2] === '\r' ? 2 : 1;
+    const previous = result.splices[result.splices.length - 1];
+    const from = Math.max(bytes(start), previous ? previous.end : 0);
+    result.splices.push({ start: from, end: bytes(line.end), text: '', why: `drop the ${mark.kind} mark the wizard of 0.2.0 left` });
+  }
+  return result;
 }
 
 /**

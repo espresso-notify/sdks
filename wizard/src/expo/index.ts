@@ -7,7 +7,7 @@ import { allDependencies, listDir } from '../detect/fsutil';
 import { findFile } from '../engine/json-insert';
 import { differentKeyNote, planConfigFile } from '../js/config-file';
 import { hookSnippet } from '../js/hook-snippet';
-import { planRootComponent } from '../js/root-component';
+import { MAX_SOURCE_BYTES, planRootComponent } from '../js/root-component';
 import type { InstallOutcome, InstallStep, ManualStep, Plan, PlanItem } from '../plan';
 import { canAsk } from '../preflight';
 import type { PlanContext } from '../run';
@@ -40,9 +40,20 @@ export async function planExpo(ctx: PlanContext): Promise<Plan> {
       jsonText = null;
     }
   }
+  // The config written as code, read as text only (UTF-8, under the size cap); never run (WAC-13).
+  let codeText: string | null = null;
+  if (dynamic) {
+    try {
+      const bytes = io.fs.readFileSync(io.path.join(root, dynamic));
+      const text = bytes.toString('utf8');
+      if (bytes.length <= MAX_SOURCE_BYTES && Buffer.from(text, 'utf8').equals(bytes)) codeText = text;
+    } catch {
+      codeText = null;
+    }
+  }
   const askable = canAsk(io, options) && !options.dryRun && !probe;
 
-  const identity = await planIdentity({ io, root, json: jsonName && jsonText !== null ? { name: jsonName, text: jsonText } : null, dynamic, ask: askable });
+  const identity = await planIdentity({ io, root, json: jsonName && jsonText !== null ? { name: jsonName, text: jsonText } : null, dynamic, code: codeText, ask: askable });
   for (const line of identity.lines) say('out', `${line}\n`);
   if (identity.missing && canAsk(io, options) && !options.dryRun) plan.pending = true;
   plan.checks!.push(...identity.checks);

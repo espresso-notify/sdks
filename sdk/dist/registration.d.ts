@@ -75,6 +75,11 @@ export declare class RegistrationTracker {
     plan(kind: RegistrationKind, parts: RegistrationParts): Promise<RegistrationTicket | null>;
     /** Remembers a call that worked. Never throws; a store that cannot be written only means the call may run again. */
     commit(ticket: RegistrationTicket): Promise<void>;
+    /**
+     * Whether a call of this kind is remembered as having worked, in this session or an earlier one: the server may hold what it
+     * sent. A cold start with no user and an `identify` still remembered is a logout that was never confirmed. Never throws.
+     */
+    remembers(kind: RegistrationKind): Promise<boolean>;
     /** Forgets a call, so the next `plan` of it runs (the user logged out: the next login must identify again). */
     forget(kind: RegistrationKind): Promise<void>;
     /** Forgets everything, in memory and in the store (`wipeLocalData`): every call runs again. Never throws. */

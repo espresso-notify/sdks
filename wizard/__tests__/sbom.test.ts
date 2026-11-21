@@ -26,7 +26,7 @@ describe('CycloneDX bill of materials of the wizard (SWS-02)', () => {
     const lock = JSON.parse(readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
     expect(bom.bomFormat).toBe('CycloneDX');
     expect(bom.specVersion).toBe('1.5');
-    expect(bom.metadata.component).toMatchObject({ name: '@espresso-notify/wizard', version: '0.2.0' });
+    expect(bom.metadata.component).toMatchObject({ name: '@espresso-notify/wizard', version: '0.2.1' });
     expect(bom.components).toHaveLength(1);
     const parser = bom.components[0];
     expect(parser).toMatchObject({ name: '@babel/parser', version: '7.29.9', licenses: [{ license: { id: 'MIT' } }] });

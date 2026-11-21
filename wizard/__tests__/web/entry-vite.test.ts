@@ -26,12 +26,9 @@ describe('SWF-02.1, SWF-03.3: the block goes after the last import and no compon
     const next = applyPlan(original, entry);
     const lines = next.split('\n');
     const at = lines.findIndex((l) => l.startsWith(after));
-    expect(lines[at + 1]).toMatch(/^\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}$/);
-    expect(lines[at + 2]).toMatch(/^import '\.\/(?:lib\/)?espresso-notify'$/);
-    expect(lines[at + 3]).toBe('// @espresso-notify end web-import');
+    expect(lines[at + 1]).toMatch(/^import '\.\/(?:lib\/)?espresso-notify'$/);
     // the rest of the file is as the person wrote it, and the plan names one file and writes none
     expect(undoBlocks(next)).toBe(original);
-    expect(next.replace(/\/\/ @espresso-notify begin[\s\S]*?end web-import\n/, '')).toBe(original);
     expect(fs.writes).toEqual([]);
     expect(entry.file).not.toMatch(/\.(vue|svelte)$/);
   });

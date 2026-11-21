@@ -144,7 +144,7 @@ class RegistrationTracker {
         this.write(record);
     }
     fingerprint(kind, p) {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         // JSON keeps the fields apart (a user id that ends like a key cannot be confused with it).
         return hashText(JSON.stringify([
             kind,
@@ -156,9 +156,11 @@ class RegistrationTracker {
             (_d = p.auth) !== null && _d !== void 0 ? _d : "",
             (_e = p.vapidKey) !== null && _e !== void 0 ? _e : "",
             (_f = p.timezone) !== null && _f !== void 0 ? _f : "",
-            (_g = p.userId) !== null && _g !== void 0 ? _g : "",
-            (_h = p.userName) !== null && _h !== void 0 ? _h : "",
-            (_j = p.identityToken) !== null && _j !== void 0 ? _j : "",
+            (_g = p.locale) !== null && _g !== void 0 ? _g : "",
+            (_h = p.language) !== null && _h !== void 0 ? _h : "",
+            (_j = p.userId) !== null && _j !== void 0 ? _j : "",
+            (_k = p.userName) !== null && _k !== void 0 ? _k : "",
+            (_l = p.identityToken) !== null && _l !== void 0 ? _l : "",
         ]));
     }
     /** The record of the storage; anything that is not the expected shape (no value, an older SDK, damage) is empty. */

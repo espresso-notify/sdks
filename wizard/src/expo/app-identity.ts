@@ -11,6 +11,7 @@ import { listDir } from '../detect/fsutil';
 import type { ManualStep } from '../plan';
 import { restoreJsonConfigs, snapshotJsonConfigs } from './install';
 import { hasJsonValue, jsonString, type JsonSet } from './json-set';
+import { readCodeValues, type CodeValues } from '../js/app-config-values';
 
 export type IdentityIo = Pick<Io, 'fs' | 'path' | 'spawn' | 'platform' | 'env' | 'out' | 'err' | 'pid' | 'ask'>;
 
@@ -27,8 +28,10 @@ export interface IdentityInput {
   root: string;
   /** The JSON config of the app and its text, when there is one the wizard can read. */
   json: { name: string; text: string } | null;
-  /** The config is code: the wizard cannot read the identity from it and does not ask. */
+  /** The config written as code, when there is one. */
   dynamic: string | undefined;
+  /** Its text, when it could be read (UTF-8, under the size cap): the identity is read from its AST (WAC-18). */
+  code?: string | null;
   /** A person can answer and this is a real run (not a dry run, not the probe). */
   ask: boolean;
 }
@@ -91,6 +94,10 @@ async function askValue(io: IdentityIo, question: string, valid: RegExp, what: s
 export async function planIdentity(input: IdentityInput): Promise<IdentityPlan> {
   const { io, root, json, dynamic } = input;
   const plan: IdentityPlan = { sets: [], manual: [], checks: [], lines: [], offerEas: false, missing: false };
+  // A config written as code: the values are read from the object Expo gets (WAC-18). A file the wizard cannot follow keeps
+  // the behaviour of a code config before: nothing asked, the values left to the person.
+  const code = dynamic && typeof input.code === 'string' ? readCodeValues(input.code, dynamic, Boolean(json)) : null;
+  if (dynamic && code) return planCodeIdentity(input, plan, dynamic, code);
   if (!json) {
     if (dynamic) plan.lines.push(`      Make sure ${dynamic} sets extra.eas.projectId. If it does not, run: eas init`);
     return plan;
@@ -146,6 +153,98 @@ export async function planIdentity(input: IdentityInput): Promise<IdentityPlan> 
     const bundle = plistBundleId(io.fs.readFileSync(ios).toString('utf8'));
     if (wanted && bundle && bundle !== wanted) {
       plan.checks.push(`Check ${nameOf(io, root, ios)}: its BUNDLE_ID (${bundle}) is not the ios.bundleIdentifier of the app (${wanted}). The wizard did not change the file.`);
+    }
+  }
+  return plan;
+}
+
+const IDENTITY = [
+  { path: ['ios', 'bundleIdentifier'], label: 'ios.bundleIdentifier', question: '      iOS bundle identifier of your app (for example com.example.app, Enter to skip): ', valid: BUNDLE_ID, what: 'bundle identifier' },
+  { path: ['android', 'package'], label: 'android.package', question: '      Android application id of your app (for example com.example.app, Enter to skip): ', valid: ANDROID_PACKAGE, what: 'application id' },
+];
+
+/**
+ * The identity of an app whose config is code (WAC-18, WAC-19). A path the code sets (a string or any expression) is left as
+ * it is; a path the code leaves to `app.json` (it spreads `config` and does not set it) is read and written in `app.json` as
+ * before; a path nothing sets is asked for (or found: the Firebase files) and written into the code, never invented; a path
+ * the wizard cannot tell (another spread may bring it) is left alone.
+ */
+async function planCodeIdentity(input: IdentityInput, plan: IdentityPlan, dynamic: string, code: CodeValues): Promise<IdentityPlan> {
+  const { io, root, json } = input;
+  const typed: Record<string, string> = {};
+  const valueOf = (path: string[]): string | undefined => {
+    const found = code.read(path);
+    if (found.kind === 'value') return found.value;
+    if (found.kind === 'json' && json) return jsonString(json.text, path);
+    return undefined;
+  };
+  /** Where a missing value goes: the code, the JSON config, or nowhere (it is set, or the wizard cannot tell). */
+  const placeOf = (path: string[]): 'code' | 'json' | null => {
+    const found = code.read(path);
+    if (found.kind === 'absent') return 'code';
+    if (found.kind === 'json' && json && !hasJsonValue(json.text, path)) return 'json';
+    return null;
+  };
+  const push = (path: string[], value: string, label: string, place: 'code' | 'json'): void => {
+    plan.sets.push({ path, value, label, ...(place === 'code' ? { target: 'code' as const } : {}) });
+  };
+
+  for (const item of IDENTITY) {
+    const place = placeOf(item.path);
+    if (!place) continue;
+    const file = place === 'code' ? dynamic : json!.name;
+    const manual = (): void => {
+      plan.manual.push({ id: `expo-set-${item.path.join('-')}`, label: item.label, line: `set ${item.label} in ${file} to the identifier of your app (for example "com.example.app"); the wizard never invents it` });
+    };
+    plan.missing = true;
+    if (!input.ask) {
+      manual();
+      continue;
+    }
+    const value = await askValue(io, item.question, item.valid, item.what);
+    if (value === null) {
+      manual();
+      continue;
+    }
+    typed[item.label] = value;
+    push(item.path, value, item.label, place);
+  }
+
+  // The EAS project: `eas init` writes only into a JSON config, so it is offered when the code leaves the id to app.json.
+  const eas = ['extra', 'eas', 'projectId'];
+  const easPlace = placeOf(eas);
+  if (easPlace === 'json') {
+    plan.missing = true;
+    if (input.ask) plan.offerEas = true;
+    else plan.manual.push({ id: 'eas-init', label: 'EAS project', line: `run \`${EAS_INIT_COMMAND}\` in this folder: it creates the EAS project and writes extra.eas.projectId` });
+  } else if (easPlace === 'code' || code.read(eas).kind === 'unknown') {
+    plan.lines.push(`      Make sure ${dynamic} sets extra.eas.projectId. If it does not, run: eas init`);
+  }
+
+  // The Firebase files found in the app: linked to the config where nothing sets them, and checked against the identity.
+  const identityOf = (label: string, path: string[]): string | undefined => typed[label] ?? valueOf(path);
+  const files = [
+    { wanted: ANDROID_FILE, path: ['android', 'googleServicesFile'], label: 'android.googleServicesFile' },
+    { wanted: IOS_FILE, path: ['ios', 'googleServicesFile'], label: 'ios.googleServicesFile' },
+  ];
+  for (const entry of files) {
+    const file = credentialFile(io, root, entry.wanted, valueOf(entry.path));
+    if (!file) continue;
+    const place = placeOf(entry.path);
+    if (place) push(entry.path, `./${nameOf(io, root, file)}`, entry.label, place);
+    const text = io.fs.readFileSync(file).toString('utf8');
+    if (entry.wanted === ANDROID_FILE) {
+      const wanted = identityOf('android.package', ['android', 'package']);
+      const packages = androidPackages(text);
+      if (wanted && packages.length > 0 && !packages.includes(wanted)) {
+        plan.checks.push(`Check ${nameOf(io, root, file)}: its package_name (${packages.join(', ')}) is not the android.package of the app (${wanted}). The wizard did not change the file.`);
+      }
+    } else {
+      const wanted = identityOf('ios.bundleIdentifier', ['ios', 'bundleIdentifier']);
+      const bundle = plistBundleId(text);
+      if (wanted && bundle && bundle !== wanted) {
+        plan.checks.push(`Check ${nameOf(io, root, file)}: its BUNDLE_ID (${bundle}) is not the ios.bundleIdentifier of the app (${wanted}). The wizard did not change the file.`);
+      }
     }
   }
   return plan;

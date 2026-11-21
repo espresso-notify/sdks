@@ -11,8 +11,7 @@
  */
 import type * as t from '@babel/types';
 import { listDir, type FsIo } from '../detect/fsutil';
-import { findBlocks } from '../engine/marks';
-import { mergeBlock, type BlockSpec } from '../engine/markers';
+import { insertSnippet } from '../engine/insert';
 import type { EditResult, Splice } from '../engine/splice';
 import { calleeName, calls, entryFile, importAnchor, isUnsafe, lineIndent, load, scopeOf, styleOf, type Style } from './root-component';
 
@@ -20,7 +19,7 @@ export const NOTIFY_KIT = 'react-native-notify-kit';
 export const IMPORT_TAG = 'bg-handler-import';
 export const CALL_TAG = 'bg-handler';
 const LOCAL = 'notifyKit';
-const COMMENT = '// Must run before AppRegistry.registerComponent: it handles the notifications that reach the app in the background.';
+export const COMMENT = '// Must run before AppRegistry.registerComponent: it handles the notifications that reach the app in the background.';
 
 export interface BackgroundPlan {
   /** Absolute path of the entry file, when one was found. */
@@ -49,14 +48,9 @@ export function planBackgroundInText(source: { file: string; rel: string; text: 
   const { file, rel, text, ast } = source;
   const program = ast.program;
   const style = styleOf(text, program);
-  const marks = findBlocks(text, '//');
-  const hasMark = (tag: string): boolean => marks.blocks.some((b) => b.tag === tag) || marks.malformed.some((p) => p.tag === tag);
-  const inBlock = (node: t.Node): boolean => marks.blocks.some((b) => (node.start ?? 0) >= b.start && (node.end ?? 0) <= b.end);
-
-  if (!hasMark(CALL_TAG)) {
-    const handlers = calls(program, (callee) => callee.type === 'MemberExpression' && calleeName(callee) === 'onBackgroundEvent').filter((c) => !inBlock(c));
-    if (handlers.length > 0) return { kind: 'already', why: `${rel} already registers a background handler.` };
-  }
+  // A handler that is there, the wizard's or the person's, in any shape, makes the item done.
+  const handlers = calls(program, (callee) => callee.type === 'MemberExpression' && calleeName(callee) === 'onBackgroundEvent');
+  if (handlers.length > 0) return { kind: 'already', why: `${rel} already registers a background handler.` };
 
   const registrations = calls(program, (callee) => callee.type === 'MemberExpression' && calleeName(callee) === 'registerComponent');
   if (registrations.length !== 1) {
@@ -77,20 +71,14 @@ export function planBackgroundInText(source: { file: string; rel: string; text: 
     if (scope.imports.has(local) || scope.declared.has(local)) return manualAt(rel, file, `the names ${LOCAL} and ${local} are taken in this file`, style);
   }
 
-  const needImport = !existing && !hasMark(IMPORT_TAG);
-  const needCall = !hasMark(CALL_TAG);
   const indent = lineIndent(text, statementStart);
   const results: EditResult[] = [];
-  if (needImport) {
+  if (!existing) {
     const anchor = importAnchor(text, program);
     if (isUnsafe(anchor)) return manualAt(rel, file, anchor.why, style, local);
-    const spec: BlockSpec = { file: rel, tag: IMPORT_TAG, comment: '//', anchor, body: importLine(style, local) };
-    results.push(mergeBlock(text, spec));
+    results.push(insertSnippet(text, { file: rel, anchor, body: importLine(style, local), why: 'import react-native-notify-kit' }));
   }
-  if (needCall) {
-    const spec: BlockSpec = { file: rel, tag: CALL_TAG, comment: '//', anchor: lineBegin, body: `${indent}${COMMENT}\n${callLine(style, local, indent)}`, indent };
-    results.push(mergeBlock(text, spec));
-  }
+  results.push(insertSnippet(text, { file: rel, anchor: lineBegin, body: `${indent}${COMMENT}\n${callLine(style, local, indent)}`, why: 'register the background handler before registerComponent' }));
   const manual = results.find((r) => r.kind === 'manual');
   if (manual) return manual;
   const splices: Splice[] = [];

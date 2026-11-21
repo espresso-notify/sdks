@@ -9,6 +9,7 @@ import { closing, type Facts } from './credentials/closing';
 import { detectProject, type Detection } from './detect';
 import { assertWithin } from './engine/contain';
 import { undo } from './engine/undo';
+import { stripOldMarks } from './engine/strip-plan';
 import { applySplices, diffFromSplices, SpliceError, type Splice } from './engine/splice';
 import { writeFileAtomic, WriteError } from './engine/writer';
 import { PLACEHOLDER_KEY, resolveEndpoints, type Credentials, type KeyOutcome, type KeyResult, type LoginConfig, type LoginState } from './login';
@@ -118,7 +119,9 @@ export async function run(argv: string[], terminal: Io, deps: RunDeps = {}): Pro
   const { detection } = detected;
   const integration = choice.integration ?? integrationOfKind(detection.kind);
   io.out(`${choice.integration ? `Setting up: ${integration.name}.` : typeof integration.detected === 'function' ? integration.detected(detection) : integration.detected}\n`);
-  const planner = deps.planner ?? integration.plan;
+  const base = deps.planner ?? integration.plan;
+  // An app set up by 0.2.0 carries its comment lines: every plan, the read-only probe included, drops them (WNM-15).
+  const planner: Planner = async (context) => stripOldMarks(io, detection.root, await base(context));
   // Is anything missing? Decided by reading only, before git is asked, the browser opens or the server is called: a project
   // that is already set up says so and exits, even when its tree has other uncommitted changes (SW2-02.12, .17).
   if (!options.dryRun) {
@@ -298,7 +301,7 @@ async function execute(io: Io, options: Options, detection: Detection, integrati
   let each = false;
   if ((writable.length > 0 || installs.length > 0) && ask) {
     const what = installs.length > 0 ? `Run ${installs.map((install) => install.command).join(' and ')} and write ${writable.length === 1 ? 'this change' : `these ${writable.length} changes`}` : `Write ${writable.length === 1 ? 'this change' : `these ${writable.length} changes`}`;
-    const asked = await Promise.race([io.ask(`\n${what}? [Y = all, n = cancel, e = ask for each file] `), interrupt.first]);
+    const asked = await Promise.race([io.ask(`\n${what}? [Y = all, n = cancel, e = ask for each file] `, { keys: ['y', 'n', 'e'], enter: 'y' }), interrupt.first]);
     if (asked === 'interrupted') {
       reportInterrupted(io, []);
       return 1;

@@ -1,6 +1,8 @@
-import { CALL_TAG, IMPORT_TAG, planIndexBackground } from '../../src/js/index-background-handler';
-import { findBlocks } from '../../src/engine/marks';
-import { removeBlocks } from '../../src/engine/markers';
+import { planIndexBackground } from '../../src/js/index-background-handler';
+import '../../src/js/owned';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../src/engine/marks';
+import { recognise, removal } from '../../src/engine/owned';
 import { applySplices, diffFromSplices, type EditResult } from '../../src/engine/splice';
 import { rig } from '../helpers/io';
 import { RN_VERSIONS, addedLines, onlyAddsLines, rnFixture } from '../helpers/rn';
@@ -23,43 +25,38 @@ function edit(result: EditResult, before: string): string {
 describe.each(RN_VERSIONS)('index.js of the template %s (SW2-05.2, SW2-06.1)', (version) => {
   const before = rnFixture(version, 'index.js');
 
-  it('the import goes after the last import and the call right before AppRegistry.registerComponent, each in a block of marks', () => {
+  it('the import goes after the last import and the call right before AppRegistry.registerComponent, with no marker comment', () => {
     const after = edit(plan(before).result, before);
     const added = addedLines(before, after);
-    expect(added).toHaveLength(7);
-    expect(added[0]).toMatch(new RegExp(`^// @espresso-notify begin ${IMPORT_TAG} sha:[0-9a-f]{12}$`));
-    expect(added[1]).toBe(IMPORT);
-    expect(added[2]).toBe(`// @espresso-notify end ${IMPORT_TAG}`);
-    expect(added[3]).toMatch(new RegExp(`^// @espresso-notify begin ${CALL_TAG} sha:[0-9a-f]{12}$`));
-    expect(added[4]).toMatch(/^\/\/ Must run before AppRegistry\.registerComponent/);
-    expect(added[5]).toBe(CALL);
-    expect(added[6]).toBe(`// @espresso-notify end ${CALL_TAG}`);
+    expect(added).toHaveLength(3);
+    expect(added[0]).toBe(IMPORT);
+    expect(added[1]).toMatch(/^\/\/ Must run before AppRegistry\.registerComponent/);
+    expect(added[2]).toBe(CALL);
+    expect(MARK_TEXT.test(after)).toBe(false);
     const lines = after.split('\n');
     const lastImport = lines.map((l, i) => (l.startsWith('import ') ? i : -1)).filter((i) => i >= 0 && !lines[i].includes('notify-kit')).pop()!;
-    expect(lines[lastImport + 1]).toContain(`begin ${IMPORT_TAG}`);
+    expect(lines[lastImport + 1]).toBe(IMPORT);
     const registration = lines.findIndex((l) => l.startsWith('AppRegistry.registerComponent'));
-    expect(lines[registration - 1]).toBe(`// @espresso-notify end ${CALL_TAG}`);
-    expect(lines.indexOf(CALL)).toBeLessThan(registration);
+    expect(lines[registration - 1]).toBe(CALL);
   });
 
   it('the diff only has + lines, and a second run is "already"', () => {
     const result = plan(before).result;
     if (result.kind !== 'edit') throw new Error('expected an edit');
     const changed = diffFromSplices('index.js', Buffer.from(before), result.splices).split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-    expect(changed).toHaveLength(7);
+    expect(changed).toHaveLength(3);
     expect(changed.every((l) => l.startsWith('+'))).toBe(true);
     const after = edit(result, before);
     expect(onlyAddsLines(before, after)).toBe(true);
     expect(plan(after).result.kind).toBe('already');
   });
 
-  it.each(['plain', ...VARIANT_NAMES] as const)('variant %s: removeBlocks gives back the bytes of the file', (name) => {
+  it.each(['plain', ...VARIANT_NAMES] as const)('variant %s: the recognised edits, removed, give back the bytes of the file', (name) => {
     const text = variantOf(before, name);
     const after = edit(plan(text).result, text);
-    const { blocks, malformed } = findBlocks(after, '//');
-    expect(malformed).toEqual([]);
-    expect(blocks.map((b) => b.tag).sort()).toEqual([CALL_TAG, IMPORT_TAG].sort());
-    expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(text))).toBe(true);
+    const owned = recognise('index.js', after);
+    expect(owned.map((o) => o.id).sort()).toEqual(['bg-handler', 'bg-handler-import']);
+    expect(applySplices(Buffer.from(after), removal(after, owned)).equals(Buffer.from(text))).toBe(true);
     if (name === 'crlf') expect(after.replace(/\r\n/g, '')).not.toContain('\n');
     if (name === 'bom') expect(after.startsWith('﻿')).toBe(true);
   });
@@ -69,25 +66,24 @@ describe('the style of the file is kept (SW2-05.2)', () => {
   it('no semicolons and double quotes', () => {
     const text = 'import { AppRegistry } from "react-native"\nimport App from "./App"\n\nAppRegistry.registerComponent("app", () => App)\n';
     const added = addedLines(text, edit(plan(text).result, text));
-    expect(added[1]).toBe('import notifyKit from "react-native-notify-kit"');
-    expect(added[5]).toBe('notifyKit.onBackgroundEvent(async () => {})');
+    expect(added[0]).toBe('import notifyKit from "react-native-notify-kit"');
+    expect(added[2]).toBe('notifyKit.onBackgroundEvent(async () => {})');
   });
 
   it('the call takes the indentation of the line of the registration', () => {
     const text = "import { AppRegistry } from 'react-native';\n\n  AppRegistry.registerComponent('app', () => App);\n";
     const added = addedLines(text, edit(plan(text).result, text));
-    expect(added[3]).toBe('  // @espresso-notify begin bg-handler sha:' + /sha:([0-9a-f]{12})/.exec(added[3])![1]);
-    expect(added[5]).toBe(`  ${CALL}`);
+    expect(added[1]).toMatch(/^  \/\/ Must run before/);
+    expect(added[2]).toBe(`  ${CALL}`);
   });
 
-  it('an import that is right above the registration gives two blocks in order', () => {
+  it('an import that is right above the registration gives the import, then the call', () => {
     const text = "import { AppRegistry } from 'react-native';\nAppRegistry.registerComponent('app', () => App);\n";
     const after = edit(plan(text).result, text);
     const lines = after.split('\n');
-    expect(lines.findIndex((l) => l.includes(`begin ${IMPORT_TAG} `))).toBeLessThan(lines.findIndex((l) => l.includes(`begin ${CALL_TAG} `)));
-    expect(lines.findIndex((l) => l.startsWith('AppRegistry.registerComponent'))).toBeGreaterThan(lines.findIndex((l) => l.includes(`end ${CALL_TAG}`)));
-    const { blocks } = findBlocks(after, '//');
-    expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(text))).toBe(true);
+    expect(lines.indexOf(IMPORT)).toBeLessThan(lines.indexOf(CALL));
+    expect(lines.findIndex((l) => l.startsWith('AppRegistry.registerComponent'))).toBe(lines.indexOf(CALL) + 1);
+    expect(applySplices(Buffer.from(after), removal(after, recognise('index.js', after))).equals(Buffer.from(text))).toBe(true);
   });
 
   it('the entry file is the main of package.json when it names one', () => {
@@ -120,14 +116,14 @@ describe('what the entry file may already have (SW2-05.2)', () => {
   it('a default import of the module under another name is reused: only the call is written', () => {
     const text = base.replace("import App from './App';", "import App from './App';\nimport kit from 'react-native-notify-kit';");
     const added = addedLines(text, edit(plan(text).result, text));
-    expect(added).toHaveLength(4);
-    expect(added[2]).toBe('kit.onBackgroundEvent(async () => {});');
+    expect(added).toHaveLength(2);
+    expect(added[1]).toBe('kit.onBackgroundEvent(async () => {});');
   });
 
   it('when the name notifyKit belongs to something else, another name is used', () => {
     const text = base.replace('AppRegistry.registerComponent', 'const notifyKit = 1;\nAppRegistry.registerComponent');
     const added = addedLines(text, edit(plan(text).result, text));
-    expect(added[1]).toBe("import espressoNotifyKit from 'react-native-notify-kit';");
+    expect(added[0]).toBe("import espressoNotifyKit from 'react-native-notify-kit';");
     expect(added).toContain('espressoNotifyKit.onBackgroundEvent(async () => {});');
   });
 
@@ -151,5 +147,17 @@ describe('what the entry file may already have (SW2-05.2)', () => {
     const found = planIndexBackground(rig({ files: { [`${ROOT}/package.json`]: '{}' } }).io, ROOT);
     expect(found.file).toBeNull();
     expect(found.result.kind).toBe('manual');
+  });
+});
+
+describe('an entry file set up by the wizard of 0.2.0 (WNM-15)', () => {
+  it('reads the handler between the marks as done, and only the mark lines go', () => {
+    const imp = IMPORT;
+    const call = `// Must run before AppRegistry.registerComponent: it handles the notifications that reach the app in the background.\n${CALL}`;
+    const text = `import { AppRegistry } from 'react-native';\n// @espresso-notify begin bg-handler-import sha:${markHash(imp)}\n${imp}\n// @espresso-notify end bg-handler-import\n// @espresso-notify begin bg-handler sha:${markHash(call)}\n${call}\n// @espresso-notify end bg-handler\nAppRegistry.registerComponent('a', () => A);\n`;
+    expect(plan(text).result.kind).toBe('already');
+    const clean = applySplices(Buffer.from(text), stripMarkLines(text).splices).toString('utf8');
+    expect(clean).toBe(`import { AppRegistry } from 'react-native';\n${imp}\n${call}\nAppRegistry.registerComponent('a', () => A);\n`);
+    expect(plan(clean).result.kind).toBe('already');
   });
 });

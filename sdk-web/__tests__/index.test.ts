@@ -27,8 +27,10 @@ Object.defineProperty(global.navigator, "serviceWorker", {
   writable: true,
   configurable: true,
 });
+Object.defineProperty(global.navigator, "language", { value: "en-US", writable: true, configurable: true });
 afterAll(() => {
   delete (global.navigator as unknown as Record<string, unknown>).serviceWorker;
+  delete (global.navigator as unknown as Record<string, unknown>).language;
 });
 
 // Mock pushManager.subscribe to return a valid-looking subscription
@@ -43,6 +45,8 @@ const mockSubscription = {
 
 // The zone the browser reports. Fixed so the bodies below do not depend on the machine of the run.
 const BROWSER_ZONE = "America/Sao_Paulo";
+// The language the browser reports (`navigator.language`), fixed for the same reason; the subscription calls carry it as `locale`.
+const BROWSER_LOCALE = "en-US";
 
 // A failure that can pass (no answer, 408, 429, 5xx) is tried again up to 6 times with a random wait (send-scale T82).
 // A test that makes the server fail for good says the dice give 0, so the waits are 0 ms and it ends at once.
@@ -149,7 +153,7 @@ describe("WebPushClient", () => {
       const body = await identifyBody((c) =>
         c.identify(golden.external_id, { name: golden.name, identityToken: golden.identity_token }),
       );
-      expect(body).toEqual(golden);
+      expect(body).toEqual({ ...golden, locale: BROWSER_LOCALE });
       expect(body).not.toHaveProperty("user_id");
     });
 
@@ -160,6 +164,7 @@ describe("WebPushClient", () => {
         p256dh: golden.p256dh,
         auth: golden.auth,
         timezone: BROWSER_ZONE,
+        locale: BROWSER_LOCALE,
         external_id: "user-42",
       });
     });

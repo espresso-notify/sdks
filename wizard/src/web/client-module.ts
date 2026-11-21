@@ -1,13 +1,14 @@
 /**
  * The files the web flow creates (SWW-03): the client module (`espresso-notify.ts`, with the public key inline, the `push`
  * client, `enableNotifications()` and the resume of a visitor who already said yes), the client component of the Next.js App
- * Router and the plugin of Nuxt. Every file starts with the header of a file the wizard created, so `--undo` and a later run
- * know it is theirs; a file the person has is never rewritten: without the header it is a step by hand, and with the header
- * and a key other than the one given it is only reported. The key is public and goes into the module, never into `.env`.
+ * Router and the plugin of Nuxt. Each file holds its template and nothing that marks it: `--undo` and a later run know it is
+ * the wizard's by that exact content (with any public key in the module); a file the person has, or edited, is never
+ * rewritten: it is a step by hand. The key is public and goes into the module, never into `.env`.
  */
 import { isDir, isFile, listDir, type FsIo } from '../detect/fsutil';
 import { findFile, findFolder } from '../engine/json-insert';
-import { createdHeader, markHash, MarkError, parseCreatedHeader } from '../engine/marks';
+import { stripMarkLines } from '../engine/marks';
+import { applySplices } from '../engine/splice';
 import type { EditResult } from '../engine/splice';
 import { CONFIG_FILE_BASE, existingKeyFile, type ConfigPlan } from '../js/config-file';
 import { KEY_NAME } from '../js/root-component';
@@ -22,7 +23,7 @@ export const CLIENT_FOLDERS = ['src/lib', 'lib', 'src/utils', 'utils', 'src'] as
 
 export type Language = 'ts' | 'js';
 
-/** The module after the header: the key, the client, the function a button calls and the resume of a visitor who said yes. */
+/** The module: the key, the client, the function a button calls and the resume of a visitor who said yes. */
 export function clientBody(key: string, language: Language): string {
   const ts = language === 'ts';
   return [
@@ -49,10 +50,9 @@ export function clientBody(key: string, language: Language): string {
   ].join('\n');
 }
 
-/** The whole module the wizard writes. */
-export function clientContent(key: string, language: Language, dirNew: boolean): string {
-  const body = clientBody(key, language);
-  return `${createdHeader('//', body, dirNew)}\n${body}`;
+/** The whole module the wizard writes: its template, and nothing that marks it. */
+export function clientContent(key: string, language: Language): string {
+  return clientBody(key, language);
 }
 
 /** The client component of the Next.js App Router: it draws nothing and makes sure the module runs in the browser. */
@@ -155,13 +155,13 @@ export function planClientFile(io: FsIo, root: string, input: ClientInput): Clie
   const base = { file, rel: slashed(io, root, file), dirNew, moduleFile: file };
   const language: Language = present ? (present.endsWith('.ts') ? 'ts' : 'js') : input.language;
   if (!present) {
-    const text = clientContent(input.key, input.language, dirNew);
+    const text = clientContent(input.key, input.language);
     return { ...base, create: true, result: { kind: 'edit', splices: [{ start: 0, end: 0, text, why: 'create the module that holds the public key and the client' }] } };
   }
   // Read under the cap, as strict UTF-8 text (SWF-10.4): a module that is too big, binary or not UTF-8 is a step by hand.
   const text = readInsideRoot(io, root, file);
   if (typeof text !== 'string') return { ...base, create: false, result: manualClient(base.rel, file, input.key, language, 'could not be read') };
-  const plan = existingKeyFile(base, text, input, (reason) => manualClient(base.rel, file, input.key, language, reason));
+  const plan = existingKeyFile(base, text, input, (reason) => manualClient(base.rel, file, input.key, language, reason), (key) => clientBody(key, language));
   return { ...plan, moduleFile: file };
 }
 
@@ -179,14 +179,13 @@ export interface CreatedPlan {
   result: EditResult;
 }
 
-/** A file whose whole text the wizard owns: created with the header, "already" when it is as written, a step by hand when it is not the wizard's. */
+/** A file whose whole text the wizard owns: created with its template, "already" when it is the template (a header of 0.2.0 aside), a step by hand otherwise. */
 function planOwnedFile(io: FsIo, root: string, file: string, body: string, why: string): CreatedPlan {
   const rel = slashed(io, root, file);
   const folder = io.path.dirname(file);
   const dirNew = !isDir(io, folder);
   if (!isFile(io, file)) {
-    const text = `${createdHeader('//', body, dirNew)}\n${body}`;
-    return { file, rel, create: true, dirNew, result: { kind: 'edit', splices: [{ start: 0, end: 0, text, why }] } };
+    return { file, rel, create: true, dirNew, result: { kind: 'edit', splices: [{ start: 0, end: 0, text: body, why }] } };
   }
   const manual = (reason: string): CreatedPlan => ({
     file,
@@ -197,18 +196,9 @@ function planOwnedFile(io: FsIo, root: string, file: string, body: string, why: 
   });
   const text = readInsideRoot(io, root, file);
   if (typeof text !== 'string') return manual('could not be read');
-  let header = null;
-  try {
-    header = parseCreatedHeader(text);
-  } catch (error) {
-    if (!(error instanceof MarkError)) throw error;
-    return manual('has a header the wizard cannot read');
-  }
-  const already: CreatedPlan = { file, rel, create: false, dirNew: header?.dir === 'new', result: { kind: 'already', why: `${rel} is already as the wizard writes it.` } };
-  if (header === null) return text === body ? already : manual('exists and is not a file the wizard wrote');
-  const content = text.slice(header.end);
-  if (header.intact && markHash(content) === markHash(body)) return already;
-  return manual('was edited after the wizard wrote it, or the wizard writes something else now');
+  const withoutHeader = applySplices(Buffer.from(text, 'utf8'), stripMarkLines(text).splices).toString('utf8');
+  if (withoutHeader === body) return { file, rel, create: false, dirNew: false, result: { kind: 'already', why: `${rel} is already as the wizard writes it.` } };
+  return manual('exists and is not a file the wizard wrote, or it was edited');
 }
 
 /** `EspressoNotify.tsx|jsx` of the Next.js App Router, in the folder of the client module. */

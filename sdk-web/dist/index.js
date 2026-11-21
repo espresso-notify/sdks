@@ -130,6 +130,7 @@ class WebPushClient {
         this.appVersion = typeof options.appVersion === "string" && options.appVersion ? options.appVersion : undefined;
         this.identityTokens = new IdentityTokens(typeof options.identityTokenProvider === "function" ? options.identityTokenProvider : undefined);
         this.inAppAutoStart = ((_c = options.inApp) === null || _c === void 0 ? void 0 : _c.autoStart) !== false;
+        rememberFallbackTitle(this, options.fallbackTitle);
         if (typeof window !== "undefined" && typeof document !== "undefined") {
             const controller = this.inAppInstance();
             if (this.inAppAutoStart)
@@ -217,13 +218,7 @@ class WebPushClient {
     registrationParts(subscription) {
         var _a, _b, _c;
         const sub = subscription.toJSON();
-        return {
-            endpoint: (_a = sub.endpoint) !== null && _a !== void 0 ? _a : subscription.endpoint,
-            p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh,
-            auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth,
-            vapidKey: this.keyOf(subscription),
-            timezone: browserTimeZone(),
-        };
+        return Object.assign({ endpoint: (_a = sub.endpoint) !== null && _a !== void 0 ? _a : subscription.endpoint, p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh, auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth, vapidKey: this.keyOf(subscription), timezone: browserTimeZone() }, languageFields(this));
     }
     get headers() {
         return {
@@ -333,7 +328,7 @@ class WebPushClient {
             if (!(await this.registrationTracker.plan("register", this.registrationParts(existing)))) {
                 this.subscription = existing;
                 if (this.projectId.startsWith("pk_"))
-                    await writeState({ projectKey: this.projectId, endpoint: existing.endpoint });
+                    await writeState(Object.assign({ projectKey: this.projectId, endpoint: existing.endpoint }, fallbackTitleState(this)));
                 return;
             }
         }
@@ -379,7 +374,7 @@ class WebPushClient {
                 const registered = await this.request("/v1/web-push/subscribe", {
                     method: "POST",
                     headers: this.headers,
-                    body: JSON.stringify(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh, auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth, timezone: browserTimeZone() }, this.inAppDeviceFields()), { vapid_public_key: usedKey || undefined, replaces_endpoint: replaces }), (consent ? { consent: Object.assign(Object.assign({}, (consent.version !== undefined ? { version: consent.version } : {})), (consent.source !== undefined ? { source: consent.source } : {})) } : {}))),
+                    body: JSON.stringify(Object.assign(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh, auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth, timezone: browserTimeZone() }, languageFields(this)), this.inAppDeviceFields()), { vapid_public_key: usedKey || undefined, replaces_endpoint: replaces }), (consent ? { consent: Object.assign(Object.assign({}, (consent.version !== undefined ? { version: consent.version } : {})), (consent.source !== undefined ? { source: consent.source } : {})) } : {}))),
                 }, (status, body) => { var _a; return (_a = body.error) !== null && _a !== void 0 ? _a : `Subscribe failed with status ${status}`; });
                 await this.adoptInAppDevice(registered);
             }
@@ -391,7 +386,7 @@ class WebPushClient {
             await this.registrationTracker.commit(ticket);
         }
         if (this.projectId.startsWith("pk_"))
-            await writeState({ projectKey: this.projectId, endpoint: this.subscription.endpoint });
+            await writeState(Object.assign({ projectKey: this.projectId, endpoint: this.subscription.endpoint }, fallbackTitleState(this)));
     }
     // The current VAPID public key of the project. A browser that has no subscription cannot subscribe
     // without it, so a failure to read it throws; a browser that already has one goes on with what it
@@ -533,7 +528,7 @@ class WebPushClient {
         const res = await this.request("/v1/web-push/subscribe", {
             method: "POST",
             headers: this.headers,
-            body: JSON.stringify(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: browserTimeZone() }, this.inAppDeviceFields()), extra)),
+            body: JSON.stringify(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: browserTimeZone() }, languageFields(this)), this.inAppDeviceFields()), extra)),
         }, (status, body) => { var _a; return (_a = body.error) !== null && _a !== void 0 ? _a : `${action} failed with status ${status}`; }, retry);
         await this.adoptInAppDevice(res);
     }
@@ -661,9 +656,8 @@ class WebPushClient {
      * The name is 1 to 64 letters, digits, `_`, `.`, `:` or `-`, starting with a letter or a digit, and not one of the
      * six names of the delivery lifecycle (opened, clicked, received, dismissed, converted, app_opened); an invalid
      * name sends nothing and logs a warning. The event is recorded for the person, and journeys and goals react to it
-     * when the person also has a mobile device. Silent: it never throws, has no queue and no retry, so an event the
-     * network or the API refuses (404 `unknown_device`, 429 `rate_limited`) is lost and shows only in the debug
-     * console. Each call carries its own `event_id`, which protects only against the same request arriving twice.
+     * when the person also has a mobile device. The SDK retries transient failures with the same event_id.
+     * It does not persist a queue and never throws to the caller.
      */
     async trackEvent(name) {
         var _a;
@@ -679,14 +673,13 @@ class WebPushClient {
             const subscription = await this.getSubscription();
             if (!subscription)
                 return;
-            const res = await fetch(`${this.apiUrl}/v1/web-push/event`, {
+            const body = JSON.stringify({ endpoint: subscription.endpoint, event: name, event_id: newEventId() });
+            await this.request("/v1/web-push/event", {
                 method: "POST",
                 headers: this.headers,
-                body: JSON.stringify({ endpoint: subscription.endpoint, event: name, event_id: newEventId() }),
+                body,
                 keepalive: true,
-            });
-            if (!res.ok)
-                await this.logRefusal(res, "trackEvent");
+            }, (status, error) => { var _a, _b; return (_b = (_a = error.code) !== null && _a !== void 0 ? _a : error.error) !== null && _b !== void 0 ? _b : `HTTP ${status}`; });
         }
         catch (err) {
             console.debug(`[espresso-notify] trackEvent failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -775,6 +768,8 @@ class WebPushClient {
         // Returns an unsubscribe function
         return () => navigator.serviceWorker.removeEventListener("message", listener);
     }
+    /** Sets the language the page lets the person choose (`pt-BR`) and sends it as `language`; `null` forgets it. See the Web SDK reference. */
+    setLanguage(language) { return setLanguageOf(this, language); }
     urlBase64ToUint8Array(base64String) {
         const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
         const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -855,6 +850,64 @@ async function writeState(next) {
         }
     }
     catch (_a) { }
+}
+// The language contract of the SDKs (i18n/sdk-locale-contract.json). `locale` is `navigator.language` ("pt-BR"), the language of the browser with
+// its region; `language` is only what the page chose with `setLanguage`. Both go at the top of every call to the subscription route, and the
+// API keeps them in two keys of the metadata of the subscription (`locale` and `language`, reserved names a key of the page with the same name never overrides) and leaves the other keys alone.
+function browserLocale() {
+    try {
+        const tag = typeof navigator !== "undefined" ? navigator.language : undefined;
+        const value = typeof tag === "string" ? tag.trim() : "";
+        return value && value.length <= 16 ? value : undefined;
+    }
+    catch (_a) {
+        return undefined;
+    }
+}
+// The language the page chose with `setLanguage`, by client; in memory only, so a page that keeps the choice of the person calls it at each load.
+const chosenLanguages = new WeakMap();
+function languageFields(client) {
+    const locale = browserLocale();
+    const language = chosenLanguages.get(client);
+    return Object.assign(Object.assign({}, (locale ? { locale } : {})), (language ? { language } : {}));
+}
+// The tag `setLanguage` keeps: `_` read as `-`, spaces trimmed; null, undefined and "" mean no choice. Anything that is not a language tag throws.
+function explicitLanguage(value) {
+    if (value === null || value === undefined)
+        return undefined;
+    if (typeof value !== "string")
+        throw new Error("The language must be a BCP-47 text such as 'pt-BR', or null.");
+    const tag = value.trim().replace(/_/g, "-");
+    if (tag === "")
+        return undefined;
+    if (tag.length > 16 || !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(tag))
+        throw new Error(`'${value}' is not a language tag (a BCP-47 text of at most 16 characters, such as 'pt-BR').`);
+    return tag;
+}
+// `setLanguage`: the choice is kept for this client and, for a browser it already subscribed, sent at once as a call that carries no user, name or
+// token, so the API keeps the user the browser was linked to. Only a choice sent goes out: forgetting it (`null`) sends nothing at once.
+async function setLanguageOf(client, language) {
+    const next = explicitLanguage(language);
+    const before = chosenLanguages.get(client);
+    if (next === before)
+        return;
+    if (next)
+        chosenLanguages.set(client, next);
+    else
+        chosenLanguages.delete(client);
+    if (next && client["subscription"])
+        await client["postSubscription"]({}, "SetLanguage", true);
+}
+// The title each client was given, for the state record the worker reads.
+const fallbackTitles = new WeakMap();
+function rememberFallbackTitle(client, title) {
+    const value = typeof title === "string" ? title.trim().slice(0, 120) : "";
+    if (value)
+        fallbackTitles.set(client, value);
+}
+function fallbackTitleState(client) {
+    const title = fallbackTitles.get(client);
+    return title ? { fallbackTitle: title } : {};
 }
 // `push.inbox` is attached after the class (src/inbox.ts), so the class keeps the lines the documentation cites.
 const inbox_1 = require("./inbox");

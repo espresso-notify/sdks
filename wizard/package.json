@@ -1,6 +1,6 @@
 {
   "name": "@espresso-notify/wizard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Connects a mobile app to Espresso Notify from the terminal: signs you in, picks the project and wires the SDK into your code.",
   "bin": {
     "wizard": "dist/wizard.js"
@@ -45,7 +45,7 @@
   "contributors": [
     {
       "name": "Andrey Passos",
-      "url": "https://www.npmjs.com/~caffeee"
+      "url": "https://github.com/AndreyPassos"
     }
   ],
   "license": "Apache-2.0",

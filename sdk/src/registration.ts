@@ -139,6 +139,14 @@ export class RegistrationTracker {
     return this._update((record) => { record[ticket.kind] = { f: ticket.fingerprint, s: ticket.session } })
   }
 
+  /**
+   * Whether a call of this kind is remembered as having worked, in this session or an earlier one: the server may hold what it
+   * sent. A cold start with no user and an `identify` still remembered is a logout that was never confirmed. Never throws.
+   */
+  async remembers(kind: RegistrationKind): Promise<boolean> {
+    try { return Boolean((await this._read())[kind]) } catch { return false }
+  }
+
   /** Forgets a call, so the next `plan` of it runs (the user logged out: the next login must identify again). */
   forget(kind: RegistrationKind): Promise<void> {
     return this._update((record) => { delete record[kind] })

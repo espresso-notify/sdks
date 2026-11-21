@@ -53,7 +53,7 @@ export interface RegistrationParts {
   auth?: string;
   /** The VAPID key the subscription was made with. */
   vapidKey?: string;
-  timezone?: string;
+  timezone?: string; locale?: string; language?: string; // the browser language and the page's choice: a change of either is a change, so the API learns the new one
   /** `identify` only: the external id of the user, the display name and the identity token; a change of any is a change. */
   userId?: string | null;
   userName?: string | null;
@@ -216,7 +216,7 @@ export class RegistrationTracker {
         p.p256dh ?? "",
         p.auth ?? "",
         p.vapidKey ?? "",
-        p.timezone ?? "",
+        p.timezone ?? "", p.locale ?? "", p.language ?? "",
         p.userId ?? "",
         p.userName ?? "",
         p.identityToken ?? "",

@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { planBare } from '../../src/bare';
+import { undo } from '../../src/engine/undo';
 import type { Plan } from '../../src/plan';
 import { run, type PlanContext, type RunDeps } from '../../src/run';
 import { nodeIo, type ChildLike, type Io, type SpawnFn } from '../../src/spawn';
@@ -62,6 +63,8 @@ interface App {
   deps: RunDeps;
   plans: Plan[];
   go(argv?: string[]): Promise<number>;
+  /** `--undo` with a person who answers yes to every question (the generic lines are asked, NEEDS_OWNER-1 option B). */
+  undoYes(): Promise<number>;
 }
 
 interface Options { variant?: VariantName | 'plain'; platform?: string; installCode?: number; mutate?: (dir: string) => void }
@@ -100,7 +103,8 @@ function app(version: RnVersion, options: Options = {}): App {
     },
     login: async (_io, opts) => ({ ok: true, result: { key: opts.dryRun ? 'pk_live_xxxxxxxxxxxx' : KEY, source: opts.dryRun ? 'dry-run' : 'flag' } }),
   };
-  return { dir, io, out, err, calls, deps, plans, go: (argv = []) => run(['--yes', ...argv], io, deps) };
+  const asked = { ...io, isTTY: true, confirm: async () => 'yes' as const };
+  return { dir, io, out, err, calls, deps, plans, go: (argv = []) => run(['--yes', ...argv], io, deps), undoYes: () => undo(asked, { yes: false, dryRun: false }) };
 }
 
 const text = (a: App): string => a.out.join('') + a.err.join('');
@@ -164,8 +168,20 @@ describe.each(RN_IOS_FOUR)('the whole flow on the template %s (SW2-05.1 to .10)'
     const before = snapshot(a.dir);
     expect(await a.go()).toBe(0);
     expect(changedFiles(before, snapshot(a.dir)).length).toBeGreaterThan(5);
-    expect(await a.go(['--undo'])).toBe(0);
+    expect(await a.undoYes()).toBe(0);
     expect(snapshot(a.dir)).toEqual(before);
+  });
+
+  it('--undo --yes takes out what only the wizard writes and leaves, lists and counts the lines a person also writes (WNM-09, WNM-10)', async () => {
+    const a = app(version);
+    expect(await a.go()).toBe(0);
+    a.out.length = 0;
+    const code = await a.go(['--undo']);
+    const said = a.out.join('');
+    expect(code).toBe(2);
+    expect(said).toContain('remove this line by hand:');
+    expect(readFileSync(path.join(a.dir, 'ios', 'HelloWorld', 'AppDelegate.swift'), 'utf8')).not.toContain('configure');
+    expect(readFileSync(path.join(a.dir, 'App.tsx'), 'utf8')).not.toContain('usePushNotifications');
   });
 
   it.each(VARIANT_NAMES)('variant %s: install and --undo give the tree back byte for byte', async (variant) => {
@@ -173,7 +189,7 @@ describe.each(RN_IOS_FOUR)('the whole flow on the template %s (SW2-05.1 to .10)'
     const before = snapshot(a.dir);
     expect(await a.go()).toBe(0);
     expect(changedFiles(before, snapshot(a.dir)).length).toBeGreaterThan(5);
-    expect(await a.go(['--undo'])).toBe(0);
+    expect(await a.undoYes()).toBe(0);
     expect(snapshot(a.dir)).toEqual(before);
   });
 });
@@ -312,7 +328,7 @@ describe('pod install (SW2-05.5, .12)', () => {
     expect(await a.go(['--pods'])).toBe(0);
     const pod = a.calls.find((call) => call.file === 'pod');
     expect(pod).toMatchObject({ args: ['install'], cwd: path.join(a.dir, 'ios') });
-    expect(pod!.seen).toContain('@espresso-notify begin podfile-frameworks');
+    expect(pod!.seen).toContain('use_frameworks! :linkage => :dynamic');
   });
 
   it('on another system it prints the command and counts nothing', async () => {
@@ -337,7 +353,7 @@ describe('the 0.76 template (Objective-C++ app delegate), with React Native 0.79
     const delegate = Buffer.from(after['ios/HelloWorld/AppDelegate.mm']!, 'base64').toString('utf8');
     expect(delegate).toContain('[FIRApp configure];');
     expect(onlyAddsLines(Buffer.from(before['ios/HelloWorld/AppDelegate.mm']!, 'base64').toString('utf8'), delegate)).toBe(true);
-    expect(await a.go(['--undo'])).toBe(0);
+    expect(await a.undoYes()).toBe(0);
     expect(snapshot(a.dir)).toEqual(before);
   });
 });

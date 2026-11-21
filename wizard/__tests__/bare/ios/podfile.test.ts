@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { offerPodInstall, planPodfile, podCommand, type PodsIo } from '../../../src/bare/ios/podfile';
 import { nodeEngineIo } from '../../../src/engine/io';
-import { findBlocks } from '../../../src/engine/marks';
-import { removeBlocks } from '../../../src/engine/markers';
+import { MARK_TEXT } from '../../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../../src/engine/marks';
+import { ownedIn, undoOwned } from '../../helpers/owned';
 import { applySplices, diffFromSplices, type EditResult } from '../../../src/engine/splice';
 import { undo, type UndoIo } from '../../../src/engine/undo';
 import type { ChildLike, SpawnFn, SpawnOptions } from '../../../src/spawn';
@@ -37,18 +38,16 @@ end
 describe.each(RN_VERSIONS)('Podfile of the template %s (SW2-05.5, SW2-06.1)', (version) => {
   const before = rnFixture(version, FILE);
 
-  it('with React Native Firebase 26 the block goes inside the app target, before use_react_native!, after the stock block', () => {
+  it('with React Native Firebase 26 the line goes inside the app target, before use_react_native!, after the stock block, with no marker comment', () => {
     const after = edit(planPodfile(before, FILE, 26), before);
     const added = addedLines(before, after);
-    expect(added).toHaveLength(3);
-    expect(added[0]).toMatch(/^ {2}# @espresso-notify begin podfile-frameworks sha:[0-9a-f]{12}$/);
-    expect(added[1]).toBe(`  ${LINE}`);
-    expect(added[2]).toBe('  # @espresso-notify end podfile-frameworks');
+    expect(added).toEqual([`  ${LINE}`]);
+    expect(MARK_TEXT.test(after)).toBe(false);
     const lines = after.split('\n');
     const target = lines.findIndex((line) => /^target 'HelloWorld' do$/.test(line));
-    const begin = lines.findIndex((line) => line.includes('begin podfile-frameworks'));
-    expect(begin).toBeGreaterThan(target);
-    expect(lines[begin + 3]).toBe('  use_react_native!(');
+    const at = lines.indexOf(`  ${LINE}`);
+    expect(at).toBeGreaterThan(target);
+    expect(lines[at + 1]).toBe('  use_react_native!(');
     expect(lines.findIndex((line) => line.includes("linkage = ENV['USE_FRAMEWORKS']"))).toBeLessThan(target);
     expect(after).toContain("use_frameworks! :linkage => linkage.to_sym"); // the stock block is as it was
   });
@@ -57,7 +56,7 @@ describe.each(RN_VERSIONS)('Podfile of the template %s (SW2-05.5, SW2-06.1)', (v
     const result = planPodfile(before, FILE, 26);
     if (result.kind !== 'edit') throw new Error('expected an edit');
     const changed = diffFromSplices(FILE, Buffer.from(before), result.splices).split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-    expect(changed).toHaveLength(3);
+    expect(changed).toHaveLength(1);
     expect(changed.every((l) => l.startsWith('+'))).toBe(true);
     expect(onlyAddsLines(before, edit(result, before))).toBe(true);
   });
@@ -73,14 +72,21 @@ describe.each(RN_VERSIONS)('Podfile of the template %s (SW2-05.5, SW2-06.1)', (v
     expect(planPodfile(after, FILE, 26)).toMatchObject({ kind: 'already' });
   });
 
-  it.each(['plain', ...VARIANT_NAMES] as const)('undo, variant %s: removeBlocks gives back the bytes of the Podfile', (name) => {
+  it.each(['plain', ...VARIANT_NAMES] as const)('undo, variant %s: the line, recognised from the code (generic), comes out and gives back the bytes of the Podfile', (name) => {
     const text = variantOf(before, name);
     const after = edit(planPodfile(text, FILE, 26), text);
-    const { blocks, malformed } = findBlocks(after, '#');
-    expect(malformed).toEqual([]);
-    expect(blocks.map((block) => block.tag)).toEqual(['podfile-frameworks']);
-    expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(text))).toBe(true);
+    expect(ownedIn(FILE, after).map((o) => `${o.id}:${o.class}`)).toEqual(['podfile-frameworks:generic']);
+    expect(Buffer.from(undoOwned(after, FILE)).equals(Buffer.from(text))).toBe(true);
     if (name === 'crlf') expect(after.replace(/\r\n/g, '')).not.toContain('\n');
+  });
+});
+
+describe('a Podfile of 0.2.0 (WNM-15)', () => {
+  it('reads the line between the marks as done; only the mark lines go', () => {
+    const body = `  ${LINE}`;
+    const old = podfileWith('').replace('  use_react_native!(', `  # @espresso-notify begin podfile-frameworks sha:${markHash(body)}\n${body}\n  # @espresso-notify end podfile-frameworks\n  use_react_native!(`);
+    expect(planPodfile(old, FILE, 26).kind).toBe('already');
+    expect(applySplices(Buffer.from(old), stripMarkLines(old).splices).toString('utf8')).toBe(podfileWith('').replace('  use_react_native!(', `${body}\n  use_react_native!(`));
   });
 });
 
@@ -256,16 +262,36 @@ describe('undo leaves Podfile.lock and Pods alone (SW2-06.7)', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  it.each(RN_IOS_FOUR)('%s: the Podfile is back as it was, and the lock file and the Pods folder keep their bytes', async (version) => {
+  it.each(RN_IOS_FOUR)('%s: the Podfile is back as it was (on a yes), and the lock file and the Pods folder keep their bytes', async (version) => {
     const before = rnFixture(version, FILE);
     mkdirSync(path.join(dir, 'ios', 'Pods'), { recursive: true });
     writeFileSync(path.join(dir, 'ios', 'Podfile'), edit(planPodfile(before, FILE, 26), before));
     writeFileSync(path.join(dir, 'ios', 'Podfile.lock'), 'PODS:\n  - Firebase (11.0.0)\n# espresso-notify nothing\n');
     writeFileSync(path.join(dir, 'ios', 'Pods', 'Manifest.lock'), '# @espresso-notify begin pods-x sha:000000000000\nx\n# @espresso-notify end pods-x\n');
-    const io: UndoIo = { ...nodeEngineIo(), cwd: dir, isTTY: false, out: () => undefined, err: () => undefined, confirm: async () => 'no' };
-    expect(await undo(io, { yes: true, dryRun: false })).toBe(0);
+    // The line is generic (a person writes it too): it goes on a yes to its question (NEEDS_OWNER-1, option B).
+    const io: UndoIo = { ...nodeEngineIo(), cwd: dir, isTTY: true, out: () => undefined, err: () => undefined, confirm: async () => 'yes' };
+    expect(await undo(io, { yes: false, dryRun: false })).toBe(0);
     expect(readFileSync(path.join(dir, 'ios', 'Podfile'), 'utf8')).toBe(before);
     expect(readFileSync(path.join(dir, 'ios', 'Podfile.lock'), 'utf8')).toBe('PODS:\n  - Firebase (11.0.0)\n# espresso-notify nothing\n');
     expect(readFileSync(path.join(dir, 'ios', 'Pods', 'Manifest.lock'), 'utf8')).toContain('begin pods-x');
+  });
+});
+
+describe('the Podfile line at --undo --yes (WNM-10, NEEDS_OWNER-1 option B)', () => {
+  it('is generic: left, listed with the line to remove by hand, exit 2', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'wizard-podfile-yes-'));
+    try {
+      const before = rnFixture('0.87.1', FILE);
+      mkdirSync(path.join(dir, 'ios'), { recursive: true });
+      const after = edit(planPodfile(before, FILE, 26), before);
+      writeFileSync(path.join(dir, 'ios', 'Podfile'), after);
+      const out: string[] = [];
+      const io: UndoIo = { ...nodeEngineIo(), cwd: dir, isTTY: false, out: (t) => void out.push(t), err: (t) => void out.push(t), confirm: async () => 'no' };
+      expect(await undo(io, { yes: true, dryRun: false })).toBe(2);
+      expect(readFileSync(path.join(dir, 'ios', 'Podfile'), 'utf8')).toBe(after);
+      expect(out.join('')).toContain(`remove this line by hand: ${LINE}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

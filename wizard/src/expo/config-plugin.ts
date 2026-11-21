@@ -7,7 +7,30 @@ import { addPluginsToJsonText, findFile, findFolder, isEspressoPlugin, isJson5Li
 import type { ManualStep, PlanItem } from '../plan';
 import { listDir, type FsIo } from '../detect/fsutil';
 import { planCodeConfig } from '../js/app-config-plugin';
-import { CODE_CONFIGS } from './install';
+import { resolveWithin } from '../engine/contain';
+import { CODE_CONFIGS, EXPO_CONFIG_PLUGINS } from './install';
+
+/**
+ * The plugins of `EXPO_CONFIG_PLUGINS` that `expo install` would have written: the ones whose package has a plugin file
+ * (`app.plugin.js`) where Node resolves it from the app folder (its `node_modules`, then those of the folders above, as in a
+ * monorepo). Only the existence of the file is asked; nothing is read or run. A package that is not there is left out, as
+ * Expo leaves it out: a plugin Expo cannot resolve stops `expo prebuild`.
+ */
+export function expoPluginsToWrite(io: FsIo, root: string): string[] {
+  const found = (name: string): boolean => {
+    for (let dir = io.path.resolve(root); ; ) {
+      try {
+        if (io.fs.statSync(io.path.join(dir, 'node_modules', name, 'app.plugin.js')).isFile()) return true;
+      } catch {
+        // not in this folder
+      }
+      const up = io.path.dirname(dir);
+      if (up === dir) return false;
+      dir = up;
+    }
+  };
+  return EXPO_CONFIG_PLUGINS.filter(found);
+}
 import { EditChain, setJsonValue, type JsonSet } from './json-set';
 
 export interface ConfigPlanInput {
@@ -94,10 +117,22 @@ export function planExpoConfig(input: ConfigPlanInput): ConfigPlan {
 
   if (dynamic) {
     let bytes: Buffer | null = null;
-    try {
-      bytes = io.fs.readFileSync(io.path.join(root, dynamic));
-    } catch {
-      // unreadable: treated as not mentioning the plugin
+    // A link (wherever it points) or a path outside the app is neither read nor planned: the file the diff would show is not
+    // the file the wizard would write (WAC-14). It becomes one manual step with the exact lines, as a shape it cannot read.
+    const within = resolveWithin(io, root, io.path.join(root, dynamic));
+    const refused = within.ok
+      ? undefined
+      : within.reason === 'symlink'
+        ? 'it is, or is inside, a symbolic link'
+        : within.reason === 'outside'
+          ? 'it is outside the app folder'
+          : 'the app folder cannot be read';
+    if (!refused) {
+      try {
+        bytes = io.fs.readFileSync(io.path.join(root, dynamic));
+      } catch {
+        // unreadable: treated as not mentioning the plugin
+      }
     }
     let json: { name: string; text: string | null } | null = null;
     if (jsonConfig) {
@@ -109,16 +144,46 @@ export function planExpoConfig(input: ConfigPlanInput): ConfigPlan {
       }
       json = { name: jsonConfig, text };
     }
-    const outcome = planCodeConfig({ name: dynamic, bytes, json, platform: io.platform, pathModule: io.path });
+    // `expo install` cannot write plugins into code: the wizard writes its own and the ones Expo would have added (WAC-08).
+    const fromExpo = expoPluginsToWrite(io, root);
+    const all = input.sets ?? [];
+    const codeSets = all.filter((set) => set.target === 'code');
+    const jsonSets = all.filter((set) => set.target !== 'code');
+    const outcome = planCodeConfig({ name: dynamic, bytes, refused, json, platform: io.platform, pathModule: io.path, plugins: [PLUGIN, ...fromExpo], sets: codeSets });
     for (const line of outcome.lines) say(line.stream, `${line.text}\n`);
     checks.push(...outcome.checks);
-    plan.file = io.path.join(root, dynamic);
+    const codeFile = io.path.join(root, dynamic);
     if (outcome.result.kind === 'edit') {
-      items.push({ id: 'expo-config', file: plan.file, label: dynamic, result: outcome.result, done: `      Added "${PLUGIN}" to the plugins in ${dynamic}.`, would: `      Would add "${PLUGIN}" to the plugins in ${dynamic}.` });
+      // the plugins and the identity values written into the code (WAC-01..10, WAC-18)
+      const added = outcome.added ?? [];
+      const setsDone = codeSets.filter((set) => outcome.setsDone?.includes(set.label));
+      const done = [
+        ...(added.length > 0 ? [`      Added ${quoteAll(added)} to the plugins in ${dynamic}.`] : []),
+        ...setsDone.map((set) => `      Set ${set.label} to "${set.value}" in ${dynamic}.`),
+      ];
+      const would = [
+        ...(added.length > 0 ? [`      Would add ${quoteAll(added)} to the plugins in ${dynamic}.`] : []),
+        ...setsDone.map((set) => `      Would set ${set.label} to "${set.value}" in ${dynamic}.`),
+      ];
+      items.push({ id: 'expo-config', file: codeFile, label: dynamic, result: outcome.result, done: done.join('\n'), would: would.join('\n') });
     } else if (outcome.result.kind === 'manual') {
       manual.push({ id: 'expo-config', label: dynamic, line: outcome.result.why });
     }
-    leaveSets(dynamic);
+    const codeLeft = outcome.result.kind === 'manual' ? codeSets : codeSets.filter((set) => !outcome.setsDone?.includes(set.label));
+    for (const set of codeLeft) manual.push({ id: `expo-set-${set.path.join('-')}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${dynamic}` });
+    if (jsonConfig && (outcome.route === 'json' || jsonSets.length > 0)) {
+      // The code spreads the config Expo reads from the JSON file: the plugins (when the code sets none, WAC-06) and the
+      // values the code leaves to it go into that file, through the JSON engine.
+      const jsonPlan = planJsonConfig(input, { ...plan, items: [], manual: [] }, jsonConfig, jsonSets, fromExpo, reportBackslash, outcome.route === 'json');
+      items.push(...jsonPlan.items);
+      manual.push(...jsonPlan.manual);
+      plan.unreadable = jsonPlan.unreadable;
+      plan.projectId = jsonPlan.projectId;
+      plan.file = outcome.route === 'json' ? jsonPlan.file : codeFile;
+    } else {
+      plan.file = codeFile;
+      for (const set of jsonSets) manual.push({ id: `expo-set-${set.path.join('-')}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${dynamic}` });
+    }
     return plan;
   }
 
@@ -129,26 +194,52 @@ export function planExpoConfig(input: ConfigPlanInput): ConfigPlan {
     return plan;
   }
 
+  return planJsonConfig(input, plan, jsonConfig, input.sets ?? [], [], reportBackslash, true);
+}
+
+/**
+ * The plugins (and the values of `sets`) in the JSON config `jsonConfig`, as inserted text. `codeAdds` are plugins the wizard
+ * writes because a config that is code kept `expo install` from writing them.
+ */
+function planJsonConfig(
+  input: ConfigPlanInput,
+  plan: ConfigPlan,
+  jsonConfig: string,
+  sets: JsonSet[],
+  codeAdds: readonly string[],
+  reportBackslash: (file: string, entry: unknown, alsoAdd?: string[]) => boolean,
+  /** False when the plugins go into the code and only `sets` go into the JSON file. */
+  withPlugins: boolean,
+): ConfigPlan {
+  const { io, root, expoAdded, say } = input;
+  const { items, manual } = plan;
+  const leaveSets = (name: string): void => {
+    for (const set of sets) manual.push({ id: `expo-set-${set.path.join('-')}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${name}` });
+  };
   const configPath = io.path.join(root, jsonConfig);
   plan.file = configPath;
   let bytes: Buffer;
   try {
     bytes = io.fs.readFileSync(configPath);
   } catch (error) {
-    say('err', `[espresso-notify] ${jsonConfig} could not be read (${reasonOf(error)}). Add "${PLUGIN}" to "plugins" yourself.\n`);
-    manual.push({ id: 'expo-config', label: jsonConfig, line: `add "${PLUGIN}" to the "plugins" list of ${jsonConfig}` });
+    if (withPlugins) {
+      say('err', `[espresso-notify] ${jsonConfig} could not be read (${reasonOf(error)}). Add "${PLUGIN}" to "plugins" yourself.\n`);
+      manual.push({ id: 'expo-config', label: jsonConfig, line: `add "${PLUGIN}" to the "plugins" list of ${jsonConfig}` });
+    }
     leaveSets(jsonConfig);
     return plan;
   }
   const text = strictUtf8(bytes);
   // The plugins `expo install` added to this file (it was put back as written): they go in as text, with ours last.
-  const fromExpo = (expoAdded.get(jsonConfig) ?? []).filter((name) => !isEspressoPlugin(name, io.path));
+  const fromExpo = [...new Set([...(expoAdded.get(jsonConfig) ?? []), ...codeAdds])].filter((name) => !isEspressoPlugin(name, io.path));
   if (text === null) {
     // Not UTF-8 (a legacy code page, UTF-16): writing it back would change bytes the person did not touch.
     const lines = [...fromExpo, PLUGIN];
     plan.unreadable = jsonConfig;
-    say('err', `[espresso-notify] ${jsonConfig} is not saved as UTF-8 text (a legacy code page or UTF-16, maybe), so it was left alone. Add ${quoteAll(lines)} to "plugins" yourself.\n`);
-    manual.push({ id: 'expo-config', label: jsonConfig, line: `add ${quoteAll(lines)} to the "plugins" list of ${jsonConfig}` });
+    if (withPlugins) {
+      say('err', `[espresso-notify] ${jsonConfig} is not saved as UTF-8 text (a legacy code page or UTF-16, maybe), so it was left alone. Add ${quoteAll(lines)} to "plugins" yourself.\n`);
+      manual.push({ id: 'expo-config', label: jsonConfig, line: `add ${quoteAll(lines)} to the "plugins" list of ${jsonConfig}` });
+    }
     leaveSets(jsonConfig);
     return plan;
   }
@@ -162,8 +253,10 @@ export function planExpoConfig(input: ConfigPlanInput): ConfigPlan {
       ? `${jsonConfig} has comments or a trailing comma. Expo accepts that, but the wizard reads plain JSON only and would lose the comments if it rewrote the file,`
       : `${jsonConfig} is not valid JSON,`;
     const lines = [...fromExpo, PLUGIN];
-    say('err', `[espresso-notify] ${reason} so it was left alone. Add ${quoteAll(lines)} to "plugins" yourself.\n`);
-    manual.push({ id: 'expo-config', label: jsonConfig, line: `add ${quoteAll(lines)} to the "plugins" list of ${jsonConfig}` });
+    if (withPlugins) {
+      say('err', `[espresso-notify] ${reason} so it was left alone. Add ${quoteAll(lines)} to "plugins" yourself.\n`);
+      manual.push({ id: 'expo-config', label: jsonConfig, line: `add ${quoteAll(lines)} to the "plugins" list of ${jsonConfig}` });
+    }
     leaveSets(jsonConfig);
     return plan;
   }
@@ -177,16 +270,15 @@ export function planExpoConfig(input: ConfigPlanInput): ConfigPlan {
   const expoIsNotAnObject = plain && root0.expo !== undefined && root0.expo !== null && target === json;
   const listed = plain && !expoIsNotAnObject && Array.isArray(target.plugins) ? (target.plugins as unknown[]) : [];
   const fromExpoToAdd = fromExpo.filter((name) => !listed.some((entry) => JSON.stringify(entry) === JSON.stringify(name)));
-  const lines = [...fromExpoToAdd, ...(listed.some((entry) => isEspressoPlugin(entry, io.path)) ? [] : [PLUGIN])];
-  const backslashed = backslashPlugin(listed, io.path);
+  const lines = withPlugins ? [...fromExpoToAdd, ...(listed.some((entry) => isEspressoPlugin(entry, io.path)) ? [] : [PLUGIN])] : [];
+  const backslashed = withPlugins ? backslashPlugin(listed, io.path) : undefined;
   if (backslashed !== undefined && reportBackslash(jsonConfig, backslashed, fromExpoToAdd)) {
     // left alone: Expo cannot resolve the entry here, so the person writes it with "/" (a manual step)
     leaveSets(jsonConfig);
     return plan;
   }
-  const sets = input.sets ?? [];
   const setManual = (set: JsonSet): ManualStep => ({ id: `expo-set-${set.path.join('-')}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${jsonConfig}` });
-  if (lines.length === 0) {
+  if (lines.length === 0 && withPlugins) {
     if (backslashed === undefined && sets.length === 0) say('out', `      ${jsonConfig} already lists the plugin: nothing to do.\n`);
   }
   // The plugins are put in by inserting text: the file is never written again from the parsed object, which would change

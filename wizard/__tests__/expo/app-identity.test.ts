@@ -217,3 +217,96 @@ describe('what the undo leaves (SW2-06.7)', () => {
     expect(undone.expo.extra.eas.projectId).toBe('abc-123');
   });
 });
+
+// WAC-18, WAC-19 (D-270): the identity in a config written as code, with the AST engine of the plugins.
+describe('the identity in a config written as code (WAC-18, WAC-19)', () => {
+  /** A project with `files` (no app.json unless given), the identity planned, then the Expo config planned and applied. */
+  async function codeRun(files: Record<string, string>, answers: string[], opts: { ask?: boolean } = {}) {
+    const r = rig({ files: { [`${ROOT}/package.json`]: PKG, ...Object.fromEntries(Object.entries(files).map(([k, v]) => [`${ROOT}/${k}`, v])) }, tty: true });
+    r.answers.push(...answers);
+    const dynamic = Object.keys(files).find((name) => /^app\.config\.[cm]?[jt]s$/.test(name))!;
+    const json = files['app.json'] !== undefined ? jsonOf(files['app.json']) : null;
+    const identity = await planIdentity({ io: r.io, root: ROOT, json, dynamic, code: files[dynamic], ask: opts.ask ?? true });
+    const config = planExpoConfig({ io: r.io, root: ROOT, expoAdded: new Map(), say: () => undefined, dryRun: false, sets: identity.sets });
+    const after: Record<string, string> = {};
+    for (const [name, text] of Object.entries(files)) {
+      const item = config.items.find((i) => i.file === `${ROOT}/${name}`);
+      after[name] = item && item.result.kind === 'edit' ? applySplices(Buffer.from(text), item.result.splices).toString('utf8') : text;
+    }
+    return { r, identity, config, after, dynamic };
+  }
+
+  it('an object literal: the values typed go in as members after the last one, with the quote of the file', async () => {
+    const code = "export default {\n  name: 'A',\n  slug: 'a',\n};\n";
+    const { after, identity, config } = await codeRun({ 'app.config.ts': code }, ['com.example.app', 'com.example.app']);
+    expect(identity.sets.map((s) => [s.label, s.target])).toEqual([['ios.bundleIdentifier', 'code'], ['android.package', 'code']]);
+    expect(after['app.config.ts']).toBe(
+      "export default {\n  plugins: [\n    '@espresso-notify/react-native',\n  ],\n  name: 'A',\n  slug: 'a',\n  ios: { bundleIdentifier: 'com.example.app' },\n  android: { package: 'com.example.app' },\n};\n",
+    );
+    expect(config.manual).toEqual([]);
+    expect(config.items[0].done).toContain('Set ios.bundleIdentifier to "com.example.app" in app.config.ts.');
+  });
+
+  it('the expo wrapper: an existing ios object gets only the member', async () => {
+    const code = 'module.exports = {\n  expo: {\n    name: "A",\n    ios: { supportsTablet: true },\n    plugins: ["expo-router"],\n  },\n};\n';
+    const { after } = await codeRun({ 'app.config.js': code }, ['com.example.app', '']);
+    expect(after['app.config.js']).toBe(
+      'module.exports = {\n  expo: {\n    name: "A",\n    ios: { supportsTablet: true, bundleIdentifier: "com.example.app" },\n    plugins: ["expo-router", "@espresso-notify/react-native"],\n  },\n};\n',
+    );
+  });
+
+  it('a function that spreads the config with app.json beside: the values go into app.json, the code is not touched for them', async () => {
+    const code = 'export default ({ config }) => ({ ...config, name: "A" });\n';
+    const { after, identity } = await codeRun({ 'app.config.ts': code, 'app.json': base() }, ['com.example.app', 'com.example.app']);
+    expect(identity.sets.every((s) => s.target === undefined)).toBe(true);
+    expect(after['app.config.ts']).toBe(code);
+    const parsed = JSON.parse(after['app.json']);
+    expect(parsed.expo.ios.bundleIdentifier).toBe('com.example.app');
+    expect(parsed.expo.android.package).toBe('com.example.app');
+    expect(parsed.expo.plugins).toEqual([PLUGIN]);
+  });
+
+  it('a function that spreads the config with no app.json: the members keep what the config holds (...config.ios)', async () => {
+    const code = 'export default ({ config }) => ({\n  ...config,\n  name: "A",\n});\n';
+    const { after } = await codeRun({ 'app.config.ts': code, 'google-services.json': JSON.stringify({ client: [{ client_info: { android_client_info: { package_name: 'com.example.app' } } }] }) }, ['com.example.app', 'com.example.app']);
+    expect(after['app.config.ts']).toBe(
+      'export default ({ config }) => ({\n  ...config,\n  plugins: [\n    ...(config.plugins ?? []),\n    "@espresso-notify/react-native",\n  ],\n  name: "A",\n' +
+        '  ios: { ...config.ios, bundleIdentifier: "com.example.app" },\n  android: { ...config.android, package: "com.example.app", googleServicesFile: "./google-services.json" },\n});\n',
+    );
+  });
+
+  it('a value the code already sets, even with another content or as an expression, is not asked and not written (WAC-19)', async () => {
+    const code = "export default {\n  name: 'A',\n  ios: { bundleIdentifier: 'com.other.app' },\n  android: { package: process.env.ANDROID_ID },\n  plugins: [],\n};\n";
+    const plist = '<plist><dict><key>BUNDLE_ID</key><string>com.example.app</string></dict></plist>';
+    const { r, after, identity } = await codeRun({ 'app.config.ts': code, 'GoogleService-Info.plist': plist }, []);
+    expect(r.asked).toEqual([]);
+    expect(identity.sets.map((s) => s.label)).toEqual(['ios.googleServicesFile']);
+    expect(identity.checks).toEqual([expect.stringContaining('its BUNDLE_ID (com.example.app) is not the ios.bundleIdentifier of the app (com.other.app)')]);
+    expect(after['app.config.ts']).toContain("bundleIdentifier: 'com.other.app', googleServicesFile: './GoogleService-Info.plist'");
+    expect(after['app.config.ts']).toContain('package: process.env.ANDROID_ID');
+  });
+
+  it('without a terminal nothing is invented: each missing identifier is a manual step that names the code config', async () => {
+    const { r, identity } = await codeRun({ 'app.config.ts': 'export default { name: "A" };\n' }, [], { ask: false });
+    expect(r.asked).toEqual([]);
+    expect(identity.sets).toEqual([]);
+    expect(identity.manual.map((m) => m.line)).toEqual([expect.stringMatching(/^set ios\.bundleIdentifier in app\.config\.ts .*never invents it$/), expect.stringMatching(/^set android\.package in app\.config\.ts/)]);
+  });
+
+  it('an export the wizard cannot reach: nothing is asked and nothing is written, as before', async () => {
+    const code = "module.exports = require('./base.config');\n";
+    const { r, identity, after } = await codeRun({ 'app.config.js': code }, []);
+    expect(r.asked).toEqual([]);
+    expect(identity.sets).toEqual([]);
+    expect(identity.lines).toEqual([expect.stringContaining('Make sure app.config.js sets extra.eas.projectId')]);
+    expect(after['app.config.js']).toBe(code);
+  });
+
+  it('a second run asks nothing and writes nothing', async () => {
+    const first = await codeRun({ 'app.config.ts': "export default {\n  name: 'A',\n};\n" }, ['com.example.app', 'com.example.app']);
+    const second = await codeRun({ 'app.config.ts': first.after['app.config.ts'] }, []);
+    expect(second.r.asked).toEqual([]);
+    expect(second.identity.sets).toEqual([]);
+    expect(second.config.items).toEqual([]);
+  });
+});

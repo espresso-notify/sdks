@@ -1,9 +1,11 @@
 /**
- * `--undo` for the web flow (SWW-05.1, .2). The engine already removes the blocks the wizard marked (`web-import`,
- * `web-component`), deletes the files it created while their hash still matches (asking first when the person edited one, and
- * leaving it as a step by hand when nobody can answer), removes the folder of a file whose header says `dir:new` when it is
- * empty, never the folder of `dir:existing`, and prints the command that takes the package out with the manager the app uses,
- * without running it. What this module adds is the `push` folder that held only the worker folder.
+ * `--undo` for the web flow (SWW-05.1, .2). The engine finds what the web flow wrote from the code itself, with the recognisers
+ * and created-file templates of `owned.ts` (no marker comment is written): it shows the import of the client module, the
+ * component of a Next.js layout and the script of an Astro layout and removes them after the yes (or with `--yes`), deletes the
+ * files the flow created when they hold exactly its template (asking first, default no, when the person edited one), lists an
+ * import or a component in another form as a line to remove by hand, removes only the flow's own folders when they are left
+ * empty, still reads the blocks and headers of 0.2.0, and prints the command that takes the package out with the manager the
+ * app uses, without running it. What this module adds is the `push` folder that held only the worker folder.
  */
 import { registerUndoHandler, type UndoHandler, type UndoIo } from '../engine/undo';
 import { SW_SCOPE } from './service-worker';

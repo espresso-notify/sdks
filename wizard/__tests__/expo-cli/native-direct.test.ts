@@ -78,13 +78,14 @@ function versionedApp(cli: (typeof CLIS)[number]): string {
   return dir;
 }
 
-async function wizard(dir: string, argv: string[]): Promise<{ code: number; out: string; err: string }> {
+async function wizard(dir: string, argv: string[], answer?: 'yes'): Promise<{ code: number; out: string; err: string }> {
   const out: string[] = [];
   const err: string[] = [];
   const io = nodeIo({
     cwd: dir,
     env,
-    isTTY: false,
+    isTTY: answer === 'yes',
+    ...(answer === 'yes' ? { confirm: async () => 'yes' as const } : {}),
     out: (t) => void out.push(t),
     err: (t) => void err.push(t),
     tmpdir: () => scratch,
@@ -170,13 +171,30 @@ suite('Expo apps with ios/ and android/ versioned, on the real output of `expo p
       expect(native(dir)).toEqual(done);
     });
 
-    it('install, then --undo, gives ios/ and android/ back byte for byte', async () => {
+    it('install, then --undo answered yes to each question, gives ios/ and android/ back byte for byte', async () => {
       const dir = versionedApp(cli);
       const before = native(dir);
       expect((await wizard(dir, FLAGS)).code).toBe(0);
-      expect(native(dir)).not.toEqual(before);
-      expect((await wizard(dir, ['--undo', '--yes'])).code).toBe(0);
+      const done = native(dir);
+      expect(done).not.toEqual(before);
+      // WNM-01: no marker comment in any native file the run wrote
+      expect(changed(before, done).filter((name) => /@espresso-notify (?:begin|end|created)|espresso-notify:(?:begin|end)/.test(text(done, name)))).toEqual([]);
+      expect((await wizard(dir, ['--undo'], 'yes')).code).toBe(0);
       expect(native(dir)).toEqual(before);
+    });
+
+    it('install, then --undo --yes, takes out the guarded apply and leaves the lines a person also writes, listed, with exit 2 (WNM-09, WNM-10)', async () => {
+      const dir = versionedApp(cli);
+      const before = native(dir);
+      expect((await wizard(dir, FLAGS)).code).toBe(0);
+      const done = native(dir);
+      const result = await wizard(dir, ['--undo', '--yes']);
+      expect(result.code).toBe(2);
+      const after = native(dir);
+      const app = Object.keys(after).find((name) => /^android\/app\/build\.gradle(\.kts)?$/.test(name))!;
+      expect(after[app]).toBe(before[app]);
+      for (const name of changed(before, after)) expect(after[name]).toBe(done[name]);
+      expect(result.out).toContain('POST_NOTIFICATIONS');
     });
 
     it('with the folders in .gitignore (generated at each prebuild) they are not touched', async () => {

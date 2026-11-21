@@ -7,7 +7,7 @@ import { removePluginFromJsonText } from '../../src/engine/json-insert';
 import type { EngineFs } from '../../src/engine/io';
 import { applySplices, type EditResult } from '../../src/engine/splice';
 import { planExpoConfig, prebuildNotice } from '../../src/expo/config-plugin';
-import { INSTALL_ARGS, installCommand, missingPackages, runExpoInstall, type InstallIo } from '../../src/expo/install';
+import { EXPO_CONFIG_PLUGINS, EXPO_PACKAGES, INSTALL_ARGS, installCommand, missingPackages, runExpoInstall, type InstallIo } from '../../src/expo/install';
 import type { SpawnFn } from '../../src/spawn';
 import { run, type Planner } from '../../src/run';
 import { rig } from '../helpers/io';
@@ -179,13 +179,35 @@ describe('the install step (SW2-04.1, .7, .8; SW2-06.7, .11)', () => {
       expect(r.out.join('')).toContain('exited with code 1 after the packages were installed');
     });
 
-    it('1 after every package is in package.json and the config is code: goes on, with one line on stderr, without a second run', async () => {
-      const dir = project({ 'package.json': pkg(), 'app.config.ts': 'export default {};\n' });
+    it.each(['app.config.ts', 'app.config.js', 'app.config.mjs', 'app.config.cjs'])('1 after every package is in package.json and the config is code (%s): done, no error line, one out line saying step 3 adds the plugins, no second run (WAC-15)', async (name) => {
+      const dir = project({ 'package.json': pkg(), [name]: 'export default {};\n' });
       const r = installIo(dir, [1], addAll(dir));
       const result = await runExpoInstall(r.io, dir);
       expect(r.calls).toHaveLength(1);
       expect(result.ok).toBe(true);
-      expect(r.err.join('')).toMatch(/exited with code 1, but every package is in package.json now/);
+      expect(result.stop).toBeNull();
+      expect(result.manual).toEqual([]);
+      expect(r.err.join('')).toBe('');
+      const said = r.out.join('').split('\n').filter((l) => /written as code/.test(l));
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain(name);
+      expect(said[0]).toContain('step 3 adds them');
+      expect(r.out.join('')).not.toMatch(/Running it again/);
+    });
+
+    it('1 with a code config and a package missing: stops as today (WAC-16)', async () => {
+      const dir = project({ 'package.json': pkg(), 'app.config.ts': 'export default {};\n' });
+      const r = installIo(dir, [1], () => writeFileSync(path.join(dir, 'package.json'), pkg(EVERY.slice(0, -1))));
+      const result = await runExpoInstall(r.io, dir);
+      expect(r.calls).toHaveLength(1);
+      expect(result.ok).toBe(false);
+      expect(result.stop).toContain('The install did not finish (exit code 1)');
+      expect(r.out.join('')).not.toMatch(/written as code/);
+    });
+
+    it('the plugins Expo adds for the Expo packages are pinned: expo-localization and expo-secure-store (WAC-08)', () => {
+      expect(EXPO_CONFIG_PLUGINS).toEqual(['expo-localization', 'expo-secure-store']);
+      for (const name of EXPO_CONFIG_PLUGINS) expect(EXPO_PACKAGES).toContain(name);
     });
 
     it('1 with packages missing: stops, says the command to run by hand, and the run ends with 2', async () => {

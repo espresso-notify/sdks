@@ -226,10 +226,10 @@ var require_lib = __commonJS({
       MissingSemicolon: "Missing semicolon.",
       MissingPlugin: ({
         missingPlugin
-      }) => `This experimental syntax requires enabling the parser plugin: ${missingPlugin.map((name) => JSON.stringify(name)).join(", ")}.`,
+      }) => `This experimental syntax requires enabling the parser plugin: ${missingPlugin.map((name2) => JSON.stringify(name2)).join(", ")}.`,
       MissingOneOfPlugins: ({
         missingPlugin
-      }) => `This experimental syntax requires enabling one of the following parser plugin(s): ${missingPlugin.map((name) => JSON.stringify(name)).join(", ")}.`,
+      }) => `This experimental syntax requires enabling one of the following parser plugin(s): ${missingPlugin.map((name2) => JSON.stringify(name2)).join(", ")}.`,
       MissingUnicodeEscape: "Expecting Unicode escape sequence \\uXXXX.",
       MixingCoalesceWithLogical: "Nullish coalescing operator(??) requires parens when mixing with logical operators.",
       ModuleAttributeDifferentFromType: "The only accepted module attribute is `type`.",
@@ -662,9 +662,9 @@ var require_lib = __commonJS({
         return this.convertPrivateNameToPrivateIdentifier(node);
       }
       convertPrivateNameToPrivateIdentifier(node) {
-        const name = super.getPrivateNameSV(node);
+        const name2 = super.getPrivateNameSV(node);
         delete node.id;
-        node.name = name;
+        node.name = name2;
         return this.castNodeTo(node, "PrivateIdentifier");
       }
       isPrivateName(node) {
@@ -959,14 +959,14 @@ var require_lib = __commonJS({
       }
     };
     var keywords$1 = /* @__PURE__ */ new Map();
-    function createKeyword(name, options = {}) {
-      options.keyword = name;
-      const token = createToken(name, options);
-      keywords$1.set(name, token);
+    function createKeyword(name2, options = {}) {
+      options.keyword = name2;
+      const token = createToken(name2, options);
+      keywords$1.set(name2, token);
       return token;
     }
-    function createBinop(name, binop) {
-      return createToken(name, {
+    function createBinop(name2, binop) {
+      return createToken(name2, {
         beforeExpr,
         binop
       });
@@ -978,22 +978,22 @@ var require_lib = __commonJS({
     var tokenBeforeExprs = [];
     var tokenStartsExprs = [];
     var tokenPrefixes = [];
-    function createToken(name, options = {}) {
+    function createToken(name2, options = {}) {
       var _options$binop, _options$beforeExpr, _options$startsExpr, _options$prefix;
       ++tokenTypeCounter;
-      tokenLabels.push(name);
+      tokenLabels.push(name2);
       tokenBinops.push((_options$binop = options.binop) != null ? _options$binop : -1);
       tokenBeforeExprs.push((_options$beforeExpr = options.beforeExpr) != null ? _options$beforeExpr : false);
       tokenStartsExprs.push((_options$startsExpr = options.startsExpr) != null ? _options$startsExpr : false);
       tokenPrefixes.push((_options$prefix = options.prefix) != null ? _options$prefix : false);
-      tokenTypes.push(new ExportedTokenType(name, options));
+      tokenTypes.push(new ExportedTokenType(name2, options));
       return tokenTypeCounter;
     }
-    function createKeywordLike(name, options = {}) {
+    function createKeywordLike(name2, options = {}) {
       var _options$binop2, _options$beforeExpr2, _options$startsExpr2, _options$prefix2;
       ++tokenTypeCounter;
-      keywords$1.set(name, tokenTypeCounter);
-      tokenLabels.push(name);
+      keywords$1.set(name2, tokenTypeCounter);
+      tokenLabels.push(name2);
       tokenBinops.push((_options$binop2 = options.binop) != null ? _options$binop2 : -1);
       tokenBeforeExprs.push((_options$beforeExpr2 = options.beforeExpr) != null ? _options$beforeExpr2 : false);
       tokenStartsExprs.push((_options$startsExpr2 = options.startsExpr) != null ? _options$startsExpr2 : false);
@@ -1615,66 +1615,66 @@ var require_lib = __commonJS({
       treatFunctionsAsVarInScope(scope) {
         return !!(scope.flags & (2 | 128) || !this.parser.inModule && scope.flags & 1);
       }
-      declareName(name, bindingType, loc) {
+      declareName(name2, bindingType, loc) {
         let scope = this.currentScope();
         if (bindingType & 8 || bindingType & 16) {
-          this.checkRedeclarationInScope(scope, name, bindingType, loc);
-          let type = scope.names.get(name) || 0;
+          this.checkRedeclarationInScope(scope, name2, bindingType, loc);
+          let type = scope.names.get(name2) || 0;
           if (bindingType & 16) {
             type = type | 4;
           } else {
             if (!scope.firstLexicalName) {
-              scope.firstLexicalName = name;
+              scope.firstLexicalName = name2;
             }
             type = type | 2;
           }
-          scope.names.set(name, type);
+          scope.names.set(name2, type);
           if (bindingType & 8) {
-            this.maybeExportDefined(scope, name);
+            this.maybeExportDefined(scope, name2);
           }
         } else if (bindingType & 4) {
           for (let i = this.scopeStack.length - 1; i >= 0; --i) {
             scope = this.scopeStack[i];
-            this.checkRedeclarationInScope(scope, name, bindingType, loc);
-            scope.names.set(name, (scope.names.get(name) || 0) | 1);
-            this.maybeExportDefined(scope, name);
+            this.checkRedeclarationInScope(scope, name2, bindingType, loc);
+            scope.names.set(name2, (scope.names.get(name2) || 0) | 1);
+            this.maybeExportDefined(scope, name2);
             if (scope.flags & 1667) break;
           }
         }
         if (this.parser.inModule && scope.flags & 1) {
-          this.undefinedExports.delete(name);
+          this.undefinedExports.delete(name2);
         }
       }
-      maybeExportDefined(scope, name) {
+      maybeExportDefined(scope, name2) {
         if (this.parser.inModule && scope.flags & 1) {
-          this.undefinedExports.delete(name);
+          this.undefinedExports.delete(name2);
         }
       }
-      checkRedeclarationInScope(scope, name, bindingType, loc) {
-        if (this.isRedeclaredInScope(scope, name, bindingType)) {
+      checkRedeclarationInScope(scope, name2, bindingType, loc) {
+        if (this.isRedeclaredInScope(scope, name2, bindingType)) {
           this.parser.raise(Errors.VarRedeclaration, loc, {
-            identifierName: name
+            identifierName: name2
           });
         }
       }
-      isRedeclaredInScope(scope, name, bindingType) {
+      isRedeclaredInScope(scope, name2, bindingType) {
         if (!(bindingType & 1)) return false;
         if (bindingType & 8) {
-          return scope.names.has(name);
+          return scope.names.has(name2);
         }
-        const type = scope.names.get(name) || 0;
+        const type = scope.names.get(name2) || 0;
         if (bindingType & 16) {
           return (type & 2) > 0 || !this.treatFunctionsAsVarInScope(scope) && (type & 1) > 0;
         }
-        return (type & 2) > 0 && !(scope.flags & 8 && scope.firstLexicalName === name) || !this.treatFunctionsAsVarInScope(scope) && (type & 4) > 0;
+        return (type & 2) > 0 && !(scope.flags & 8 && scope.firstLexicalName === name2) || !this.treatFunctionsAsVarInScope(scope) && (type & 4) > 0;
       }
       checkLocalExport(id) {
         const {
-          name
+          name: name2
         } = id;
         const topLevelScope = this.scopeStack[0];
-        if (!topLevelScope.names.has(name)) {
-          this.undefinedExports.set(name, id.loc.start);
+        if (!topLevelScope.names.has(name2)) {
+          this.undefinedExports.set(name2, id.loc.start);
         }
       }
       currentScope() {
@@ -1711,20 +1711,20 @@ var require_lib = __commonJS({
       createScope(flags) {
         return new FlowScope(flags);
       }
-      declareName(name, bindingType, loc) {
+      declareName(name2, bindingType, loc) {
         const scope = this.currentScope();
         if (bindingType & 2048) {
-          this.checkRedeclarationInScope(scope, name, bindingType, loc);
-          this.maybeExportDefined(scope, name);
-          scope.declareFunctions.add(name);
+          this.checkRedeclarationInScope(scope, name2, bindingType, loc);
+          this.maybeExportDefined(scope, name2);
+          scope.declareFunctions.add(name2);
           return;
         }
-        super.declareName(name, bindingType, loc);
+        super.declareName(name2, bindingType, loc);
       }
-      isRedeclaredInScope(scope, name, bindingType) {
-        if (super.isRedeclaredInScope(scope, name, bindingType)) return true;
-        if (bindingType & 2048 && !scope.declareFunctions.has(name)) {
-          const type = scope.names.get(name);
+      isRedeclaredInScope(scope, name2, bindingType) {
+        if (super.isRedeclaredInScope(scope, name2, bindingType)) return true;
+        if (bindingType & 2048 && !scope.declareFunctions.has(name2)) {
+          const type = scope.names.get(name2);
           return (type & 4) > 0 || (type & 2) > 0;
         }
         return false;
@@ -2163,8 +2163,8 @@ var require_lib = __commonJS({
       }
       flowParseRestrictedIdentifier(liberal, declaration) {
         const node = this.startNode();
-        const name = this.flowParseRestrictedIdentifierName(liberal, declaration);
-        return this.createIdentifier(node, name);
+        const name2 = this.flowParseRestrictedIdentifierName(liberal, declaration);
+        return this.createIdentifier(node, name2);
       }
       flowParseTypeAlias(node) {
         node.id = this.flowParseRestrictedIdentifier(false, true);
@@ -2608,7 +2608,7 @@ var require_lib = __commonJS({
         return this.finishNode(node, "TupleTypeAnnotation");
       }
       flowParseFunctionTypeParam(first) {
-        let name = null;
+        let name2 = null;
         let optional = false;
         let typeAnnotation = null;
         const node = this.startNode();
@@ -2618,7 +2618,7 @@ var require_lib = __commonJS({
           if (isThis && !first) {
             this.raise(FlowErrors.ThisParamMustBeFirst, node);
           }
-          name = this.parseIdentifier(isThis);
+          name2 = this.parseIdentifier(isThis);
           if (this.eat(17)) {
             optional = true;
             if (isThis) {
@@ -2629,7 +2629,7 @@ var require_lib = __commonJS({
         } else {
           typeAnnotation = this.flowParseType();
         }
-        node.name = name;
+        node.name = name2;
         node.optional = optional;
         node.typeAnnotation = typeAnnotation;
         return this.finishNode(node, "FunctionTypeParam");
@@ -2909,11 +2909,11 @@ var require_lib = __commonJS({
       }
       flowParseTypeAnnotatableIdentifier() {
         const node = this.startNode();
-        const name = this.parseIdentifierName();
+        const name2 = this.parseIdentifierName();
         if (this.match(14)) {
           node.typeAnnotation = this.flowParseTypeAnnotation();
         }
-        return this.createIdentifier(node, name);
+        return this.createIdentifier(node, name2);
       }
       typeCastToParameter(node) {
         node.expression.typeAnnotation = node.typeAnnotation;
@@ -3107,14 +3107,14 @@ var require_lib = __commonJS({
         super.checkParams(node, false, true);
         this.scope.exit();
       }
-      forwardNoArrowParamsConversionAt(node, parse7) {
+      forwardNoArrowParamsConversionAt(node, parse8) {
         let result;
         if (this.state.noArrowParamsConversionAt.includes(this.offsetToSourcePos(node.start))) {
           this.state.noArrowParamsConversionAt.push(this.state.start);
-          result = parse7();
+          result = parse8();
           this.state.noArrowParamsConversionAt.pop();
         } else {
-          result = parse7();
+          result = parse8();
         }
         return result;
       }
@@ -3802,12 +3802,12 @@ var require_lib = __commonJS({
         const endOfInit = () => this.match(12) || this.match(8);
         switch (this.state.type) {
           case 135: {
-            const literal = this.parseNumericLiteral(this.state.value);
+            const literal2 = this.parseNumericLiteral(this.state.value);
             if (endOfInit()) {
               return {
                 type: "number",
-                loc: literal.loc.start,
-                value: literal
+                loc: literal2.loc.start,
+                value: literal2
               };
             }
             return {
@@ -3816,12 +3816,12 @@ var require_lib = __commonJS({
             };
           }
           case 134: {
-            const literal = this.parseStringLiteral(this.state.value);
+            const literal2 = this.parseStringLiteral(this.state.value);
             if (endOfInit()) {
               return {
                 type: "string",
-                loc: literal.loc.start,
-                value: literal
+                loc: literal2.loc.start,
+                value: literal2
               };
             }
             return {
@@ -3831,12 +3831,12 @@ var require_lib = __commonJS({
           }
           case 85:
           case 86: {
-            const literal = this.parseBooleanLiteral(this.match(85));
+            const literal2 = this.parseBooleanLiteral(this.match(85));
             if (endOfInit()) {
               return {
                 type: "boolean",
-                loc: literal.loc.start,
-                value: literal
+                loc: literal2.loc.start,
+                value: literal2
               };
             }
             return {
@@ -4613,10 +4613,10 @@ var require_lib = __commonJS({
       }
       jsxParseNamespacedName() {
         const startLoc = this.state.startLoc;
-        const name = this.jsxParseIdentifier();
-        if (!this.eat(14)) return name;
+        const name2 = this.jsxParseIdentifier();
+        if (!this.eat(14)) return name2;
         const node = this.startNodeAt(startLoc);
-        node.namespace = name;
+        node.namespace = name2;
         node.name = this.jsxParseIdentifier();
         return this.finishNode(node, "JSXNamespacedName");
       }
@@ -4887,40 +4887,40 @@ var require_lib = __commonJS({
         }
         return flags;
       }
-      hasImport(name, allowShadow) {
+      hasImport(name2, allowShadow) {
         const len = this.importsStack.length;
-        if (this.importsStack[len - 1].has(name)) {
+        if (this.importsStack[len - 1].has(name2)) {
           return true;
         }
         if (!allowShadow && len > 1) {
           for (let i = 0; i < len - 1; i++) {
-            if (this.importsStack[i].has(name)) return true;
+            if (this.importsStack[i].has(name2)) return true;
           }
         }
         return false;
       }
-      declareName(name, bindingType, loc) {
+      declareName(name2, bindingType, loc) {
         if (bindingType & 4096) {
-          if (this.hasImport(name, true)) {
+          if (this.hasImport(name2, true)) {
             this.parser.raise(Errors.VarRedeclaration, loc, {
-              identifierName: name
+              identifierName: name2
             });
           }
-          this.importsStack[this.importsStack.length - 1].add(name);
+          this.importsStack[this.importsStack.length - 1].add(name2);
           return;
         }
         const scope = this.currentScope();
-        let type = scope.tsNames.get(name) || 0;
+        let type = scope.tsNames.get(name2) || 0;
         if (bindingType & 1024) {
-          this.maybeExportDefined(scope, name);
-          scope.tsNames.set(name, type | 16);
+          this.maybeExportDefined(scope, name2);
+          scope.tsNames.set(name2, type | 16);
           return;
         }
-        super.declareName(name, bindingType, loc);
+        super.declareName(name2, bindingType, loc);
         if (bindingType & 2) {
           if (!(bindingType & 1)) {
-            this.checkRedeclarationInScope(scope, name, bindingType, loc);
-            this.maybeExportDefined(scope, name);
+            this.checkRedeclarationInScope(scope, name2, bindingType, loc);
+            this.maybeExportDefined(scope, name2);
           }
           type = type | 1;
         }
@@ -4933,10 +4933,10 @@ var require_lib = __commonJS({
         if (bindingType & 128) {
           type = type | 8;
         }
-        if (type) scope.tsNames.set(name, type);
+        if (type) scope.tsNames.set(name2, type);
       }
-      isRedeclaredInScope(scope, name, bindingType) {
-        const type = scope.tsNames.get(name);
+      isRedeclaredInScope(scope, name2, bindingType) {
+        const type = scope.tsNames.get(name2);
         if ((type & 2) > 0) {
           if (bindingType & 256) {
             const isConst = !!(bindingType & 512);
@@ -4946,7 +4946,7 @@ var require_lib = __commonJS({
           return true;
         }
         if (bindingType & 128 && (type & 8) > 0) {
-          if (scope.names.get(name) & 2) {
+          if (scope.names.get(name2) & 2) {
             return !!(bindingType & 1);
           } else {
             return false;
@@ -4955,17 +4955,17 @@ var require_lib = __commonJS({
         if (bindingType & 2 && (type & 1) > 0) {
           return true;
         }
-        return super.isRedeclaredInScope(scope, name, bindingType);
+        return super.isRedeclaredInScope(scope, name2, bindingType);
       }
       checkLocalExport(id) {
         const {
-          name
+          name: name2
         } = id;
-        if (this.hasImport(name)) return;
+        if (this.hasImport(name2)) return;
         const len = this.scopeStack.length;
         for (let i = len - 1; i >= 0; i--) {
           const scope = this.scopeStack[i];
-          const type = scope.tsNames.get(name);
+          const type = scope.tsNames.get(name2);
           if ((type & 1) > 0 || (type & 16) > 0) {
             return;
           }
@@ -5030,9 +5030,9 @@ var require_lib = __commonJS({
           return true;
         }
       }
-      getPluginOption(plugin, name) {
+      getPluginOption(plugin, name2) {
         var _this$plugins$get;
-        return (_this$plugins$get = this.plugins.get(plugin)) == null ? void 0 : _this$plugins$get[name];
+        return (_this$plugins$get = this.plugins.get(plugin)) == null ? void 0 : _this$plugins$get[name2];
       }
     };
     function setTrailingComments(node, comments) {
@@ -5406,9 +5406,9 @@ var require_lib = __commonJS({
       dec: (ch) => ch >= 48 && ch <= 57,
       hex: (ch) => ch >= 48 && ch <= 57 || ch >= 65 && ch <= 70 || ch >= 97 && ch <= 102
     };
-    function readStringContents(type, input, pos, lineStart4, curLine, errors) {
+    function readStringContents(type, input, pos, lineStart5, curLine, errors) {
       const initialPos = pos;
-      const initialLineStart = lineStart4;
+      const initialLineStart = lineStart5;
       const initialCurLine = curLine;
       let out = "";
       let firstInvalidLoc = null;
@@ -5429,11 +5429,11 @@ var require_lib = __commonJS({
         }
         if (ch === 92) {
           out += input.slice(chunkStart, pos);
-          const res = readEscapedChar(input, pos, lineStart4, curLine, type === "template", errors);
+          const res = readEscapedChar(input, pos, lineStart5, curLine, type === "template", errors);
           if (res.ch === null && !firstInvalidLoc) {
             firstInvalidLoc = {
               pos,
-              lineStart: lineStart4,
+              lineStart: lineStart5,
               curLine
             };
           } else {
@@ -5441,14 +5441,14 @@ var require_lib = __commonJS({
           }
           ({
             pos,
-            lineStart: lineStart4,
+            lineStart: lineStart5,
             curLine
           } = res);
           chunkStart = pos;
         } else if (ch === 8232 || ch === 8233) {
           ++pos;
           ++curLine;
-          lineStart4 = pos;
+          lineStart5 = pos;
         } else if (ch === 10 || ch === 13) {
           if (type === "template") {
             out += input.slice(chunkStart, pos) + "\n";
@@ -5457,7 +5457,7 @@ var require_lib = __commonJS({
               ++pos;
             }
             ++curLine;
-            chunkStart = lineStart4 = pos;
+            chunkStart = lineStart5 = pos;
           } else {
             errors.unterminated(initialPos, initialLineStart, initialCurLine);
           }
@@ -5469,7 +5469,7 @@ var require_lib = __commonJS({
         pos,
         str: out,
         firstInvalidLoc,
-        lineStart: lineStart4,
+        lineStart: lineStart5,
         curLine,
         containsInvalid: !!firstInvalidLoc
       };
@@ -5480,13 +5480,13 @@ var require_lib = __commonJS({
       }
       return ch === (type === "double" ? 34 : 39);
     }
-    function readEscapedChar(input, pos, lineStart4, curLine, inTemplate, errors) {
+    function readEscapedChar(input, pos, lineStart5, curLine, inTemplate, errors) {
       const throwOnInvalid = !inTemplate;
       pos++;
       const res = (ch2) => ({
         pos,
         ch: ch2,
-        lineStart: lineStart4,
+        lineStart: lineStart5,
         curLine
       });
       const ch = input.charCodeAt(pos++);
@@ -5500,7 +5500,7 @@ var require_lib = __commonJS({
           ({
             code: code2,
             pos
-          } = readHexChar(input, pos, lineStart4, curLine, 2, false, throwOnInvalid, errors));
+          } = readHexChar(input, pos, lineStart5, curLine, 2, false, throwOnInvalid, errors));
           return res(code2 === null ? null : String.fromCharCode(code2));
         }
         case 117: {
@@ -5508,7 +5508,7 @@ var require_lib = __commonJS({
           ({
             code: code2,
             pos
-          } = readCodePoint(input, pos, lineStart4, curLine, throwOnInvalid, errors));
+          } = readCodePoint(input, pos, lineStart5, curLine, throwOnInvalid, errors));
           return res(code2 === null ? null : String.fromCodePoint(code2));
         }
         case 116:
@@ -5524,7 +5524,7 @@ var require_lib = __commonJS({
             ++pos;
           }
         case 10:
-          lineStart4 = pos;
+          lineStart5 = pos;
           ++curLine;
         case 8232:
         case 8233:
@@ -5534,7 +5534,7 @@ var require_lib = __commonJS({
           if (inTemplate) {
             return res(null);
           } else {
-            errors.strictNumericEscape(pos - 1, lineStart4, curLine);
+            errors.strictNumericEscape(pos - 1, lineStart5, curLine);
           }
         default:
           if (ch >= 48 && ch <= 55) {
@@ -5552,7 +5552,7 @@ var require_lib = __commonJS({
               if (inTemplate) {
                 return res(null);
               } else {
-                errors.strictNumericEscape(startPos, lineStart4, curLine);
+                errors.strictNumericEscape(startPos, lineStart5, curLine);
               }
             }
             return res(String.fromCharCode(octal));
@@ -5560,16 +5560,16 @@ var require_lib = __commonJS({
           return res(String.fromCharCode(ch));
       }
     }
-    function readHexChar(input, pos, lineStart4, curLine, len, forceLen, throwOnInvalid, errors) {
+    function readHexChar(input, pos, lineStart5, curLine, len, forceLen, throwOnInvalid, errors) {
       const initialPos = pos;
       let n;
       ({
         n,
         pos
-      } = readInt(input, pos, lineStart4, curLine, 16, len, forceLen, false, errors, !throwOnInvalid));
+      } = readInt(input, pos, lineStart5, curLine, 16, len, forceLen, false, errors, !throwOnInvalid));
       if (n === null) {
         if (throwOnInvalid) {
-          errors.invalidEscapeSequence(initialPos, lineStart4, curLine);
+          errors.invalidEscapeSequence(initialPos, lineStart5, curLine);
         } else {
           pos = initialPos - 1;
         }
@@ -5579,7 +5579,7 @@ var require_lib = __commonJS({
         pos
       };
     }
-    function readInt(input, pos, lineStart4, curLine, radix, len, forceLen, allowNumSeparator, errors, bailOnError) {
+    function readInt(input, pos, lineStart5, curLine, radix, len, forceLen, allowNumSeparator, errors, bailOnError) {
       const start2 = pos;
       const forbiddenSiblings = radix === 16 ? forbiddenNumericSeparatorSiblings.hex : forbiddenNumericSeparatorSiblings.decBinOct;
       const isAllowedSibling = radix === 16 ? isAllowedNumericSeparatorSibling.hex : radix === 10 ? isAllowedNumericSeparatorSibling.dec : radix === 8 ? isAllowedNumericSeparatorSibling.oct : isAllowedNumericSeparatorSibling.bin;
@@ -5596,13 +5596,13 @@ var require_lib = __commonJS({
               n: null,
               pos
             };
-            errors.numericSeparatorInEscapeSequence(pos, lineStart4, curLine);
+            errors.numericSeparatorInEscapeSequence(pos, lineStart5, curLine);
           } else if (Number.isNaN(next) || !isAllowedSibling(next) || forbiddenSiblings.has(prev) || forbiddenSiblings.has(next)) {
             if (bailOnError) return {
               n: null,
               pos
             };
-            errors.unexpectedNumericSeparator(pos, lineStart4, curLine);
+            errors.unexpectedNumericSeparator(pos, lineStart5, curLine);
           }
           ++pos;
           continue;
@@ -5622,7 +5622,7 @@ var require_lib = __commonJS({
               n: null,
               pos
             };
-          } else if (val <= 9 && errors.invalidDigit(pos, lineStart4, curLine, radix)) {
+          } else if (val <= 9 && errors.invalidDigit(pos, lineStart5, curLine, radix)) {
             val = 0;
           } else if (forceLen) {
             val = 0;
@@ -5645,7 +5645,7 @@ var require_lib = __commonJS({
         pos
       };
     }
-    function readCodePoint(input, pos, lineStart4, curLine, throwOnInvalid, errors) {
+    function readCodePoint(input, pos, lineStart5, curLine, throwOnInvalid, errors) {
       const ch = input.charCodeAt(pos);
       let code2;
       if (ch === 123) {
@@ -5653,11 +5653,11 @@ var require_lib = __commonJS({
         ({
           code: code2,
           pos
-        } = readHexChar(input, pos, lineStart4, curLine, input.indexOf("}", pos) - pos, true, throwOnInvalid, errors));
+        } = readHexChar(input, pos, lineStart5, curLine, input.indexOf("}", pos) - pos, true, throwOnInvalid, errors));
         ++pos;
         if (code2 !== null && code2 > 1114111) {
           if (throwOnInvalid) {
-            errors.invalidCodePoint(pos, lineStart4, curLine);
+            errors.invalidCodePoint(pos, lineStart5, curLine);
           } else {
             return {
               code: null,
@@ -5669,15 +5669,15 @@ var require_lib = __commonJS({
         ({
           code: code2,
           pos
-        } = readHexChar(input, pos, lineStart4, curLine, 4, false, throwOnInvalid, errors));
+        } = readHexChar(input, pos, lineStart5, curLine, 4, false, throwOnInvalid, errors));
       }
       return {
         code: code2,
         pos
       };
     }
-    function buildPosition(pos, lineStart4, curLine) {
-      return new Position(curLine, pos - lineStart4, pos);
+    function buildPosition(pos, lineStart5, curLine) {
+      return new Position(curLine, pos - lineStart5, pos);
     }
     var VALID_REGEX_FLAGS = /* @__PURE__ */ new Set([103, 109, 115, 105, 121, 117, 100, 118]);
     var Token = class {
@@ -5696,9 +5696,9 @@ var require_lib = __commonJS({
         this.isLookahead = void 0;
         this.tokens = [];
         this.errorHandlers_readInt = {
-          invalidDigit: (pos, lineStart4, curLine, radix) => {
+          invalidDigit: (pos, lineStart5, curLine, radix) => {
             if (!(this.optionFlags & 2048)) return false;
-            this.raise(Errors.InvalidDigit, buildPosition(pos, lineStart4, curLine), {
+            this.raise(Errors.InvalidDigit, buildPosition(pos, lineStart5, curLine), {
               radix
             });
             return true;
@@ -5711,17 +5711,17 @@ var require_lib = __commonJS({
           invalidCodePoint: this.errorBuilder(Errors.InvalidCodePoint)
         });
         this.errorHandlers_readStringContents_string = Object.assign({}, this.errorHandlers_readCodePoint, {
-          strictNumericEscape: (pos, lineStart4, curLine) => {
-            this.recordStrictModeErrors(Errors.StrictNumericEscape, buildPosition(pos, lineStart4, curLine));
+          strictNumericEscape: (pos, lineStart5, curLine) => {
+            this.recordStrictModeErrors(Errors.StrictNumericEscape, buildPosition(pos, lineStart5, curLine));
           },
-          unterminated: (pos, lineStart4, curLine) => {
-            throw this.raise(Errors.UnterminatedString, buildPosition(pos - 1, lineStart4, curLine));
+          unterminated: (pos, lineStart5, curLine) => {
+            throw this.raise(Errors.UnterminatedString, buildPosition(pos - 1, lineStart5, curLine));
           }
         });
         this.errorHandlers_readStringContents_template = Object.assign({}, this.errorHandlers_readCodePoint, {
           strictNumericEscape: this.errorBuilder(Errors.StrictNumericEscape),
-          unterminated: (pos, lineStart4, curLine) => {
-            throw this.raise(Errors.UnterminatedTemplate, buildPosition(pos, lineStart4, curLine));
+          unterminated: (pos, lineStart5, curLine) => {
+            throw this.raise(Errors.UnterminatedTemplate, buildPosition(pos, lineStart5, curLine));
           }
         });
         this.state = new State();
@@ -6545,10 +6545,10 @@ var require_lib = __commonJS({
           str,
           pos,
           curLine,
-          lineStart: lineStart4
+          lineStart: lineStart5
         } = readStringContents(quote2 === 34 ? "double" : "single", this.input, this.state.pos + 1, this.state.lineStart, this.state.curLine, this.errorHandlers_readStringContents_string);
         this.state.pos = pos + 1;
-        this.state.lineStart = lineStart4;
+        this.state.lineStart = lineStart5;
         this.state.curLine = curLine;
         this.finishToken(134, str);
       }
@@ -6566,10 +6566,10 @@ var require_lib = __commonJS({
           firstInvalidLoc,
           pos,
           curLine,
-          lineStart: lineStart4
+          lineStart: lineStart5
         } = readStringContents("template", this.input, this.state.pos + 1, this.state.lineStart, this.state.curLine, this.errorHandlers_readStringContents_template);
         this.state.pos = pos + 1;
-        this.state.lineStart = lineStart4;
+        this.state.lineStart = lineStart5;
         this.state.curLine = curLine;
         if (firstInvalidLoc) {
           this.state.firstInvalidTemplateEscapePos = new Position(firstInvalidLoc.curLine, firstInvalidLoc.pos - firstInvalidLoc.lineStart, this.sourceToOffsetPos(firstInvalidLoc.pos));
@@ -6681,15 +6681,15 @@ var require_lib = __commonJS({
         });
       }
       expectOnePlugin(pluginNames) {
-        if (!pluginNames.some((name) => this.hasPlugin(name))) {
+        if (!pluginNames.some((name2) => this.hasPlugin(name2))) {
           throw this.raise(Errors.MissingOneOfPlugins, this.state.startLoc, {
             missingPlugin: pluginNames
           });
         }
       }
       errorBuilder(error) {
-        return (pos, lineStart4, curLine) => {
-          this.raise(error, buildPosition(pos, lineStart4, curLine));
+        return (pos, lineStart5, curLine) => {
+          this.raise(error, buildPosition(pos, lineStart5, curLine));
         };
       }
     };
@@ -6716,56 +6716,56 @@ var require_lib = __commonJS({
       exit() {
         const oldClassScope = this.stack.pop();
         const current = this.current();
-        for (const [name, loc] of Array.from(oldClassScope.undefinedPrivateNames)) {
+        for (const [name2, loc] of Array.from(oldClassScope.undefinedPrivateNames)) {
           if (current) {
-            if (!current.undefinedPrivateNames.has(name)) {
-              current.undefinedPrivateNames.set(name, loc);
+            if (!current.undefinedPrivateNames.has(name2)) {
+              current.undefinedPrivateNames.set(name2, loc);
             }
           } else {
             this.parser.raise(Errors.InvalidPrivateFieldResolution, loc, {
-              identifierName: name
+              identifierName: name2
             });
           }
         }
       }
-      declarePrivateName(name, elementType, loc) {
+      declarePrivateName(name2, elementType, loc) {
         const {
           privateNames,
           loneAccessors,
           undefinedPrivateNames
         } = this.current();
-        let redefined = privateNames.has(name);
+        let redefined = privateNames.has(name2);
         if (elementType & 3) {
-          const accessor = redefined && loneAccessors.get(name);
+          const accessor = redefined && loneAccessors.get(name2);
           if (accessor) {
             const oldStatic = accessor & 4;
             const newStatic = elementType & 4;
             const oldKind = accessor & 3;
             const newKind = elementType & 3;
             redefined = oldKind === newKind || oldStatic !== newStatic;
-            if (!redefined) loneAccessors.delete(name);
+            if (!redefined) loneAccessors.delete(name2);
           } else if (!redefined) {
-            loneAccessors.set(name, elementType);
+            loneAccessors.set(name2, elementType);
           }
         }
         if (redefined) {
           this.parser.raise(Errors.PrivateNameRedeclaration, loc, {
-            identifierName: name
+            identifierName: name2
           });
         }
-        privateNames.add(name);
-        undefinedPrivateNames.delete(name);
+        privateNames.add(name2);
+        undefinedPrivateNames.delete(name2);
       }
-      usePrivateName(name, loc) {
+      usePrivateName(name2, loc) {
         let classScope;
         for (classScope of this.stack) {
-          if (classScope.privateNames.has(name)) return;
+          if (classScope.privateNames.has(name2)) return;
         }
         if (classScope) {
-          classScope.undefinedPrivateNames.set(name, loc);
+          classScope.undefinedPrivateNames.set(name2, loc);
         } else {
           this.parser.raise(Errors.InvalidPrivateFieldResolution, loc, {
-            identifierName: name
+            identifierName: name2
           });
         }
       }
@@ -6904,16 +6904,16 @@ var require_lib = __commonJS({
       isContextual(token) {
         return this.state.type === token && !this.state.containsEsc;
       }
-      isUnparsedContextual(nameStart, name) {
-        if (this.input.startsWith(name, nameStart)) {
-          const nextCh = this.input.charCodeAt(nameStart + name.length);
+      isUnparsedContextual(nameStart, name2) {
+        if (this.input.startsWith(name2, nameStart)) {
+          const nextCh = this.input.charCodeAt(nameStart + name2.length);
           return !(isIdentifierChar(nextCh) || (nextCh & 64512) === 55296);
         }
         return false;
       }
-      isLookaheadContextual(name) {
+      isLookaheadContextual(name2) {
         const next = this.nextTokenStart();
-        return this.isUnparsedContextual(next, name);
+        return this.isUnparsedContextual(next, name2);
       }
       eatContextual(token) {
         if (this.isContextual(token)) {
@@ -7183,7 +7183,7 @@ var require_lib = __commonJS({
           end,
           loc,
           range: range2,
-          name
+          name: name2
         } = node;
         const cloned = Object.create(NodePrototype);
         cloned.type = type;
@@ -7191,7 +7191,7 @@ var require_lib = __commonJS({
         cloned.end = end;
         cloned.loc = loc;
         cloned.range = range2;
-        cloned.name = name;
+        cloned.name = name2;
         if (node.extra) cloned.extra = node.extra;
         return cloned;
       }
@@ -7547,13 +7547,13 @@ var require_lib = __commonJS({
         if (type === "Identifier") {
           this.checkIdentifier(expression, binding, strictModeChanged);
           const {
-            name
+            name: name2
           } = expression;
           if (checkClashes) {
-            if (checkClashes.has(name)) {
+            if (checkClashes.has(name2)) {
               this.raise(Errors.ParamDupe, expression);
             } else {
-              checkClashes.add(name);
+              checkClashes.add(name2);
             }
           }
           return;
@@ -10658,8 +10658,8 @@ var require_lib = __commonJS({
           const node = this.startNode();
           this.next();
           if (tokenIsIdentifier(this.state.type)) {
-            const name = this.parseIdentifierName();
-            const identifier = this.createIdentifier(node, name);
+            const name2 = this.parseIdentifierName();
+            const identifier = this.createIdentifier(node, name2);
             this.castNodeTo(identifier, "V8IntrinsicIdentifier");
             if (this.match(10)) {
               return identifier;
@@ -10775,8 +10775,8 @@ var require_lib = __commonJS({
           return sawProto;
         }
         const key = prop.key;
-        const name = key.type === "Identifier" ? key.name : key.value;
-        if (name === "__proto__") {
+        const name2 = key.type === "Identifier" ? key.name : key.value;
+        if (name2 === "__proto__") {
           if (isRecord) {
             this.raise(Errors.RecordNoProto, key);
             return true;
@@ -11582,9 +11582,9 @@ var require_lib = __commonJS({
       parsePrivateName() {
         const node = this.startNode();
         const id = this.startNodeAt(createPositionWithColumnOffset(this.state.startLoc, 1));
-        const name = this.state.value;
+        const name2 = this.state.value;
         this.next();
-        node.id = this.createIdentifier(id, name);
+        node.id = this.createIdentifier(id, name2);
         return this.finishNode(node, "PrivateName");
       }
       parseFunctionOrFunctionSent() {
@@ -12216,27 +12216,27 @@ var require_lib = __commonJS({
       }
       parseIdentifier(liberal) {
         const node = this.startNode();
-        const name = this.parseIdentifierName(liberal);
-        return this.createIdentifier(node, name);
+        const name2 = this.parseIdentifierName(liberal);
+        return this.createIdentifier(node, name2);
       }
-      createIdentifier(node, name) {
-        node.name = name;
-        node.loc.identifierName = name;
+      createIdentifier(node, name2) {
+        node.name = name2;
+        node.loc.identifierName = name2;
         return this.finishNode(node, "Identifier");
       }
-      createIdentifierAt(node, name, endLoc) {
-        node.name = name;
-        node.loc.identifierName = name;
+      createIdentifierAt(node, name2, endLoc) {
+        node.name = name2;
+        node.loc.identifierName = name2;
         return this.finishNodeAt(node, "Identifier", endLoc);
       }
       parseIdentifierName(liberal) {
-        let name;
+        let name2;
         const {
           startLoc,
           type
         } = this.state;
         if (tokenIsKeywordOrIdentifier(type)) {
-          name = this.state.value;
+          name2 = this.state.value;
         } else {
           this.unexpected();
         }
@@ -12246,10 +12246,10 @@ var require_lib = __commonJS({
             this.replaceToken(132);
           }
         } else {
-          this.checkReservedWord(name, startLoc, tokenIsKeyword2, false);
+          this.checkReservedWord(name2, startLoc, tokenIsKeyword2, false);
         }
         this.next();
-        return name;
+        return name2;
       }
       checkReservedWord(word, startLoc, checkKeywords, isBinding) {
         if (word.length > 10) {
@@ -14525,7 +14525,7 @@ var require_lib = __commonJS({
         return result;
       }
     };
-    function parse6(input, options) {
+    function parse7(input, options) {
       var _options;
       if (((_options = options) == null ? void 0 : _options.sourceType) === "unambiguous") {
         options = Object.assign({}, options);
@@ -14578,14 +14578,14 @@ var require_lib = __commonJS({
       const pluginsMap = /* @__PURE__ */ new Map();
       if (options != null && options.plugins) {
         for (const plugin of options.plugins) {
-          let name, opts;
+          let name2, opts;
           if (typeof plugin === "string") {
-            name = plugin;
+            name2 = plugin;
           } else {
-            [name, opts] = plugin;
+            [name2, opts] = plugin;
           }
-          if (!pluginsMap.has(name)) {
-            pluginsMap.set(name, opts || {});
+          if (!pluginsMap.has(name2)) {
+            pluginsMap.set(name2, opts || {});
           }
         }
         validatePlugins(pluginsMap);
@@ -14596,9 +14596,9 @@ var require_lib = __commonJS({
     var parserClassCache = /* @__PURE__ */ new Map();
     function getParserClass(pluginsMap) {
       const pluginList = [];
-      for (const name of mixinPluginNames) {
-        if (pluginsMap.has(name)) {
-          pluginList.push(name);
+      for (const name2 of mixinPluginNames) {
+        if (pluginsMap.has(name2)) {
+          pluginList.push(name2);
         }
       }
       const key = pluginList.join("|");
@@ -14612,7 +14612,7 @@ var require_lib = __commonJS({
       }
       return cls;
     }
-    exports2.parse = parse6;
+    exports2.parse = parse7;
     exports2.parseExpression = parseExpression;
     exports2.tokTypes = tokTypes;
   }
@@ -14672,11 +14672,11 @@ function parseArgs(argv) {
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     const eq = arg.startsWith("--") ? arg.indexOf("=") : -1;
-    const name = eq > 0 ? arg.slice(0, eq) : arg;
-    if (FLAGS[name] !== void 0 && eq < 0) {
-      options[FLAGS[name]] = true;
-    } else if (VALUES[name] !== void 0 || REPEATED[name] !== void 0) {
-      const field = VALUES[name] ?? REPEATED[name];
+    const name2 = eq > 0 ? arg.slice(0, eq) : arg;
+    if (FLAGS[name2] !== void 0 && eq < 0) {
+      options[FLAGS[name2]] = true;
+    } else if (VALUES[name2] !== void 0 || REPEATED[name2] !== void 0) {
+      const field = VALUES[name2] ?? REPEATED[name2];
       let value;
       if (eq > 0) value = arg.slice(eq + 1);
       else {
@@ -14685,7 +14685,7 @@ function parseArgs(argv) {
         else value = void 0;
       }
       if (value === void 0 || value === "") {
-        fail2(`\`${name}\` needs a value after it.`);
+        fail2(`\`${name2}\` needs a value after it.`);
         continue;
       }
       if (field === "origins") options.origins.push(value);
@@ -14860,7 +14860,6 @@ function closing(state) {
 var import_node_child_process = require("node:child_process");
 var import_node_crypto = require("node:crypto");
 var import_node_os = require("node:os");
-var import_node_readline = require("node:readline");
 
 // src/engine/io.ts
 var nodeFs = __toESM(require("node:fs"));
@@ -14871,6 +14870,127 @@ function nodeEngineIo() {
     path: nodePath,
     platform: process.platform,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  };
+}
+
+// src/keypress.ts
+var CTRL_C = "";
+var ESCAPE = "\x1B";
+function createPrompter(terminal) {
+  let stream;
+  const input = () => stream ??= terminal.input;
+  const lines = [];
+  const pending2 = [];
+  let partial = "";
+  let closed = false;
+  let attached = false;
+  let current;
+  let raw = false;
+  let release;
+  const canReadKeys = (choice) => choice !== void 0 && input().isTTY === true && typeof input().setRawMode === "function";
+  const rawOff = () => {
+    if (!raw) return;
+    raw = false;
+    input().setRawMode?.(false);
+    release?.();
+    release = void 0;
+  };
+  const abandon = () => {
+    current = void 0;
+    pending2.length = 0;
+    rawOff();
+    input().pause();
+  };
+  const rawOn = () => {
+    raw = true;
+    input().setRawMode?.(true);
+    release = terminal.trap(abandon);
+  };
+  const settle = (answer, echo) => {
+    const done2 = current;
+    current = void 0;
+    rawOff();
+    if (echo !== void 0) terminal.write(`${echo}
+`);
+    done2?.resolve(answer);
+    next();
+  };
+  function next() {
+    if (current) return;
+    const head = pending2.shift();
+    if (!head) {
+      input().pause();
+      return;
+    }
+    current = head;
+    if (lines.length > 0) return settle(lines.shift());
+    if (closed) return settle("");
+    if (canReadKeys(head.choice)) rawOn();
+    input().resume();
+  }
+  const onKeys = (text, choice) => {
+    if (text.startsWith(ESCAPE)) return;
+    for (const character of text) {
+      if (character === CTRL_C) {
+        current = void 0;
+        rawOff();
+        terminal.write("\n");
+        terminal.interrupt();
+        next();
+        return;
+      }
+      if (character === "\r" || character === "\n") {
+        if (choice.enter !== void 0) return settle("", choice.enter);
+        continue;
+      }
+      const key = character.toLowerCase();
+      if (choice.keys.includes(key)) return settle(key, key);
+    }
+  };
+  const onData = (chunk) => {
+    const text = String(chunk);
+    if (current && raw) return onKeys(text, current.choice);
+    partial += text;
+    const parts = partial.split(/\r?\n/);
+    partial = parts.pop() ?? "";
+    lines.push(...parts);
+    if (current && lines.length > 0) settle(lines.shift());
+  };
+  const onEnd = () => {
+    if (closed) return;
+    closed = true;
+    if (partial !== "") {
+      lines.push(partial);
+      partial = "";
+    }
+    if (!current) return;
+    if (raw) return settle("", "");
+    settle(lines.length > 0 ? lines.shift() : "");
+  };
+  const ask = (question, choice) => {
+    terminal.write(question);
+    if (!attached) {
+      attached = true;
+      input().setEncoding?.("utf8");
+      input().on("data", onData);
+      input().on("end", onEnd);
+      input().on("close", onEnd);
+    }
+    return new Promise((resolve) => {
+      pending2.push({ choice, resolve });
+      next();
+    });
+  };
+  return {
+    ask,
+    confirm: async (question, options) => {
+      const hint = options.allowAll ? options.defaultYes ? "[Y/n/a]" : "[y/N/a]" : options.defaultYes ? "[Y/n]" : "[y/N]";
+      const keys = options.allowAll ? ["y", "n", "a"] : ["y", "n"];
+      const answer = (await ask(`${question} ${hint} `, { keys, enter: options.defaultYes ? "y" : "n" })).trim().toLowerCase();
+      if (answer === "") return options.defaultYes ? "yes" : "no";
+      if (options.allowAll && (answer === "a" || answer === "all")) return "all";
+      return answer === "y" || answer === "yes" ? "yes" : "no";
+    }
   };
 }
 
@@ -14901,7 +15021,7 @@ function invoke(tool, args, platform, env = process.env) {
   if (platform !== "win32") return { file: tool, args: [...args] };
   const comspec = typeof env.ComSpec === "string" ? env.ComSpec.trim() : "";
   const shell = comspec && /^[A-Za-z]:[\\/]|^\\\\/.test(comspec) ? comspec : WINDOWS_CMD;
-  const kept = Object.fromEntries(Object.entries(env).filter(([name]) => name.toLowerCase() !== "nodefaultcurrentdirectoryinexepath"));
+  const kept = Object.fromEntries(Object.entries(env).filter(([name2]) => name2.toLowerCase() !== "nodefaultcurrentdirectoryinexepath"));
   return { file: shell, args: ["/d", "/s", "/c", tool, ...args], env: { ...kept, NoDefaultCurrentDirectoryInExePath: "1" } };
 }
 var TAIL_LINES = 20;
@@ -14922,10 +15042,10 @@ function runChild(io, tool, args, cwd) {
       for (const part of parts) lines.push(part);
       if (lines.length > TAIL_LINES * 4) lines.splice(0, lines.length - TAIL_LINES * 2);
     };
-    let done = false;
+    let done2 = false;
     const finish = (result) => {
-      if (done) return;
-      done = true;
+      if (done2) return;
+      done2 = true;
       if (pending2) lines.push(pending2);
       resolve({ ...result, tail: lines.filter((line2) => line2.trim() !== "").slice(-TAIL_LINES) });
     };
@@ -14990,8 +15110,8 @@ function checkBrowserUrl(url, panel) {
   return parsed;
 }
 function windowsRoot(env) {
-  const name = Object.keys(env).find((key) => key.toLowerCase() === "systemroot");
-  const value = name === void 0 ? "" : String(env[name] ?? "").trim().replace(/\\+$/, "");
+  const name2 = Object.keys(env).find((key) => key.toLowerCase() === "systemroot");
+  const value = name2 === void 0 ? "" : String(env[name2] ?? "").trim().replace(/\\+$/, "");
   return /^[A-Za-z]:\\/.test(value) && !/\.\.|["<>|*?\u0000-\u001f]/.test(value) ? value : "C:\\Windows";
 }
 function openBrowserInvocation(url, platform, panel, env = process.env) {
@@ -14999,7 +15119,7 @@ function openBrowserInvocation(url, platform, panel, env = process.env) {
   if (platform === "darwin") return { file: "open", args: [checked] };
   if (platform === "win32") {
     const system = `${windowsRoot(env)}\\System32`;
-    const kept = Object.fromEntries(Object.entries(env).filter(([name]) => name.toLowerCase() !== "nodefaultcurrentdirectoryinexepath"));
+    const kept = Object.fromEntries(Object.entries(env).filter(([name2]) => name2.toLowerCase() !== "nodefaultcurrentdirectoryinexepath"));
     return { file: `${system}\\rundll32.exe`, args: ["url.dll,FileProtocolHandler", checked], env: { ...kept, NoDefaultCurrentDirectoryInExePath: "1" }, cwd: system };
   }
   const wsl = Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP);
@@ -15013,28 +15133,35 @@ function isCi(value) {
 }
 function nodeIo(overrides = {}) {
   const engine = nodeEngineIo();
-  let lines;
-  const queue = [];
-  const waiters = [];
-  let closed = false;
-  const ask = (question) => {
-    process.stdout.write(question);
-    if (!lines) {
-      lines = (0, import_node_readline.createInterface)({ input: process.stdin });
-      lines.on("SIGINT", () => {
-        if (process.listenerCount("SIGINT") > 0) process.emit("SIGINT");
-        else process.exit(130);
-      });
-      lines.on("line", (line2) => waiters.length ? waiters.shift()(line2) : queue.push(line2));
-      lines.on("close", () => {
-        closed = true;
-        while (waiters.length) waiters.shift()("");
-      });
+  const prompter = createPrompter({
+    get input() {
+      return process.stdin;
+    },
+    write: (text) => void process.stdout.write(text),
+    interrupt: () => {
+      if (process.listenerCount("SIGINT") === 0) return void process.exit(130);
+      if (process.exitCode === void 0) process.exitCode = 130;
+      process.emit("SIGINT");
+    },
+    trap: (restore) => {
+      const onSignal = (signal, code) => () => {
+        const alone = process.listenerCount(signal) === 1;
+        restore();
+        if (alone) process.exit(code);
+        else if (process.exitCode === void 0) process.exitCode = code;
+      };
+      const onTerm = onSignal("SIGTERM", 143);
+      const onInt = onSignal("SIGINT", 130);
+      process.on("exit", restore);
+      process.on("SIGTERM", onTerm);
+      process.on("SIGINT", onInt);
+      return () => {
+        process.off("exit", restore);
+        process.off("SIGTERM", onTerm);
+        process.off("SIGINT", onInt);
+      };
     }
-    if (queue.length) return Promise.resolve(queue.shift());
-    if (closed) return Promise.resolve("");
-    return new Promise((resolve) => waiters.push(resolve));
-  };
+  });
   const base = {
     ...engine,
     cwd: process.cwd(),
@@ -15069,14 +15196,8 @@ function nodeIo(overrides = {}) {
     },
     fetch: (...args) => fetch(...args),
     randomBytes: (size) => (0, import_node_crypto.randomBytes)(size),
-    ask,
-    confirm: async (question, options) => {
-      const hint = options.allowAll ? options.defaultYes ? "[Y/n/a]" : "[y/N/a]" : options.defaultYes ? "[Y/n]" : "[y/N]";
-      const answer = (await ask(`${question} ${hint} `)).trim().toLowerCase();
-      if (answer === "") return options.defaultYes ? "yes" : "no";
-      if (options.allowAll && (answer === "a" || answer === "all")) return "all";
-      return answer === "y" || answer === "yes" ? "yes" : "no";
-    },
+    ask: prompter.ask,
+    confirm: prompter.confirm,
     openBrowser: async () => false
   };
   const merged = { ...base, ...overrides };
@@ -15195,9 +15316,9 @@ function insertionAt(text, at, block, why) {
   if (point > text.length) throw new SpliceError("OutOfRange", `The insertion point ${at} is past the end of the text.`);
   const eol = neighborEol(text, point);
   const lines = withEol(block, eol);
-  const startsLine = point === floor || text[point - 1] === "\n";
+  const startsLine2 = point === floor || text[point - 1] === "\n";
   let inserted;
-  if (startsLine) inserted = lines + eol;
+  if (startsLine2) inserted = lines + eol;
   else if (point === text.length && text.endsWith("\r")) throw new SpliceError("LoneCr", "The text ends with a bare carriage return: a line break added after it would join it into one.");
   else if (point === text.length) inserted = eol + lines;
   else throw new SpliceError("MidLine", "A block goes in as whole lines, not inside a line.");
@@ -15275,9 +15396,9 @@ function changesOf(oldText, original, sorted) {
     const start2 = charAt(s.start);
     const end = charAt(s.end);
     const lo = lineOf(start2);
-    const startsLine = start2 === 0 || oldText[start2 - 1] === "\n";
+    const startsLine2 = start2 === 0 || oldText[start2 - 1] === "\n";
     let hi;
-    if (start2 === end && startsLine && (s.text === "" || s.text.endsWith("\n"))) hi = lo;
+    if (start2 === end && startsLine2 && (s.text === "" || s.text.endsWith("\n"))) hi = lo;
     else hi = Math.min(oldLines.length, start2 === end ? lo + 1 : lineOf(end - 1) + 1);
     const last = regions[regions.length - 1];
     if (last && lo <= last.hi) {
@@ -15382,11 +15503,11 @@ function jsonStyle(text) {
 function isEspressoPlugin(entry, pathModule = nodePath2) {
   const specifier = Array.isArray(entry) ? entry[0] : entry;
   if (typeof specifier !== "string" || !specifier.trim()) return false;
-  let name = nodePath2.posix.normalize(pathModule.normalize(specifier.trim()).replace(/\\/g, "/"));
-  const modules = name.lastIndexOf("node_modules/");
-  if (modules >= 0) name = name.slice(modules + "node_modules/".length);
-  name = name.replace(/^\.\//, "").replace(/\/+$/, "").replace(/\/app\.plugin(?:\.js)?$/, "");
-  return name === PLUGIN;
+  let name2 = nodePath2.posix.normalize(pathModule.normalize(specifier.trim()).replace(/\\/g, "/"));
+  const modules = name2.lastIndexOf("node_modules/");
+  if (modules >= 0) name2 = name2.slice(modules + "node_modules/".length);
+  name2 = name2.replace(/^\.\//, "").replace(/\/+$/, "").replace(/\/app\.plugin(?:\.js)?$/, "");
+  return name2 === PLUGIN;
 }
 var specifierOf = (entry) => Array.isArray(entry) ? entry[0] : entry;
 function pluginCounts(entry, platform, pathModule = nodePath2) {
@@ -15394,8 +15515,8 @@ function pluginCounts(entry, platform, pathModule = nodePath2) {
   return platform === "win32" || !String(specifierOf(entry)).includes("\\");
 }
 function findFile(entries, wanted) {
-  for (const name of wanted) {
-    const hit = entries.find((entry) => !entry.directory && entry.name === name) || entries.find((entry) => !entry.directory && entry.name.toLowerCase() === name);
+  for (const name2 of wanted) {
+    const hit = entries.find((entry) => !entry.directory && entry.name === name2) || entries.find((entry) => !entry.directory && entry.name.toLowerCase() === name2);
     if (hit) return hit.name;
   }
   return void 0;
@@ -15502,7 +15623,7 @@ function scanJson(text) {
   return readValue();
 }
 var lastLine = (space) => space.slice(space.lastIndexOf("\n") + 1);
-function insertPlugin(text, name, scan3) {
+function insertPlugin(text, name2, scan3) {
   const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
   const body = text.slice(bom.length);
   let expected;
@@ -15528,7 +15649,7 @@ function insertPlugin(text, name, scan3) {
   if (lists.length === 1 && !Array.isArray(target.plugins)) return { problem: 'has a "plugins" that is not a list' };
   const eol = detectEol(body);
   const unit = jsonStyle(text).indent;
-  const quoted2 = JSON.stringify(name);
+  const quoted2 = JSON.stringify(name2);
   let at;
   let insertion;
   if (lists.length === 1) {
@@ -15556,7 +15677,7 @@ function insertPlugin(text, name, scan3) {
     at = node.start + 1;
     insertion = inside.includes("\n") ? `${eol}${indent}"plugins": [${eol}${indent}${unit}${quoted2}${eol}${indent}]` : `"plugins": [${quoted2}]`;
   }
-  target.plugins = [...Array.isArray(target.plugins) ? target.plugins : [], name];
+  target.plugins = [...Array.isArray(target.plugins) ? target.plugins : [], name2];
   const result = body.slice(0, at) + insertion + body.slice(at);
   try {
     if (JSON.stringify(JSON.parse(result)) !== JSON.stringify(expected)) throw new Error("differs");
@@ -15567,8 +15688,8 @@ function insertPlugin(text, name, scan3) {
 }
 function addPluginsToJsonText(text, names = [PLUGIN], scan3 = scanJson) {
   let current = text;
-  for (const name of names) {
-    const step = insertPlugin(current, name, scan3);
+  for (const name2 of names) {
+    const step = insertPlugin(current, name2, scan3);
     if ("problem" in step) return step;
     current = step.text;
   }
@@ -15699,10 +15820,10 @@ function reactNativeFromRange(range2) {
   if (!match) return null;
   return { major: parseInt(match[1], 10), minor: parseInt(match[2], 10), version: String(range2).trim(), source: "range" };
 }
-function installedVersion(io, appRoot, name) {
+function installedVersion(io, appRoot, name2) {
   let dir = io.path.resolve(appRoot);
   for (; ; ) {
-    const text = readText(io, io.path.join(dir, "node_modules", name, "package.json"));
+    const text = readText(io, io.path.join(dir, "node_modules", name2, "package.json"));
     if (text !== null) {
       try {
         const match = /^(\d+)\.(\d+)/.exec(String(JSON.parse(text).version));
@@ -15828,291 +15949,41 @@ function assertWithin(io, root, file) {
 // src/js/root-component.ts
 var import_parser = __toESM(require_lib());
 
-// src/engine/marks.ts
-var import_node_crypto3 = require("node:crypto");
-var TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-var MarkError = class extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-    this.name = "MarkError";
-  }
-};
-function markHash(body) {
-  const normalized = body.split(/\r\n|\r|\n/).map((line2) => line2.trim()).filter((line2) => line2 !== "").join("\n");
-  return (0, import_node_crypto3.createHash)("sha256").update(normalized, "utf8").digest("hex").slice(0, 12);
-}
-function commentLine(comment, text, indent = "") {
-  if (comment === "<!--") return `${indent}<!-- ${text} -->`;
-  if (comment === "{/*") return `${indent}{/* ${text} */}`;
-  return `${indent}${comment} ${text}`;
-}
-function createdHeader(comment, body, dirNew) {
-  return commentLine(comment, `@espresso-notify created sha:${markHash(body)} dir:${dirNew ? "new" : "existing"}`);
-}
-var MARK_START = /^[ \t]*(\/\/|#|<!--|\{\/\*)[ \t]*@espresso-notify (begin|end|created)(?![\w-])(.*)$/;
-function readMark(line2) {
-  const start2 = MARK_START.exec(line2);
-  if (!start2) return null;
-  const comment = start2[1];
-  const kind = start2[2];
-  let rest = start2[3].replace(/[ \t]+$/, "");
-  let closed = true;
-  if (comment === "<!--") {
-    closed = rest.endsWith("-->");
-    if (closed) rest = rest.slice(0, -3).replace(/[ \t]+$/, "");
-  } else if (comment === "{/*") {
-    closed = rest.endsWith("*/}");
-    if (closed) rest = rest.slice(0, -3).replace(/[ \t]+$/, "");
-  } else if (rest.includes("-->")) {
-    closed = false;
-  }
-  const bad2 = { kind, comment, bad: true };
-  if (!closed) return bad2;
-  if (kind === "begin") {
-    const m2 = /^ ([a-z0-9]+(?:-[a-z0-9]+)*) sha:([0-9a-f]{12})(?: was:((?:[0-9a-f]{2})+))?$/.exec(rest);
-    return m2 ? { kind, comment, tag: m2[1], sha: m2[2], ...m2[3] !== void 0 ? { was: Buffer.from(m2[3], "hex").toString("utf8") } : {}, bad: false } : bad2;
-  }
-  if (kind === "end") {
-    const m2 = /^ ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(rest);
-    return m2 ? { kind, comment, tag: m2[1], bad: false } : bad2;
-  }
-  const m = /^ sha:([0-9a-f]{12}) dir:(new|existing)$/.exec(rest);
-  return m ? { kind, comment, sha: m[1], dir: m[2], bad: false } : bad2;
-}
-function linesWithOffsets(text) {
-  const lines = [];
-  let offset = 0;
-  for (const raw of text.match(/[^\n]*\n|[^\n]+/g) ?? []) {
-    const skip = offset === 0 && raw.startsWith("\uFEFF") ? 1 : 0;
-    lines.push({ text: raw.slice(skip).replace(/\r?\n$/, ""), start: offset + skip, end: offset + raw.length, number: lines.length + 1 });
-    offset += raw.length;
-  }
-  return lines;
-}
-function parseCreatedHeader(text) {
-  for (const line2 of linesWithOffsets(text)) {
-    const mark = readMark(line2.text);
-    if (!mark || mark.kind !== "created") continue;
-    if (mark.bad) throw new MarkError("MalformedHeader", `Line ${line2.number} starts an @espresso-notify header but is not written the way the wizard writes it.`);
-    return { sha: mark.sha, dir: mark.dir, intact: markHash(text.slice(line2.end)) === mark.sha, start: line2.start, end: line2.end };
-  }
-  return null;
-}
-function findBlocks(text, comment) {
-  const malformed = [];
-  const spoiled = /* @__PURE__ */ new Set();
-  const finished = [];
-  const open = [];
-  const problem = (kind, line2, tag) => {
-    malformed.push(tag === void 0 ? { kind, line: line2.number } : { kind, tag, line: line2.number });
-    if (tag !== void 0) spoiled.add(tag);
-  };
-  for (const line2 of linesWithOffsets(text)) {
-    const mark = readMark(line2.text);
-    if (!mark || mark.kind === "created" || comment && mark.comment !== comment) continue;
-    if (mark.bad) {
-      problem("bad-mark", line2);
-    } else if (mark.kind === "begin") {
-      if (open.length > 0) {
-        for (const outer of open) {
-          outer.nested = true;
-          problem("nested", outer.line, outer.tag);
-        }
-        problem("nested", line2, mark.tag);
-      }
-      open.push({ tag: mark.tag, sha: mark.sha, ...mark.was !== void 0 ? { was: mark.was } : {}, line: line2, bodyStart: line2.end, nested: open.length > 0 });
-    } else {
-      const top = open.pop();
-      if (!top) {
-        problem("orphan-end", line2, mark.tag);
-      } else if (top.tag !== mark.tag) {
-        problem("mismatched-end", line2, mark.tag);
-        problem("mismatched-end", top.line, top.tag);
-      } else if (!top.nested) {
-        const body = text.slice(top.bodyStart, line2.start);
-        const bodyHash = markHash(body);
-        finished.push({ tag: top.tag, sha: top.sha, start: top.line.start, end: line2.end, body, bodyHash, intact: bodyHash === top.sha, line: top.line.number, ...top.was !== void 0 ? { was: top.was } : {} });
-      }
-    }
-  }
-  for (const left of open) problem("unclosed", left.line, left.tag);
-  const count = /* @__PURE__ */ new Map();
-  for (const block of finished) count.set(block.tag, (count.get(block.tag) ?? 0) + 1);
-  for (const block of finished) {
-    if ((count.get(block.tag) ?? 0) > 1 && !malformed.some((p) => p.kind === "duplicate-tag" && p.tag === block.tag)) {
-      malformed.push({ kind: "duplicate-tag", tag: block.tag, line: block.line });
-      spoiled.add(block.tag);
-    }
-  }
-  malformed.sort((a, b) => a.line - b.line);
-  return { blocks: finished.filter((block) => !spoiled.has(block.tag)).sort((a, b) => a.start - b.start), malformed };
-}
-var SCAN_SKIP_FOLDERS = ["node_modules", ".git", "Pods", "build", ".gradle", "DerivedData", ".expo", "dist", ".espresso-notify-backup"];
-var SCAN_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".swift", ".m", ".mm", ".h", ".gradle", ".kts", ".plist", ".entitlements", ".xml", ".pbxproj"];
-var MAX_SCAN_FILE_BYTES = 1024 * 1024;
-var MAX_SCAN_FILES = 5e4;
-var skipFolders = new Set(SCAN_SKIP_FOLDERS.map((name) => name.toLowerCase()));
-var extensions = new Set(SCAN_EXTENSIONS);
-function readsAsText(bytes) {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return null;
-  }
-}
-async function scanMarks(io, root) {
-  const { fs, path } = io;
-  let realRoot = root;
-  try {
-    realRoot = fs.realpathSync(root);
-  } catch {
-  }
-  const found = [];
-  const seen = /* @__PURE__ */ new Set();
-  let visited = 0;
-  const inspect = (file) => {
-    if (seen.has(file)) return;
-    seen.add(file);
-    const name = path.basename(file);
-    const extension = path.extname(name).toLowerCase();
-    if (!extensions.has(extension) && name !== "Podfile") return;
-    let bytes;
-    try {
-      if (fs.statSync(file).size > MAX_SCAN_FILE_BYTES) return;
-      bytes = fs.readFileSync(file);
-    } catch (error) {
-      throw new MarkError("Unreadable", `Could not read ${file} (${error.code ?? "error"}).`);
-    }
-    if (bytes.length > MAX_SCAN_FILE_BYTES) return;
-    const text = readsAsText(bytes);
-    if (text === null || !text.includes("@espresso-notify ")) return;
-    const { blocks, malformed } = findBlocks(text);
-    let created;
-    try {
-      created = parseCreatedHeader(text) ?? void 0;
-    } catch (error) {
-      const line2 = /^Line (\d+)/.exec(error.message);
-      malformed.push({ kind: "bad-header", line: line2 ? Number(line2[1]) : 1 });
-    }
-    if (blocks.length === 0 && malformed.length === 0 && !created) return;
-    found.push({ path: file, rel: path.relative(root, file), blocks, ...created ? { created } : {}, malformed });
-  };
-  const walk2 = (folder) => {
-    let entries;
-    try {
-      entries = fs.readdirSync(folder, { withFileTypes: true });
-    } catch (error) {
-      throw new MarkError("Unreadable", `Could not read the folder ${folder} (${error.code ?? "error"}).`);
-    }
-    for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
-      const full = path.join(folder, entry.name);
-      if (entry.isDirectory()) {
-        if (!skipFolders.has(entry.name.toLowerCase())) walk2(full);
-        continue;
-      }
-      visited += 1;
-      if (visited > MAX_SCAN_FILES) {
-        throw new MarkError("TooManyFiles", `More than ${MAX_SCAN_FILES} files under ${root}. Run the wizard in the folder of the app or give it with --app.`);
-      }
-      if (entry.isSymbolicLink()) {
-        try {
-          const real2 = fs.realpathSync(full);
-          const inside = path.relative(realRoot, real2);
-          if (inside.startsWith("..") || path.isAbsolute(inside) || !fs.statSync(real2).isFile()) continue;
-          inspect(path.join(root, inside));
-        } catch {
-        }
-      } else if (entry.isFile()) {
-        inspect(full);
-      }
-    }
-  };
-  walk2(root);
-  return found.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
-}
-
-// src/engine/markers.ts
-function renderBlock(spec, was) {
-  const indent = spec.indent ?? "";
+// src/engine/insert.ts
+var MARK_TEXT = /@espresso-notify (?:begin|end|created)(?![\w-])|espresso-notify:(?:begin|end)\b/;
+var manual = (spec, why) => ({ kind: "manual", why, snippet: spec.snippet ?? spec.body.replace(/\r?\n$/, ""), file: spec.file });
+function insertSnippet(text, spec) {
   const body = spec.body.replace(/\r?\n$/, "");
-  const sha = markHash(body);
-  const kept = was === void 0 ? "" : ` was:${Buffer.from(was, "utf8").toString("hex")}`;
-  return [commentLine(spec.comment, `@espresso-notify begin ${spec.tag} sha:${sha}${kept}`, indent), body, commentLine(spec.comment, `@espresso-notify end ${spec.tag}`, indent)].join("\n");
-}
-var manual = (spec, why) => ({ kind: "manual", why, snippet: renderBlock(spec), file: spec.file });
-function mergeBlock(text, spec) {
-  if (!TAG_PATTERN.test(spec.tag)) return manual({ ...spec, tag: "invalid" }, `"${spec.tag}" is not a tag the wizard can mark a block with.`);
-  if (spec.body.trim() === "" || /@espresso-notify (?:begin|end|created)(?![\w-])/.test(spec.body)) return manual(spec, "The lines to insert are empty or contain a mark.");
-  const { blocks, malformed } = findBlocks(text, spec.comment);
-  if (malformed.some((problem) => problem.tag === spec.tag)) {
-    return manual(spec, `The marks of "${spec.tag}" in ${spec.file} are not well formed (a begin without an end, a tag written twice or blocks inside each other).`);
+  if (body.trim() === "" || MARK_TEXT.test(body)) return manual(spec, "The lines to insert are empty or contain a mark.");
+  if (spec.present?.(text)) return { kind: "already", why: `It is already in ${spec.file}.` };
+  if (spec.anchor === null) return manual(spec, `The place for the lines was not found in ${spec.file}.`);
+  const why = spec.why ?? `add the lines to ${spec.file}`;
+  if (spec.inline) {
+    if (spec.anchor < 0 || spec.anchor > text.length) return manual(spec, `The place for the lines was not found in ${spec.file}.`);
+    const at = byteOffset(text, spec.anchor);
+    return { kind: "edit", splices: [{ start: at, end: at, text: body, why }] };
   }
-  const rendered = renderBlock(spec);
-  const existing = blocks.find((block) => block.tag === spec.tag);
-  if (existing) {
-    if (!existing.intact) return manual(spec, `The block "${spec.tag}" in ${spec.file} was edited after the wizard wrote it.`);
-    if (existing.sha === markHash(spec.body.replace(/\r?\n$/, ""))) return { kind: "already", why: `The block "${spec.tag}" is already in ${spec.file}.` };
-    const eol = neighborEol(text, existing.start);
-    const hadBreak = text.slice(existing.start, existing.end).endsWith("\n");
-    const replacement = {
-      start: byteOffset(text, existing.start),
-      end: byteOffset(text, existing.end),
-      text: withEol(rendered, eol) + (hadBreak ? eol : ""),
-      why: `update the block "${spec.tag}"`
-    };
-    return { kind: "edit", splices: [replacement] };
-  }
-  if (spec.anchor === null) return manual(spec, `The place for "${spec.tag}" was not found in ${spec.file}.`);
   try {
-    return { kind: "edit", splices: [insertionAt(text, spec.anchor, rendered, `add the block "${spec.tag}"`)] };
+    return { kind: "edit", splices: [insertionAt(text, spec.anchor, body, why)] };
   } catch (error) {
-    if (error instanceof SpliceError) return manual(spec, `The place for "${spec.tag}" in ${spec.file} is not a line of its own.`);
+    if (error instanceof SpliceError) return manual(spec, `The place for the lines in ${spec.file} is not a line of its own.`);
     throw error;
   }
 }
-function replaceWithBlock(text, spec, range2) {
-  if (!TAG_PATTERN.test(spec.tag)) return manual({ ...spec, tag: "invalid" }, `"${spec.tag}" is not a tag the wizard can mark a block with.`);
-  if (spec.body.trim() === "" || /@espresso-notify (?:begin|end|created)(?![\w-])/.test(spec.body)) return manual(spec, "The lines to insert are empty or contain a mark.");
-  const { blocks, malformed } = findBlocks(text, spec.comment);
-  if (malformed.some((problem) => problem.tag === spec.tag)) {
-    return manual(spec, `The marks of "${spec.tag}" in ${spec.file} are not well formed (a begin without an end, a tag written twice or blocks inside each other).`);
-  }
-  const existing = blocks.find((block) => block.tag === spec.tag);
-  if (existing) {
-    if (existing.intact && existing.sha === markHash(spec.body.replace(/\r?\n$/, ""))) return { kind: "already", why: `The block "${spec.tag}" is already in ${spec.file}.` };
-    return manual(spec, `The block "${spec.tag}" in ${spec.file} was edited after the wizard wrote it, or it was written for another version.`);
-  }
+function replaceRange(text, spec, range2) {
+  const body = spec.body.replace(/\r?\n$/, "");
+  if (body.trim() === "" || MARK_TEXT.test(body)) return manual(spec, "The lines to insert are empty or contain a mark.");
+  if (spec.present?.(text)) return { kind: "already", why: `It is already in ${spec.file}.` };
+  if (range2.start < 0 || range2.end > text.length || range2.end < range2.start) return manual(spec, `The place for the lines was not found in ${spec.file}.`);
   const was = text.slice(range2.start, range2.end);
   const eol = neighborEol(text, range2.start);
-  const hadBreak = was.endsWith("\n");
   const splice = {
     start: byteOffset(text, range2.start),
     end: byteOffset(text, range2.end),
-    text: withEol(renderBlock(spec, was), eol) + (hadBreak ? eol : ""),
-    why: `replace the lines with the block "${spec.tag}"`
+    text: withEol(body, eol) + (was.endsWith("\n") ? eol : ""),
+    why: spec.why ?? `replace the lines of ${spec.file}`
   };
   return { kind: "edit", splices: [splice] };
-}
-function removeBlocks(text, blocks) {
-  const splices = [];
-  const edited = [];
-  for (const block of blocks) {
-    if (!block.intact) {
-      edited.push(block);
-      continue;
-    }
-    if (block.was !== void 0) {
-      splices.push({ start: byteOffset(text, block.start), end: byteOffset(text, block.end), text: block.was, why: `put back what the block "${block.tag}" replaced` });
-      continue;
-    }
-    let start2 = block.start;
-    if (block.end === text.length && !text.slice(block.start, block.end).endsWith("\n") && start2 > 0 && text[start2 - 1] === "\n") {
-      start2 -= text[start2 - 2] === "\r" ? 2 : 1;
-    }
-    splices.push({ start: byteOffset(text, start2), end: byteOffset(text, block.end), text: "", why: `remove the block "${block.tag}"` });
-  }
-  return { splices, edited };
 }
 
 // src/js/root-component.ts
@@ -16155,10 +16026,10 @@ function filesNamed(io, dir, base) {
     const hit = findFile(entries, [`${base}${ext}`.toLowerCase()]);
     if (hit && !found.includes(hit)) found.push(hit);
   }
-  return found.map((name) => io.path.join(dir, name));
+  return found.map((name2) => io.path.join(dir, name2));
 }
-function folderNamed(io, dir, name) {
-  const hit = listDir(io, dir).find((entry) => entry.directory && entry.name.toLowerCase() === name);
+function folderNamed(io, dir, name2) {
+  const hit = listDir(io, dir).find((entry) => entry.directory && entry.name.toLowerCase() === name2);
   return hit ? io.path.join(dir, hit.name) : null;
 }
 function resolveRelative(io, from, source) {
@@ -16235,24 +16106,24 @@ function resolveExpression(node, scope) {
   }
   return unsafe("the root component is not a function the wizard can find");
 }
-function exportedExpression(program, name) {
+function exportedExpression(program, name2) {
   for (const node of program.body) {
-    if (name === "default" && node.type === "ExportDefaultDeclaration") return node.declaration;
+    if (name2 === "default" && node.type === "ExportDefaultDeclaration") return node.declaration;
     if (node.type === "ExportNamedDeclaration") {
-      if (node.declaration && name !== "default") {
+      if (node.declaration && name2 !== "default") {
         const d = node.declaration;
-        if ((d.type === "FunctionDeclaration" || d.type === "ClassDeclaration") && d.id?.name === name) return d;
+        if ((d.type === "FunctionDeclaration" || d.type === "ClassDeclaration") && d.id?.name === name2) return d;
         if (d.type === "VariableDeclaration") {
-          for (const v of d.declarations) if (v.id.type === "Identifier" && v.id.name === name) return v.init;
+          for (const v of d.declarations) if (v.id.type === "Identifier" && v.id.name === name2) return v.init;
         }
       }
       if (!node.source) {
         for (const spec of node.specifiers) {
           if (spec.type !== "ExportSpecifier") continue;
           const exported = spec.exported.type === "Identifier" ? spec.exported.name : spec.exported.value;
-          if (exported === name) return spec.local;
+          if (exported === name2) return spec.local;
         }
-      } else if (node.specifiers.some((s) => s.type === "ExportSpecifier" && (s.exported.type === "Identifier" ? s.exported.name : s.exported.value) === name)) {
+      } else if (node.specifiers.some((s) => s.type === "ExportSpecifier" && (s.exported.type === "Identifier" ? s.exported.name : s.exported.value) === name2)) {
         return unsafe("the root component is re-exported from another file");
       }
     }
@@ -16435,46 +16306,30 @@ function planHookInText(source, fn, why, importPath) {
   const { text, ast, rel: rel5, file } = source;
   const style = styleOf(text, ast.program);
   const checks = [];
-  const marks = findBlocks(text, "//");
-  const hasMark = (tag) => marks.blocks.some((b) => b.tag === tag) || marks.malformed.some((p) => p.tag === tag);
-  if (!hasMark("root-hook")) {
-    const written = hookCalls(ast.program).filter((c) => !marks.blocks.some((b) => (c.start ?? 0) >= b.start && (c.end ?? 0) <= b.end));
-    if (written.length > 0) {
-      if (!written.every(sameKey)) checks.push(`Check ${rel5}: it already calls usePushNotifications, with a key other than the one of this project. The wizard did not change it.`);
-      return { result: { kind: "already", why: `usePushNotifications is already called in ${rel5}.` }, checks };
-    }
-    const imported = [...scopeOf(ast.program).imports.keys()].includes("usePushNotifications");
-    if (imported && !hasMark("root-import")) {
-      return { result: { kind: "manual", why: `${rel5} already imports usePushNotifications but does not call it. Call it as the first line of the root component.`, snippet: snippetFor(style, importPath), file }, checks };
-    }
+  const written = hookCalls(ast.program);
+  if (written.length > 0) {
+    if (!written.every(sameKey)) checks.push(`Check ${rel5}: it already calls usePushNotifications, with a key other than the one of this project. The wizard did not change it.`);
+    return { result: { kind: "already", why: `usePushNotifications is already called in ${rel5}.` }, checks };
+  }
+  if ([...scopeOf(ast.program).imports.keys()].includes("usePushNotifications")) {
+    return { result: { kind: "manual", why: `${rel5} already imports usePushNotifications but does not call it. Call it as the first line of the root component.`, snippet: snippetFor(style, importPath), file }, checks };
   }
   const importBody = [
     `import { usePushNotifications } from ${style.quote}${HOOK_SOURCE}${style.quote}${style.semi}`,
     `import { ${KEY_NAME} } from ${style.quote}${importPath}${style.quote}${style.semi}`
   ].join("\n");
-  const needImport = !hasMark("root-import");
-  const needHook = !hasMark("root-hook");
   const failure = (reason) => ({
     result: { kind: "manual", why: `The root component was not changed: ${reason}. Add the two imports after your last import and the call as the first line of the root component of ${rel5}.`, snippet: snippetFor(style, importPath), file },
     checks
   });
-  let importPoint = null;
-  let hookPoint = null;
-  if (needImport) importPoint = importAnchor(text, ast.program);
-  if (needHook) hookPoint = why ? unsafe(why) : fn ? hookAnchor(text, fn) : unsafe("no root component was found");
-  if (importPoint !== null && isUnsafe(importPoint)) return failure(importPoint.why);
-  if (hookPoint !== null && isUnsafe(hookPoint)) return failure(hookPoint.why);
-  const importSpec = { file: rel5, tag: "root-import", comment: "//", anchor: typeof importPoint === "number" ? importPoint : null, body: importBody };
-  const hookIndent = hookPoint && !isUnsafe(hookPoint) ? hookPoint.indent : "";
-  const hookSpec = {
-    file: rel5,
-    tag: "root-hook",
-    comment: "//",
-    anchor: hookPoint && !isUnsafe(hookPoint) ? hookPoint.anchor : null,
-    body: `${hookIndent}usePushNotifications({ projectId: ${KEY_NAME} })${style.semi}`,
-    indent: hookIndent
-  };
-  const results = [mergeBlock(text, importSpec), mergeBlock(text, hookSpec)];
+  const importPoint = importAnchor(text, ast.program);
+  const hookPoint = why ? unsafe(why) : fn ? hookAnchor(text, fn) : unsafe("no root component was found");
+  if (isUnsafe(importPoint)) return failure(importPoint.why);
+  if (isUnsafe(hookPoint)) return failure(hookPoint.why);
+  const results = [
+    insertSnippet(text, { file: rel5, anchor: importPoint, body: importBody, why: "import the hook and the key" }),
+    insertSnippet(text, { file: rel5, anchor: hookPoint.anchor, body: `${hookPoint.indent}usePushNotifications({ projectId: ${KEY_NAME} })${style.semi}`, why: "call the hook first in the root component" })
+  ];
   return { result: combine(results, rel5), checks };
 }
 function planRootComponent(io, root, kind, input) {
@@ -16511,18 +16366,18 @@ function resolveInside(io, root, base, raw) {
   return unsafe("the app folder cannot be read");
 }
 function readBounded(io, file, max = MAX_SOURCE_BYTES) {
-  const name = io.path.basename(file);
+  const name2 = io.path.basename(file);
   let bytes;
   try {
-    if (io.fs.statSync(file).size > max) return unsafe(`${name} is larger than 1 MiB`);
+    if (io.fs.statSync(file).size > max) return unsafe(`${name2} is larger than 1 MiB`);
     bytes = io.fs.readFileSync(file);
   } catch {
-    return unsafe(`${name} could not be read`);
+    return unsafe(`${name2} could not be read`);
   }
-  if (bytes.length > max) return unsafe(`${name} is larger than 1 MiB`);
-  if (bytes.includes(0)) return unsafe(`${name} is not a text file`);
+  if (bytes.length > max) return unsafe(`${name2} is larger than 1 MiB`);
+  if (bytes.includes(0)) return unsafe(`${name2} is not a text file`);
   const text = bytes.toString("utf8");
-  if (!Buffer.from(text, "utf8").equals(bytes)) return unsafe(`${name} is not saved as UTF-8 text`);
+  if (!Buffer.from(text, "utf8").equals(bytes)) return unsafe(`${name2} is not saved as UTF-8 text`);
   return text;
 }
 function readInside(io, root, rel5) {
@@ -16565,7 +16420,7 @@ function angularWorkspace(io, root) {
   const all = json?.projects;
   if (all === null || typeof all !== "object") return { ...EMPTY, projects: [] };
   const apps = Object.entries(all).filter(([, project]) => project !== null && typeof project === "object" && (project.projectType === void 0 || project.projectType === "application"));
-  const result = { ...EMPTY, projects: apps.map(([name]) => name) };
+  const result = { ...EMPTY, projects: apps.map(([name2]) => name2) };
   const first = apps[0]?.[1];
   if (!first) return result;
   const { assets, options, serve, hasServerTarget } = rootedAt(first);
@@ -16623,8 +16478,8 @@ var REACT_ROUTER_FLOOR = 7;
 var ASTRO_FLOOR = 4;
 var SOLIDSTART_FLOOR = 1;
 var detectedMessage = (web) => web.framework === "plain" ? "Detected a web page without a bundler." : `Detected a web app (${web.label}).`;
-var NAMES = (deps, ...names) => names.some((name) => deps[name] !== void 0);
-var PREFIX = (deps, prefix) => Object.keys(deps).some((name) => name.startsWith(prefix));
+var NAMES = (deps, ...names) => names.some((name2) => deps[name2] !== void 0);
+var PREFIX = (deps, prefix) => Object.keys(deps).some((name2) => name2.startsWith(prefix));
 var OTHER_FRAMEWORKS = ["gatsby", "@docusaurus/core", "@11ty/eleventy", "@builder.io/qwik", "@builder.io/qwik-city"];
 var OTHER_LABELS = [["gatsby", "Gatsby"], ["@docusaurus/core", "Docusaurus"], ["@11ty/eleventy", "Eleventy"], ["@builder.io/qwik-city", "Qwik City"], ["@builder.io/qwik", "Qwik"]];
 var OTHER_BUNDLERS = ["webpack", "parcel", "esbuild", "rollup", "@rspack/core", "@rsbuild/core", "snowpack"];
@@ -16646,18 +16501,18 @@ function frameworkOf(deps) {
 var UI_PACKAGES = [["react", "react"], ["preact", "preact"], ["vue", "vue"], ["svelte", "svelte"], ["solid", "solid-js"]];
 var UI_LABELS = { react: "React", preact: "Preact", vue: "Vue", svelte: "Svelte", solid: "Solid" };
 function uiOf(deps) {
-  const found = UI_PACKAGES.filter(([, name]) => deps[name] !== void 0).map(([ui]) => ui);
+  const found = UI_PACKAGES.filter(([, name2]) => deps[name2] !== void 0).map(([ui]) => ui);
   return found.length === 1 ? found[0] : null;
 }
 var viteLabel = (ui) => ui === null || ui === "react" ? FRAMEWORK_LABELS.vite : `${FRAMEWORK_LABELS.vite} + ${UI_LABELS[ui]}`;
 var ABSENT = { kind: "absent" };
 var DYNAMIC = { kind: "dynamic" };
 var keyName = (key) => key.type === "Identifier" ? key.name : key.type === "StringLiteral" ? key.value : null;
-function topLevelValue(program, name) {
+function topLevelValue(program, name2) {
   for (const node of program.body) {
     const declaration = node.type === "ExportNamedDeclaration" && node.declaration ? node.declaration : node;
     if (declaration.type !== "VariableDeclaration") continue;
-    for (const declarator of declaration.declarations) if (declarator.id.type === "Identifier" && declarator.id.name === name) return declarator.init ?? null;
+    for (const declarator of declaration.declarations) if (declarator.id.type === "Identifier" && declarator.id.name === name2) return declarator.init ?? null;
   }
   return null;
 }
@@ -16730,15 +16585,15 @@ function lookupInText(text, path) {
   return new RegExp(`(?:^|[\\s,{])['"]?${key}['"]?\\s*[:,}]`, "m").test(text) ? DYNAMIC : ABSENT;
 }
 function setting(io, folder, names, path) {
-  const name = findFile(listDir(io, folder), names);
-  if (!name) return ABSENT;
-  const file = io.path.join(folder, name);
+  const name2 = findFile(listDir(io, folder), names);
+  if (!name2) return ABSENT;
+  const file = io.path.join(folder, name2);
   const source = loadInside(io, folder, file);
   if (!isUnsafe(source)) {
     const object = configObject(source.ast.program);
     if (object) return lookupObject(object, path, source.ast.program);
   }
-  const text = readInside(io, folder, name);
+  const text = readInside(io, folder, name2);
   return typeof text === "string" ? lookupInText(text, path) : ABSENT;
 }
 function lookupObject(object, path, program) {
@@ -16772,8 +16627,8 @@ function folderIn(io, root, ...parts) {
   }
   return dir;
 }
-function majorOf(io, root, name, deps) {
-  return installedVersion(io, root, name)?.major ?? majorFromRange(deps[name]);
+function majorOf(io, root, name2, deps) {
+  return installedVersion(io, root, name2)?.major ?? majorFromRange(deps[name2]);
 }
 var DEV_PORTS = {
   next: 3e3,
@@ -16792,8 +16647,8 @@ var DEV_PORTS = {
 };
 function portFromScripts(pkg) {
   const scripts = pkg?.scripts ?? {};
-  for (const name of ["dev", "start", "serve"]) {
-    const script = scripts[name];
+  for (const name2 of ["dev", "start", "serve"]) {
+    const script = scripts[name2];
     if (typeof script !== "string") continue;
     const found = /(?:--port(?:=|\s+)|\s-p(?:=|\s*))(\d{2,5})\b/.exec(script);
     if (found) {
@@ -16803,8 +16658,8 @@ function portFromScripts(pkg) {
   }
   return null;
 }
-var portOf = (literal) => literal.kind === "value" && typeof literal.value === "number" && literal.value > 0 && literal.value < 65536 ? literal.value : null;
-var baseOf = (literal) => literal.kind === "value" && typeof literal.value === "string" && literal.value !== "" && literal.value !== "/" ? literal.value : null;
+var portOf = (literal2) => literal2.kind === "value" && typeof literal2.value === "number" && literal2.value > 0 && literal2.value < 65536 ? literal2.value : null;
+var baseOf = (literal2) => literal2.kind === "value" && typeof literal2.value === "string" && literal2.value !== "" && literal2.value !== "/" ? literal2.value : null;
 function moduleScripts(io, root) {
   const html = readInside(io, root, "index.html");
   if (typeof html !== "string") return [];
@@ -16840,9 +16695,9 @@ function viteRootIsApp(io, root, value) {
   return target === io.path.resolve(root);
 }
 function vuePages(io, root) {
-  const name = findFile(listDir(io, root), CONFIG_NAMES("vue"));
-  if (!name) return { kind: "none" };
-  const source = loadInside(io, root, io.path.join(root, name));
+  const name2 = findFile(listDir(io, root), CONFIG_NAMES("vue"));
+  if (!name2) return { kind: "none" };
+  const source = loadInside(io, root, io.path.join(root, name2));
   if (isUnsafe(source)) return { kind: "none" };
   const config = configObject(source.ast.program);
   const pages = config?.properties.find((p) => p.type === "ObjectProperty" && keyName(p.key) === "pages");
@@ -17069,7 +16924,7 @@ function detectWeb(io, root, pkg, explicit = false) {
       break;
     }
     case "other": {
-      const named = OTHER_LABELS.find(([name]) => deps[name] !== void 0);
+      const named = OTHER_LABELS.find(([name2]) => deps[name2] !== void 0);
       if (named) detection.label = named[1];
       if (deps.gatsby !== void 0) {
         detection.publicDir = "static";
@@ -17097,9 +16952,9 @@ function isWebApp(io, dir, pkg) {
   if (framework === null || framework === "other") return false;
   const entries = listDir(io, dir);
   const has = (...names) => findFile(entries, names) !== void 0;
-  const folder = (...names) => names.some((name) => findFolder(entries, name) !== void 0);
+  const folder = (...names) => names.some((name2) => findFolder(entries, name2) !== void 0);
   const src = findFolder(entries, "src");
-  const inSrc = (name) => src ? findFolder(listDir(io, io.path.join(dir, src)), name) !== void 0 : false;
+  const inSrc = (name2) => src ? findFolder(listDir(io, io.path.join(dir, src)), name2) !== void 0 : false;
   switch (framework) {
     case "next":
       return folder("app", "pages") || inSrc("app") || inSrc("pages") || has(...CONFIG_NAMES("next"));
@@ -17141,7 +16996,7 @@ var SKIP = /* @__PURE__ */ new Set(["node_modules", ".git"]);
 function isMonorepoRoot(io, dir) {
   const pkg = readPackage(io, dir);
   if (pkg && pkg.workspaces !== void 0) return true;
-  return ROOT_MARKERS.some((name) => isFile(io, io.path.join(dir, name)));
+  return ROOT_MARKERS.some((name2) => isFile(io, io.path.join(dir, name2)));
 }
 function workspaceGlobs(io, dir) {
   const globs = [];
@@ -17180,15 +17035,15 @@ function expand(io, root, glob) {
   const base = io.path.join(root, ...clean2.slice(0, star).split("/"));
   const deep = clean2.endsWith("/**");
   const found = [];
-  const walk2 = (folder, depth) => {
+  const walk3 = (folder, depth) => {
     for (const entry of listDir(io, folder)) {
       if (!entry.directory || SKIP.has(entry.name)) continue;
       const full = io.path.join(folder, entry.name);
       found.push(full);
-      if (deep && depth < 3) walk2(full, depth + 1);
+      if (deep && depth < 3) walk3(full, depth + 1);
     }
   };
-  walk2(base, 1);
+  walk3(base, 1);
   return found;
 }
 function appCandidates(io, root, filter = "all") {
@@ -17225,8 +17080,8 @@ var CONFLICTING_PUSH = [
 ];
 function pushLibraries(dependencies) {
   const names = Object.keys(dependencies);
-  const compatible = COMPATIBLE_PUSH.filter((name) => names.includes(name));
-  const conflicting = CONFLICTING_PUSH.filter((name) => names.includes(name));
+  const compatible = COMPATIBLE_PUSH.filter((name2) => names.includes(name2));
+  const conflicting = CONFLICTING_PUSH.filter((name2) => names.includes(name2));
   const provider = names.includes("expo-notifications") ? "expo-notifications" : names.includes("@react-native-firebase/messaging") ? "@react-native-firebase/messaging" : null;
   return { compatible, conflicting, provider };
 }
@@ -17284,7 +17139,7 @@ async function chooseOne(io, question, choices) {
   choices.forEach((choice, index) => io.out(`  ${index + 1}) ${choice}
 `));
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const answer = (await io.ask(`${question} [1-${choices.length}] `)).trim();
+    const answer = (await io.ask(`${question} [1-${choices.length}] `, choices.length <= 9 ? { keys: choices.map((_, i) => String(i + 1)), enter: "" } : void 0)).trim();
     if (answer === "") return null;
     const n = Number(answer);
     if (Number.isInteger(n) && n >= 1 && n <= choices.length) return n - 1;
@@ -17394,6 +17249,319 @@ async function detectProject(io, options, forced) {
 // src/engine/undo.ts
 var import_parser2 = __toESM(require_lib());
 
+// src/engine/created.ts
+var rules = [];
+function registerCreated(rule) {
+  if (!rules.some((r) => r.id === rule.id)) rules.push(rule);
+  return () => {
+    const at = rules.indexOf(rule);
+    if (at >= 0) rules.splice(at, 1);
+  };
+}
+var folderOf = (rel5) => rel5.split("/").slice(0, -1).join("/");
+function createdFile(rel5, text, context = null) {
+  for (const rule of rules) {
+    if (!rule.path.test(rel5)) continue;
+    if (rule.claims && !rule.claims(text)) return null;
+    const proven = rule.matches(text, rel5, context);
+    if (!proven && rule.shared) return null;
+    const own2 = typeof rule.ownFolder === "function" ? rule.ownFolder(rel5) : rule.ownFolder === true;
+    return { id: rule.id, proven, folder: own2 ? folderOf(rel5) : null };
+  }
+  return null;
+}
+
+// src/engine/marks.ts
+var import_node_crypto3 = require("node:crypto");
+var MarkError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+    this.name = "MarkError";
+  }
+};
+function markHash(body) {
+  const normalized = body.split(/\r\n|\r|\n/).map((line2) => line2.trim()).filter((line2) => line2 !== "").join("\n");
+  return (0, import_node_crypto3.createHash)("sha256").update(normalized, "utf8").digest("hex").slice(0, 12);
+}
+var MARK_START = /^[ \t]*(\/\/|#|<!--|\{\/\*)[ \t]*@espresso-notify (begin|end|created)(?![\w-])(.*)$/;
+function readMark(line2) {
+  const start2 = MARK_START.exec(line2);
+  if (!start2) return null;
+  const comment = start2[1];
+  const kind = start2[2];
+  let rest = start2[3].replace(/[ \t]+$/, "");
+  let closed = true;
+  if (comment === "<!--") {
+    closed = rest.endsWith("-->");
+    if (closed) rest = rest.slice(0, -3).replace(/[ \t]+$/, "");
+  } else if (comment === "{/*") {
+    closed = rest.endsWith("*/}");
+    if (closed) rest = rest.slice(0, -3).replace(/[ \t]+$/, "");
+  } else if (rest.includes("-->")) {
+    closed = false;
+  }
+  const bad2 = { kind, comment, bad: true };
+  if (!closed) return bad2;
+  if (kind === "begin") {
+    const m2 = /^ ([a-z0-9]+(?:-[a-z0-9]+)*) sha:([0-9a-f]{12})(?: was:((?:[0-9a-f]{2})+))?$/.exec(rest);
+    return m2 ? { kind, comment, tag: m2[1], sha: m2[2], ...m2[3] !== void 0 ? { was: Buffer.from(m2[3], "hex").toString("utf8") } : {}, bad: false } : bad2;
+  }
+  if (kind === "end") {
+    const m2 = /^ ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(rest);
+    return m2 ? { kind, comment, tag: m2[1], bad: false } : bad2;
+  }
+  const m = /^ sha:([0-9a-f]{12}) dir:(new|existing)$/.exec(rest);
+  return m ? { kind, comment, sha: m[1], dir: m[2], bad: false } : bad2;
+}
+function linesWithOffsets(text) {
+  const lines = [];
+  let offset = 0;
+  for (const raw of text.match(/[^\n]*\n|[^\n]+/g) ?? []) {
+    const skip = offset === 0 && raw.startsWith("\uFEFF") ? 1 : 0;
+    lines.push({ text: raw.slice(skip).replace(/\r?\n$/, ""), start: offset + skip, end: offset + raw.length, number: lines.length + 1 });
+    offset += raw.length;
+  }
+  return lines;
+}
+function stripMarkLines(text) {
+  const result = { splices: [], bad: [] };
+  if (!text.includes("@espresso-notify ")) return result;
+  const bytes = (char) => Buffer.byteLength(text.slice(0, char), "utf8");
+  for (const line2 of linesWithOffsets(text)) {
+    const mark = readMark(line2.text);
+    if (!mark) continue;
+    if (mark.bad) {
+      result.bad.push(line2.number);
+      continue;
+    }
+    let start2 = line2.start;
+    const lastWithoutBreak = line2.end === text.length && !text.endsWith("\n");
+    if (lastWithoutBreak && start2 > 0 && text[start2 - 1] === "\n") start2 -= start2 > 1 && text[start2 - 2] === "\r" ? 2 : 1;
+    const previous = result.splices[result.splices.length - 1];
+    const from = Math.max(bytes(start2), previous ? previous.end : 0);
+    result.splices.push({ start: from, end: bytes(line2.end), text: "", why: `drop the ${mark.kind} mark the wizard of 0.2.0 left` });
+  }
+  return result;
+}
+function parseCreatedHeader(text) {
+  for (const line2 of linesWithOffsets(text)) {
+    const mark = readMark(line2.text);
+    if (!mark || mark.kind !== "created") continue;
+    if (mark.bad) throw new MarkError("MalformedHeader", `Line ${line2.number} starts an @espresso-notify header but is not written the way the wizard writes it.`);
+    return { sha: mark.sha, dir: mark.dir, intact: markHash(text.slice(line2.end)) === mark.sha, start: line2.start, end: line2.end };
+  }
+  return null;
+}
+function findBlocks(text, comment) {
+  const malformed = [];
+  const spoiled = /* @__PURE__ */ new Set();
+  const finished = [];
+  const open = [];
+  const problem = (kind, line2, tag) => {
+    malformed.push(tag === void 0 ? { kind, line: line2.number } : { kind, tag, line: line2.number });
+    if (tag !== void 0) spoiled.add(tag);
+  };
+  for (const line2 of linesWithOffsets(text)) {
+    const mark = readMark(line2.text);
+    if (!mark || mark.kind === "created" || comment && mark.comment !== comment) continue;
+    if (mark.bad) {
+      problem("bad-mark", line2);
+    } else if (mark.kind === "begin") {
+      if (open.length > 0) {
+        for (const outer of open) {
+          outer.nested = true;
+          problem("nested", outer.line, outer.tag);
+        }
+        problem("nested", line2, mark.tag);
+      }
+      open.push({ tag: mark.tag, sha: mark.sha, ...mark.was !== void 0 ? { was: mark.was } : {}, line: line2, bodyStart: line2.end, nested: open.length > 0 });
+    } else {
+      const top = open.pop();
+      if (!top) {
+        problem("orphan-end", line2, mark.tag);
+      } else if (top.tag !== mark.tag) {
+        problem("mismatched-end", line2, mark.tag);
+        problem("mismatched-end", top.line, top.tag);
+      } else if (!top.nested) {
+        const body = text.slice(top.bodyStart, line2.start);
+        const bodyHash = markHash(body);
+        finished.push({ tag: top.tag, sha: top.sha, start: top.line.start, end: line2.end, body, bodyHash, intact: bodyHash === top.sha, line: top.line.number, ...top.was !== void 0 ? { was: top.was } : {} });
+      }
+    }
+  }
+  for (const left of open) problem("unclosed", left.line, left.tag);
+  const count = /* @__PURE__ */ new Map();
+  for (const block of finished) count.set(block.tag, (count.get(block.tag) ?? 0) + 1);
+  for (const block of finished) {
+    if ((count.get(block.tag) ?? 0) > 1 && !malformed.some((p) => p.kind === "duplicate-tag" && p.tag === block.tag)) {
+      malformed.push({ kind: "duplicate-tag", tag: block.tag, line: block.line });
+      spoiled.add(block.tag);
+    }
+  }
+  malformed.sort((a, b) => a.line - b.line);
+  return { blocks: finished.filter((block) => !spoiled.has(block.tag)).sort((a, b) => a.start - b.start), malformed };
+}
+var SCAN_SKIP_FOLDERS = ["node_modules", ".git", "Pods", "build", ".gradle", "DerivedData", ".expo", "dist", ".espresso-notify-backup"];
+var SCAN_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".swift", ".m", ".mm", ".h", ".gradle", ".kts", ".plist", ".entitlements", ".xml", ".pbxproj"];
+var MAX_SCAN_FILE_BYTES = 1024 * 1024;
+var MAX_SCAN_FILES = 5e4;
+var skipFolders = new Set(SCAN_SKIP_FOLDERS.map((name2) => name2.toLowerCase()));
+var extensions = new Set(SCAN_EXTENSIONS);
+function readsAsText(bytes) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+async function scanMarks(io, root) {
+  const { fs, path } = io;
+  let realRoot = root;
+  try {
+    realRoot = fs.realpathSync(root);
+  } catch {
+  }
+  const found = [];
+  const seen = /* @__PURE__ */ new Set();
+  let visited = 0;
+  const inspect = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const name2 = path.basename(file);
+    const extension = path.extname(name2).toLowerCase();
+    if (!extensions.has(extension) && name2 !== "Podfile") return;
+    let bytes;
+    try {
+      if (fs.statSync(file).size > MAX_SCAN_FILE_BYTES) return;
+      bytes = fs.readFileSync(file);
+    } catch (error) {
+      throw new MarkError("Unreadable", `Could not read ${file} (${error.code ?? "error"}).`);
+    }
+    if (bytes.length > MAX_SCAN_FILE_BYTES) return;
+    const text = readsAsText(bytes);
+    if (text === null || !text.includes("@espresso-notify ")) return;
+    const { blocks, malformed } = findBlocks(text);
+    let created;
+    try {
+      created = parseCreatedHeader(text) ?? void 0;
+    } catch (error) {
+      const line2 = /^Line (\d+)/.exec(error.message);
+      malformed.push({ kind: "bad-header", line: line2 ? Number(line2[1]) : 1 });
+    }
+    if (blocks.length === 0 && malformed.length === 0 && !created) return;
+    found.push({ path: file, rel: path.relative(root, file), blocks, ...created ? { created } : {}, malformed });
+  };
+  const walk3 = (folder) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(folder, { withFileTypes: true });
+    } catch (error) {
+      throw new MarkError("Unreadable", `Could not read the folder ${folder} (${error.code ?? "error"}).`);
+    }
+    for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (!skipFolders.has(entry.name.toLowerCase())) walk3(full);
+        continue;
+      }
+      visited += 1;
+      if (visited > MAX_SCAN_FILES) {
+        throw new MarkError("TooManyFiles", `More than ${MAX_SCAN_FILES} files under ${root}. Run the wizard in the folder of the app or give it with --app.`);
+      }
+      if (entry.isSymbolicLink()) {
+        try {
+          const real2 = fs.realpathSync(full);
+          const inside = path.relative(realRoot, real2);
+          if (inside.startsWith("..") || path.isAbsolute(inside) || !fs.statSync(real2).isFile()) continue;
+          inspect(path.join(root, inside));
+        } catch {
+        }
+      } else if (entry.isFile()) {
+        inspect(full);
+      }
+    }
+  };
+  walk3(root);
+  return found.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+
+// src/engine/owned.ts
+var recognisers = [];
+function registerRecogniser(recogniser) {
+  if (!recognisers.some((r) => r.name === recogniser.name)) recognisers.push(recogniser);
+  return () => {
+    const at = recognisers.indexOf(recogniser);
+    if (at >= 0) recognisers.splice(at, 1);
+  };
+}
+function recognise(rel5, text) {
+  return recognisers.filter((r) => r.applies(rel5)).flatMap((r) => r.find(text, rel5));
+}
+function tracesIn(rel5, text, owned) {
+  return recognisers.filter((r) => r.applies(rel5) && r.traces).flatMap((r) => r.traces(text, rel5, owned));
+}
+var lineStartOf = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
+var lineEndOf = (text, at) => {
+  const newline = text.indexOf("\n", at);
+  return newline < 0 ? text.length : newline + 1;
+};
+function wholeLines(text, start2, end) {
+  const from = lineStartOf(text, start2);
+  if (text.slice(from, start2).trim() !== "") return null;
+  const to = lineEndOf(text, end);
+  if (text.slice(end, to).replace(/[;\s]/g, "") !== "") return null;
+  return { start: from, end: to };
+}
+function linesOf2(text) {
+  const lines = [];
+  let offset = 0;
+  for (const raw of text.match(/[^\n]*\n|[^\n]+/g) ?? []) {
+    lines.push({ text: raw.replace(/\r?\n$/, ""), start: offset, end: offset + raw.length });
+    offset += raw.length;
+  }
+  return lines;
+}
+var genericLine = (id, line2) => ({ id, class: "generic", start: line2.start, end: line2.end, snippet: line2.text.trim() });
+function removal(text, owned, why = "remove what the wizard added") {
+  const sorted = [...owned].sort((a, b) => a.start - b.start || b.end - a.end);
+  const splices = [];
+  let reached = 0;
+  for (const item of sorted) {
+    if (item.start < reached) continue;
+    let start2 = item.start;
+    if (item.end === text.length && !text.endsWith("\n") && item.text === void 0 && start2 > 0 && text[start2 - 1] === "\n") {
+      start2 -= start2 > 1 && text[start2 - 2] === "\r" ? 2 : 1;
+      if (start2 < reached) start2 = reached;
+    }
+    splices.push({ start: byteOffset(text, start2), end: byteOffset(text, item.end), text: item.text ?? "", why: `${why} (${item.id})` });
+    reached = item.end;
+  }
+  return splices;
+}
+
+// src/engine/markers.ts
+function removeBlocks(text, blocks) {
+  const splices = [];
+  const edited = [];
+  for (const block of blocks) {
+    if (!block.intact) {
+      edited.push(block);
+      continue;
+    }
+    if (block.was !== void 0) {
+      splices.push({ start: byteOffset(text, block.start), end: byteOffset(text, block.end), text: block.was, why: `put back what the block "${block.tag}" replaced` });
+      continue;
+    }
+    let start2 = block.start;
+    if (block.end === text.length && !text.slice(block.start, block.end).endsWith("\n") && start2 > 0 && text[start2 - 1] === "\n") {
+      start2 -= text[start2 - 2] === "\r" ? 2 : 1;
+    }
+    splices.push({ start: byteOffset(text, start2), end: byteOffset(text, block.end), text: "", why: `remove the block "${block.tag}"` });
+  }
+  return { splices, edited };
+}
+
 // src/engine/legacy-marks.ts
 var LEGACY_COPIES_FOLDER = ".espresso-notify-backup";
 var LINE = /^[ \t]*(?:\/\/|#|<!--)[ \t]*espresso-notify:(begin|end)(?:[ \t]+([a-z0-9][a-z0-9-]*))?[ \t]*(?:-->)?[ \t]*$/;
@@ -17434,7 +17602,7 @@ function legacyDecision(text, item) {
     return manual13(`it has ${LEGACY_NOTICE} and a block of this version for the same item, so the marks cannot be trusted and the wizard inserted nothing. Remove one of them (\`git diff\` shows what each wrote).`);
   }
   const found = new Set(legacy.map((block) => block.name));
-  const missing = item.names.filter((name) => !found.has(name));
+  const missing = item.names.filter((name2) => !found.has(name2));
   if (missing.length > 0) {
     return manual13(`it has ${LEGACY_NOTICE} for ${[...found].join(", ")} but not for ${missing.join(", ")}, so the wizard did not add to it.`);
   }
@@ -17442,10 +17610,10 @@ function legacyDecision(text, item) {
 }
 var legacyChecks = (items) => items.flatMap((item) => item.result.kind === "already" && item.result.why.includes(LEGACY_NOTICE) ? [`Check ${item.result.why}`] : []);
 var extensions2 = new Set(SCAN_EXTENSIONS);
-var skipped = new Set(SCAN_SKIP_FOLDERS.map((name) => name.toLowerCase()));
+var skipped = new Set(SCAN_SKIP_FOLDERS.map((name2) => name2.toLowerCase()));
 function* candidates(io, root) {
   let visited = 0;
-  const walk2 = function* (folder) {
+  const walk3 = function* (folder) {
     let entries;
     try {
       entries = io.fs.readdirSync(folder, { withFileTypes: true });
@@ -17457,13 +17625,13 @@ function* candidates(io, root) {
       if (visited > MAX_SCAN_FILES) return;
       const full = io.path.join(folder, entry.name);
       if (entry.isDirectory()) {
-        if (!skipped.has(entry.name.toLowerCase())) yield* walk2(full);
+        if (!skipped.has(entry.name.toLowerCase())) yield* walk3(full);
       } else if (entry.isFile() && (entry.name === "Podfile" || extensions2.has(io.path.extname(entry.name).toLowerCase()))) {
         yield full;
       }
     }
   };
-  yield* walk2(root);
+  yield* walk3(root);
 }
 var kindOf = (file) => /\.(?:plist|entitlements|xml)$/i.test(file) ? "xml" : "none";
 var legacyUndoHandler = {
@@ -17623,8 +17791,8 @@ function withoutAstroScripts(text, blocks, splices) {
 function fromMarks(io, root, marked) {
   const item = { file: marked.path, rel: marked.rel, auto: [], asks: [], manual: [], check: kindOf2(marked.path), tags: [] };
   for (const problem of marked.malformed) item.manual.push({ why: `${marked.rel}: ${describe(problem)}; the file is left as it is` });
-  const read = readText2(io, marked.path);
-  if (!read) {
+  const read2 = readText2(io, marked.path);
+  if (!read2) {
     item.manual.push({ why: `${marked.rel} could not be read` });
     return item;
   }
@@ -17632,12 +17800,12 @@ function fromMarks(io, root, marked) {
     item.remove = { proven: marked.created.intact, folder: marked.created.dir === "new" };
     return item;
   }
-  const { blocks } = findBlocks(read.text);
-  const { splices, edited } = removeBlocks(read.text, blocks);
-  item.auto = /\.astro$/i.test(marked.path) ? withoutAstroScripts(read.text, blocks.filter((block) => block.intact), splices) : splices;
+  const { blocks } = findBlocks(read2.text);
+  const { splices, edited } = removeBlocks(read2.text, blocks);
+  item.auto = /\.astro$/i.test(marked.path) ? withoutAstroScripts(read2.text, blocks.filter((block) => block.intact), splices) : splices;
   item.tags = blocks.filter((block) => block.intact).map((block) => block.tag);
   if (edited.length > 0) {
-    const asAsked = removeBlocks(read.text, edited.map((block) => ({ ...block, intact: true }))).splices;
+    const asAsked = removeBlocks(read2.text, edited.map((block) => ({ ...block, intact: true }))).splices;
     item.asks.push({
       splices: asAsked,
       why: `${marked.rel}: the block ${edited.map((block) => `"${block.tag}"`).join(", ")} was edited after the wizard wrote it`,
@@ -17646,19 +17814,71 @@ function fromMarks(io, root, marked) {
   }
   return item;
 }
-function fromJson(io, root, entries, otherMarks) {
+function fromCode(io, root, taken) {
+  const files = [];
+  const skip = new Set(SCAN_SKIP_FOLDERS.map((name2) => name2.toLowerCase()));
+  const extensions3 = new Set(SCAN_EXTENSIONS);
+  let visited = 0;
+  const inspect = (file) => {
+    if (taken.has(io.path.resolve(file))) return;
+    const rel5 = io.path.relative(root, file).split(io.path.sep).join("/");
+    let text;
+    try {
+      if (io.fs.statSync(file).size > MAX_SCAN_FILE_BYTES) return;
+      text = decoder().decode(io.fs.readFileSync(file));
+    } catch {
+      return;
+    }
+    const created = createdFile(rel5, text, { io, root });
+    if (created) {
+      files.push({ file, rel: rel5, auto: [], asks: [], manual: [], check: "none", remove: { proven: created.proven, folder: created.folder !== null } });
+      return;
+    }
+    const owned = recognise(rel5, text);
+    const traces = tracesIn(rel5, text, owned);
+    if (owned.length === 0 && traces.length === 0) return;
+    const item = { file, rel: rel5, auto: removal(text, owned.filter((o) => o.class === "distinctive")), asks: [], manual: [], check: kindOf2(file) };
+    for (const trace of traces) {
+      item.manual.push({ why: `${rel5}, line ${trace.line}: this is not written the way the wizard writes it, so it was left as it is; remove it by hand if you no longer want it`, snippet: trace.text });
+    }
+    for (const line2 of owned.filter((o) => o.class === "generic")) {
+      item.asks.push({ splices: removal(text, [line2]), why: `${rel5}: nothing proves the wizard added \`${line2.snippet}\` (people write it by hand too)`, snippet: line2.snippet });
+    }
+    files.push(item);
+  };
+  const walk3 = (folder) => {
+    let entries;
+    try {
+      entries = io.fs.readdirSync(folder, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+      visited += 1;
+      if (visited > MAX_SCAN_FILES) return;
+      const full = io.path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (!skip.has(entry.name.toLowerCase())) walk3(full);
+      } else if (entry.isFile() && (entry.name === "Podfile" || extensions3.has(io.path.extname(entry.name).toLowerCase()))) {
+        inspect(full);
+      }
+    }
+  };
+  walk3(root);
+  return files;
+}
+function fromJson(io, root, entries) {
   const files = [];
   for (const wanted of ["app.config.json", "app.json"]) {
-    const name = findFile(entries, [wanted]);
-    if (!name) continue;
-    const file = io.path.join(root, name);
-    const read = readText2(io, file);
-    if (!read || !read.text.includes(JSON.stringify(PLUGIN))) continue;
-    const result = removePluginFromJsonText(read.text, name);
-    const item = { file, rel: name, auto: [], asks: [], manual: [], check: "json" };
+    const name2 = findFile(entries, [wanted]);
+    if (!name2) continue;
+    const file = io.path.join(root, name2);
+    const read2 = readText2(io, file);
+    if (!read2 || !read2.text.includes(JSON.stringify(PLUGIN))) continue;
+    const result = removePluginFromJsonText(read2.text, name2);
+    const item = { file, rel: name2, auto: [], asks: [], manual: [], check: "json" };
     if (result.kind === "edit") {
-      if (otherMarks) item.auto = result.splices;
-      else item.asks.push({ splices: result.splices, why: `${name}: the plugin line is the only trace of the wizard, and it may have been written by hand`, snippet: JSON.stringify(PLUGIN) });
+      item.auto = result.splices;
     } else if (result.kind === "manual") {
       item.manual.push({ why: result.why, snippet: result.snippet });
     } else {
@@ -17695,12 +17915,12 @@ function insideGit(io, root) {
   }
 }
 function packagesIn(io, root) {
-  const read = readText2(io, io.path.join(root, "package.json"));
-  if (!read) return [];
+  const read2 = readText2(io, io.path.join(root, "package.json"));
+  if (!read2) return [];
   try {
-    const json = JSON.parse(read.text.replace(/^﻿/, ""));
+    const json = JSON.parse(read2.text.replace(/^﻿/, ""));
     const listed = { ...json.dependencies, ...json.devDependencies };
-    return WIZARD_PACKAGES.filter((name) => name in listed);
+    return WIZARD_PACKAGES.filter((name2) => name2 in listed);
   } catch {
     return [];
   }
@@ -17746,15 +17966,16 @@ async function undo(io, args) {
   }
   const files = marked.map((entry) => fromMarks(io, root, entry));
   for (const handler of handlers) files.push(...await handler.collect(io, root));
+  files.push(...fromCode(io, root, new Set(files.map((item) => io.path.resolve(item.file)))));
   let entries = [];
   try {
     entries = io.fs.readdirSync(root, { withFileTypes: true }).map((entry) => ({ name: entry.name, directory: entry.isDirectory() }));
   } catch {
   }
-  files.push(...fromJson(io, root, entries, files.length > 0));
+  files.push(...fromJson(io, root, entries));
   files.sort((a, b) => a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0);
   if (files.length === 0) {
-    out(`There is nothing to undo: the wizard left no marks under ${root}.
+    out(`There is nothing to undo: nothing the wizard adds was found under ${root}.
 `);
     out("If you changed files since, `git status` lists them and `git checkout -- <files>` puts a file back as of the last commit.\n");
     return 1;
@@ -17774,13 +17995,13 @@ async function undo(io, args) {
   out(args.dryRun ? "Dry run: nothing is written, created or deleted.\n" : "Undoing what the setup wizard added.\n");
   for (const item of files) {
     for (const note of item.manual) left.push({ rel: item.rel, ...note });
-    const read = readText2(io, item.file);
+    const read2 = readText2(io, item.file);
     if (item.remove) {
-      if (!read) {
+      if (!read2) {
         left.push({ rel: item.rel, why: `${item.rel} could not be read` });
         continue;
       }
-      out(`${deletionDiff(item.rel, read.bytes)}`);
+      out(`${deletionDiff(item.rel, read2.bytes)}`);
       const proven = item.remove.proven;
       const may = proven ? !interactive || await approve(`Delete ${item.rel}, which the wizard created?`, true, true) : await approve(`${item.rel} was edited after the wizard created it. Delete it anyway?`, false, false);
       if (!may) {
@@ -17798,10 +18019,17 @@ async function undo(io, args) {
           const folder = io.path.dirname(item.file);
           const inside = io.path.relative(root, folder);
           if (inside !== "" && !inside.startsWith("..") && !io.path.isAbsolute(inside)) {
+            let holds2 = 0;
             try {
-              io.fs.rmdirSync(folder);
-              folders.push(inside);
+              holds2 = io.fs.readdirSync(folder, { withFileTypes: true }).length;
             } catch {
+            }
+            if (holds2 === 0) {
+              try {
+                io.fs.rmdirSync(folder);
+                folders.push(inside);
+              } catch {
+              }
             }
           }
         }
@@ -17811,12 +18039,12 @@ async function undo(io, args) {
       continue;
     }
     if (item.auto.length === 0 && item.asks.length === 0) continue;
-    if (!read) {
+    if (!read2) {
       left.push({ rel: item.rel, why: `${item.rel} could not be read` });
       continue;
     }
     try {
-      for (const group of [item.auto, ...item.asks.map((ask) => ask.splices)]) applySplices(read.bytes, group);
+      for (const group of [item.auto, ...item.asks.map((ask) => ask.splices)]) applySplices(read2.bytes, group);
     } catch (error) {
       if (!(error instanceof SpliceError)) throw error;
       left.push({ rel: item.rel, why: `${item.rel} was not changed: ${error.message}` });
@@ -17825,7 +18053,7 @@ async function undo(io, args) {
     let splices = [];
     const removedTags = [];
     if (item.auto.length > 0) {
-      out(diffFromSplices(item.rel, read.bytes, item.auto));
+      out(diffFromSplices(item.rel, read2.bytes, item.auto));
       if (!interactive || await approve(`Remove the lines the wizard added to ${item.rel}?`, true, true)) {
         splices = [...item.auto];
         removedTags.push(...item.tags ?? []);
@@ -17834,7 +18062,7 @@ async function undo(io, args) {
       }
     }
     for (const ask of item.asks) {
-      out(diffFromSplices(item.rel, read.bytes, ask.splices));
+      out(diffFromSplices(item.rel, read2.bytes, ask.splices));
       if (await approve(`${ask.why}. Remove it anyway?`, false, false)) {
         splices.push(...ask.splices);
         removedTags.push(...ask.tags ?? []);
@@ -17849,14 +18077,14 @@ async function undo(io, args) {
     }
     let result;
     try {
-      result = applySplices(read.bytes, splices);
+      result = applySplices(read2.bytes, splices);
     } catch (error) {
       if (!(error instanceof SpliceError)) throw error;
       left.push({ rel: item.rel, why: `${item.rel}: ${error.message}` });
       continue;
     }
     const resultText = decoder().decode(result);
-    const problem = problemWith(item, read.text, resultText, removedTags);
+    const problem = problemWith(item, read2.text, resultText, removedTags);
     if (problem) {
       left.push({ rel: item.rel, why: `${item.rel} was not changed: ${problem}` });
       continue;
@@ -17872,8 +18100,8 @@ async function undo(io, args) {
     if (!written || !written.bytes.equals(result)) {
       let restored = false;
       try {
-        await writeFileAtomic(io, item.file, read.bytes, { root });
-        restored = readText2(io, item.file)?.bytes.equals(read.bytes) ?? false;
+        await writeFileAtomic(io, item.file, read2.bytes, { root });
+        restored = readText2(io, item.file)?.bytes.equals(read2.bytes) ?? false;
       } catch {
       }
       left.push({
@@ -17925,9 +18153,9 @@ ${result.folders.map((rel5) => `  ${rel5}
     return;
   }
   out("Not touched: package.json, the lock file, Podfile.lock, node_modules and Pods.\n");
-  const present = packagesIn(io, root);
-  if (present.length > 0) {
-    out(`To remove the packages the wizard installs, run: ${REMOVE_COMMANDS[managerOf(io, root, args.pm)]} ${present.join(" ")}
+  const present2 = packagesIn(io, root);
+  if (present2.length > 0) {
+    out(`To remove the packages the wizard installs, run: ${REMOVE_COMMANDS[managerOf(io, root, args.pm)]} ${present2.join(" ")}
 `);
     if (exists(io, io.path.join(root, "ios", "Podfile"))) out("then run `pod install` in the ios folder.\n");
     out("`git diff package.json` shows which of them you already had.\n");
@@ -17936,7 +18164,7 @@ ${result.folders.map((rel5) => `  ${rel5}
   if (insideGit(io, root)) {
     const touched = [...result.changed, ...result.deleted];
     const named = touched.map((rel5) => shellPath(rel5, io.platform));
-    if (named.some((name) => name === null)) {
+    if (named.some((name2) => name2 === null)) {
       out("`git diff` shows what changed. A file name with a character that a shell or Git reads as more than a name has no safe `git checkout` line, so none is printed: put those files back with your Git client.\n");
     } else {
       out(`\`git diff\` shows what changed, and \`git checkout -- ${touched.length > 0 ? named.join(" ") : "<files>"}\` puts a file back as of the last commit.
@@ -17945,8 +18173,72 @@ ${result.folders.map((rel5) => `  ${rel5}
   }
 }
 
+// src/engine/strip-plan.ts
+var CODE_CONFIGS = ["app.config.js", "app.config.ts", "app.config.mjs", "app.config.cjs"];
+var MAX_BYTES = 1024 * 1024;
+function read(io, root, file) {
+  if (!resolveWithin(io, root, file).ok) return null;
+  try {
+    const stat = io.fs.statSync(file);
+    if (!stat.isFile() || stat.size > MAX_BYTES) return null;
+    const bytes = io.fs.readFileSync(file);
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    return text;
+  } catch {
+    return null;
+  }
+}
+var done = (rel5) => `      Dropped the comment lines the previous version of the wizard left in ${rel5}; the code between them stays.`;
+function stripOldMarks(io, root, plan) {
+  const rel5 = (file) => io.path.relative(root, file).split(io.path.sep).join("/") || file;
+  const files = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (file) => {
+    const key = io.path.resolve(file);
+    if (seen.has(key)) return;
+    seen.add(key);
+    files.push(file);
+  };
+  for (const item of plan.items) if (!item.create) add(item.file);
+  for (const name2 of CODE_CONFIGS) add(io.path.join(root, name2));
+  for (const file of files) {
+    const text = read(io, root, file);
+    if (text === null || !text.includes("@espresso-notify ")) continue;
+    const { splices, bad: bad2 } = stripMarkLines(text);
+    const label = plan.items.find((item2) => io.path.resolve(item2.file) === io.path.resolve(file))?.label ?? rel5(file);
+    for (const line2 of bad2) (plan.checks ??= []).push(`Check ${label}, line ${line2}: it starts a comment of the previous version of the wizard that is not written the way the wizard wrote it, so it was left as it is.`);
+    if (splices.length === 0) continue;
+    const strip = splices.map((s) => ({ ...s }));
+    const own2 = plan.items.filter((item2) => !item2.create && io.path.resolve(item2.file) === io.path.resolve(file));
+    const edit = own2.find((item2) => item2.result.kind === "edit");
+    if (edit && edit.result.kind === "edit") {
+      const merged = [...edit.result.splices, ...strip];
+      try {
+        applySplices(Buffer.from(text, "utf8"), merged);
+      } catch (error) {
+        if (!(error instanceof SpliceError)) throw error;
+        (plan.checks ??= []).push(`Check ${label}: it still has comment lines of the previous version of the wizard, which this run could not drop next to its own change. Run the wizard again to drop them.`);
+        continue;
+      }
+      edit.result = { kind: "edit", splices: merged };
+      edit.done = [edit.done, done(label)].filter(Boolean).join("\n");
+      continue;
+    }
+    const already = own2.find((item2) => item2.result.kind === "already");
+    if (already) {
+      already.result = { kind: "edit", splices: strip };
+      already.done = done(label);
+      already.would = `      Would drop the comment lines the previous version of the wizard left in ${label}.`;
+      continue;
+    }
+    const item = { id: `old-marks:${rel5(file)}`, file, label, result: { kind: "edit", splices: strip }, done: done(label), would: `      Would drop the comment lines the previous version of the wizard left in ${label}.` };
+    plan.items.push(item);
+  }
+  return plan;
+}
+
 // src/version.ts
-var WIZARD_VERSION = "0.2.0";
+var WIZARD_VERSION = "0.2.1";
 
 // src/login/network.ts
 var REQUEST_TIMEOUT_MS = 1e4;
@@ -17956,8 +18248,8 @@ function classifyFailure(error) {
   const seen = [];
   for (let current = error; current && typeof current === "object" && !seen.includes(current); current = current.cause) {
     seen.push(current);
-    const { code, name } = current;
-    if (name === "AbortError" || name === "TimeoutError") return "timeout";
+    const { code, name: name2 } = current;
+    if (name2 === "AbortError" || name2 === "TimeoutError") return "timeout";
     if (typeof code === "string") {
       if (DNS.has(code)) return "dns";
       if (REFUSED.has(code)) return "refused";
@@ -18087,12 +18379,12 @@ function readApproved(body) {
   if (!body || typeof body !== "object") return null;
   const b = body;
   if (typeof b.public_key !== "string") return null;
-  const name = (value) => value && typeof value === "object" && typeof value.name === "string" ? value.name : void 0;
+  const name2 = (value) => value && typeof value === "object" && typeof value.name === "string" ? value.name : void 0;
   const c = b.credentials;
   return {
     key: b.public_key,
-    organization: name(b.organization),
-    project: name(b.project),
+    organization: name2(b.organization),
+    project: name2(b.project),
     credentials: c && typeof c === "object" ? { fcm: c.fcm === true, apns: c.apns === true, expo: c.expo === true } : void 0,
     billing: b.billing === "past_due" ? "past_due" : b.billing === "ok" ? "ok" : void 0,
     webPush: typeof b.web_push === "boolean" ? b.web_push : void 0,
@@ -18307,7 +18599,7 @@ async function loginWithNewLinks(io, endpoints, state, config) {
 `);
       return outcome;
     }
-    const answer = (await io.ask("Generate a new link? (Y/n) ")).trim().toLowerCase();
+    const answer = (await io.ask("Generate a new link? (Y/n) ", { keys: ["y", "n"], enter: "y" })).trim().toLowerCase();
     if (answer !== "" && answer !== "y" && answer !== "yes") return outcome;
   }
 }
@@ -18352,6 +18644,9 @@ async function obtainKey(io, options, endpoints, state = { session: null }, conf
 var CONFIG_FILE_BASE = "espresso-notify";
 var FOLDER_NAMES = ["config", "configs"];
 var differentKeyNote = (rel5) => `Check ${rel5}: it holds a public key other than the one you gave with --key or ESPRESSO_PUBLIC_KEY. The wizard did not change it.`;
+var KEY_LITERAL = /^(export const ESPRESSO_PUBLIC_KEY = ')(pk_[A-Za-z0-9_.-]+)(';)$/m;
+var withoutKey = (text) => text.replace(KEY_LITERAL, "$1KEY$3");
+var keyOf = (text) => KEY_LITERAL.exec(text)?.[2] ?? null;
 function configBody(key) {
   return [
     "// The public key of your Espresso Notify project. It is public: it ships inside the app.",
@@ -18360,10 +18655,8 @@ function configBody(key) {
     ""
   ].join("\n");
 }
-function configContent(key, dirNew) {
-  const body = configBody(key);
-  return `${createdHeader("//", body, dirNew)}
-${body}`;
+function configContent(key) {
+  return configBody(key);
 }
 var rel2 = (io, root, file) => io.path.relative(root, file).split(io.path.sep).join("/");
 function existingFolder(io, root, underSrc) {
@@ -18371,8 +18664,8 @@ function existingFolder(io, root, underSrc) {
   const zones = underSrc && src ? [io.path.join(root, src), root] : src ? [root, io.path.join(root, src)] : [root];
   for (const zone of zones) {
     const entries = listDir(io, zone);
-    for (const name of FOLDER_NAMES) {
-      const hit = findFolder(entries, name);
+    for (const name2 of FOLDER_NAMES) {
+      const hit = findFolder(entries, name2);
       if (hit) return io.path.join(zone, hit);
     }
   }
@@ -18385,12 +18678,12 @@ function planConfigFile(io, root, input) {
   const folder = existing ?? io.path.join(underSrc && src ? io.path.join(root, src) : root, "config");
   const dirNew = existing === null;
   const typed = Boolean(findFile(listDir(io, root), ["tsconfig.json"]));
-  const present = dirNew ? void 0 : findFile(listDir(io, folder), [`${CONFIG_FILE_BASE}.ts`, `${CONFIG_FILE_BASE}.js`]);
-  const name = present ?? `${CONFIG_FILE_BASE}.${typed ? "ts" : "js"}`;
-  const file = io.path.join(folder, name);
+  const present2 = dirNew ? void 0 : findFile(listDir(io, folder), [`${CONFIG_FILE_BASE}.ts`, `${CONFIG_FILE_BASE}.js`]);
+  const name2 = present2 ?? `${CONFIG_FILE_BASE}.${typed ? "ts" : "js"}`;
+  const file = io.path.join(folder, name2);
   const base = { file, rel: rel2(io, root, file), dirNew };
-  if (!present) {
-    const text2 = configContent(input.key, dirNew);
+  if (!present2) {
+    const text2 = configContent(input.key);
     return { ...base, create: true, result: { kind: "edit", splices: [{ start: 0, end: 0, text: text2, why: "create the file that holds the public key" }] } };
   }
   let text;
@@ -18401,36 +18694,21 @@ function planConfigFile(io, root, input) {
   }
   return existingKeyFile(base, text, input, (reason) => manual2(base.rel, file, input.key, reason));
 }
-function existingKeyFile(base, text, input, manualFor) {
-  const literal = new RegExp(`^(export const ${KEY_NAME} = )(['"])(pk_[A-Za-z0-9_.-]+)\\2(;?)[ \\t]*\\r?$`, "m").exec(text);
-  if (literal && (literal[3] === input.key || input.probe)) {
-    const differs = Boolean(input.probe && input.givenKey && literal[3] !== input.givenKey);
+function existingKeyFile(base, text, input, manualFor, template = configBody) {
+  const literal2 = new RegExp(`^(export const ${KEY_NAME} = )(['"])(pk_[A-Za-z0-9_.-]+)\\2(;?)[ \\t]*\\r?$`, "m").exec(text);
+  if (literal2 && (literal2[3] === input.key || input.probe)) {
+    const differs = Boolean(input.probe && input.givenKey && literal2[3] !== input.givenKey);
     return { ...base, create: false, result: { kind: "already", why: `${base.rel} already holds the key of this project.` }, ...differs ? { differs } : {} };
   }
-  let header = null;
-  try {
-    header = parseCreatedHeader(text);
-  } catch (error) {
-    if (!(error instanceof MarkError)) throw error;
-  }
-  if (!literal || !header || !header.intact || literal.index < header.end) {
+  const withoutHeader = applySplices(Buffer.from(text, "utf8"), stripMarkLines(text).splices).toString("utf8");
+  if (!literal2 || withoutKey(withoutHeader) !== withoutKey(template("pk_x"))) {
     return { ...base, create: false, result: manualFor("is not a file the wizard wrote, or it was edited") };
   }
-  const keyAt = literal.index + literal[1].length + 1;
-  const afterBody = text.slice(header.end);
-  const oldKeyAt = keyAt - header.end;
-  const newBody = afterBody.slice(0, oldKeyAt) + input.key + afterBody.slice(oldKeyAt + literal[3].length);
-  const shaAt = text.indexOf(`sha:${header.sha}`, header.start) + 4;
+  const keyAt = literal2.index + literal2[1].length + 1;
   return {
     ...base,
     create: false,
-    result: {
-      kind: "edit",
-      splices: [
-        { start: byteOffset(text, shaAt), end: byteOffset(text, shaAt + 12), text: markHash(newBody), why: "update the hash of the header" },
-        { start: byteOffset(text, keyAt), end: byteOffset(text, keyAt + literal[3].length), text: input.key, why: "use the key of this project" }
-      ]
-    }
+    result: { kind: "edit", splices: [{ start: byteOffset(text, keyAt), end: byteOffset(text, keyAt + literal2[3].length), text: input.key, why: "use the key of this project" }] }
   };
 }
 function manual2(relative3, file, key, reason) {
@@ -18462,8 +18740,6 @@ function hookSnippet(key) {
 
 // src/js/index-background-handler.ts
 var NOTIFY_KIT = "react-native-notify-kit";
-var IMPORT_TAG = "bg-handler-import";
-var CALL_TAG = "bg-handler";
 var LOCAL = "notifyKit";
 var COMMENT = "// Must run before AppRegistry.registerComponent: it handles the notifications that reach the app in the background.";
 var importLine = (style, local) => `import ${local} from ${style.quote}${NOTIFY_KIT}${style.quote}${style.semi}`;
@@ -18481,13 +18757,8 @@ function planBackgroundInText(source) {
   const { file, rel: rel5, text, ast } = source;
   const program = ast.program;
   const style = styleOf(text, program);
-  const marks = findBlocks(text, "//");
-  const hasMark = (tag) => marks.blocks.some((b) => b.tag === tag) || marks.malformed.some((p) => p.tag === tag);
-  const inBlock = (node) => marks.blocks.some((b) => (node.start ?? 0) >= b.start && (node.end ?? 0) <= b.end);
-  if (!hasMark(CALL_TAG)) {
-    const handlers2 = calls(program, (callee) => callee.type === "MemberExpression" && calleeName(callee) === "onBackgroundEvent").filter((c) => !inBlock(c));
-    if (handlers2.length > 0) return { kind: "already", why: `${rel5} already registers a background handler.` };
-  }
+  const handlers2 = calls(program, (callee) => callee.type === "MemberExpression" && calleeName(callee) === "onBackgroundEvent");
+  if (handlers2.length > 0) return { kind: "already", why: `${rel5} already registers a background handler.` };
   const registrations = calls(program, (callee) => callee.type === "MemberExpression" && calleeName(callee) === "registerComponent");
   if (registrations.length !== 1) {
     return manualAt(rel5, file, registrations.length === 0 ? "there is no AppRegistry.registerComponent call" : "AppRegistry.registerComponent is called more than once", style);
@@ -18504,21 +18775,15 @@ function planBackgroundInText(source) {
     local = "espressoNotifyKit";
     if (scope.imports.has(local) || scope.declared.has(local)) return manualAt(rel5, file, `the names ${LOCAL} and ${local} are taken in this file`, style);
   }
-  const needImport = !existing && !hasMark(IMPORT_TAG);
-  const needCall = !hasMark(CALL_TAG);
   const indent = lineIndent(text, statementStart);
   const results = [];
-  if (needImport) {
+  if (!existing) {
     const anchor = importAnchor(text, program);
     if (isUnsafe(anchor)) return manualAt(rel5, file, anchor.why, style, local);
-    const spec = { file: rel5, tag: IMPORT_TAG, comment: "//", anchor, body: importLine(style, local) };
-    results.push(mergeBlock(text, spec));
+    results.push(insertSnippet(text, { file: rel5, anchor, body: importLine(style, local), why: "import react-native-notify-kit" }));
   }
-  if (needCall) {
-    const spec = { file: rel5, tag: CALL_TAG, comment: "//", anchor: lineBegin, body: `${indent}${COMMENT}
-${callLine(style, local, indent)}`, indent };
-    results.push(mergeBlock(text, spec));
-  }
+  results.push(insertSnippet(text, { file: rel5, anchor: lineBegin, body: `${indent}${COMMENT}
+${callLine(style, local, indent)}`, why: "register the background handler before registerComponent" }));
   const manual13 = results.find((r) => r.kind === "manual");
   if (manual13) return manual13;
   const splices = [];
@@ -18567,8 +18832,8 @@ function workspaceRootFlag(io, root, manager) {
   }
   return [];
 }
-function declaredMajor(io, root, name, range2) {
-  const installed = installedVersion(io, root, name);
+function declaredMajor(io, root, name2, range2) {
+  const installed = installedVersion(io, root, name2);
   if (installed) return { major: installed.major, version: installed.version };
   const major = majorFromRange(range2);
   return major === null ? null : { major, version: range2.trim() };
@@ -18582,7 +18847,7 @@ function planBareInstall(input) {
   }
   const manual13 = [];
   const checks = [];
-  const found = [FIREBASE_APP, FIREBASE_MESSAGING].map((name) => ({ name, declared: deps[name] ? declaredMajor(io, root, name, deps[name]) : null, listed: Boolean(deps[name]) }));
+  const found = [FIREBASE_APP, FIREBASE_MESSAGING].map((name2) => ({ name: name2, declared: deps[name2] ? declaredMajor(io, root, name2, deps[name2]) : null, listed: Boolean(deps[name2]) }));
   const majors = new Set(found.map((entry) => entry.listed ? entry.declared?.major : firebaseMajor).filter((m) => m !== void 0));
   const mismatch = majors.size > 1;
   for (const entry of found) {
@@ -18591,8 +18856,8 @@ function planBareInstall(input) {
     }
   }
   const skipFirebase = mismatch;
-  const install = BARE_PACKAGES.filter((name) => !deps[name] && !(skipFirebase && (name === FIREBASE_APP || name === FIREBASE_MESSAGING)));
-  const specs = install.map((name) => packageSpec(name === FIREBASE_APP || name === FIREBASE_MESSAGING ? `${name}@${firebaseMajor}` : name));
+  const install = BARE_PACKAGES.filter((name2) => !deps[name2] && !(skipFirebase && (name2 === FIREBASE_APP || name2 === FIREBASE_MESSAGING)));
+  const specs = install.map((name2) => packageSpec(name2 === FIREBASE_APP || name2 === FIREBASE_MESSAGING ? `${name2}@${firebaseMajor}` : name2));
   const flags = workspaceRootFlag(io, root, manager);
   const args = [...LEAD[manager], ...flags, ...specs];
   if (skipFirebase) {
@@ -18727,11 +18992,11 @@ function parseTree(text) {
         const head = peek();
         if (!head) return fail2("Truncated", "The file ends inside a dictionary.");
         if (isPunct(head, "}")) break;
-        const name = key(take());
+        const name2 = key(take());
         expect("=");
         const entryValue = value(depth + 1);
         const semicolon = expect(";");
-        entries.push({ key: name.value, keyStart: name.start, keyEnd: name.end, start: name.start, end: semicolon.end, value: entryValue });
+        entries.push({ key: name2.value, keyStart: name2.start, keyEnd: name2.end, start: name2.start, end: semicolon.end, value: entryValue });
       }
       const close2 = take();
       return { kind: "dict", start: token.start, end: close2.end, entries };
@@ -18761,7 +19026,7 @@ function parseTree(text) {
   if (next < tokens.length) return fail2("Garbage", `There is text after the end of the project, at ${tokens[next].start}.`);
   return root;
 }
-var entryOf = (dict, name) => dict.entries.find((entry) => entry.key === name);
+var entryOf = (dict, name2) => dict.entries.find((entry) => entry.key === name2);
 var stringOf = (node) => node?.kind === "string" ? node.value : void 0;
 var stringsOf = (node) => node?.kind === "list" ? node.items.flatMap((item) => item.value.kind === "string" ? [item.value.value] : []) : [];
 function scan(text) {
@@ -18801,9 +19066,9 @@ function insertObject(project, isa, id, comment, body, why) {
   const line2 = `${indentOf(text, anchor.entry.start)}${id} /* ${comment} */ = ${body};`;
   return safely(() => insertionAt(text, at, line2, why));
 }
-function insertListItem(project, object, name, id, comment, why) {
+function insertListItem(project, object, name2, id, comment, why) {
   const { text } = project;
-  const list = entryOf(object.dict, name)?.value;
+  const list = entryOf(object.dict, name2)?.value;
   if (list?.kind !== "list") return null;
   const last = list.items[list.items.length - 1];
   if (last) {
@@ -18869,14 +19134,14 @@ function parentsOf(project) {
 function fullPathOf(project, parents, id, depth = 0) {
   const object = project.byId.get(id);
   if (!object || depth > 32) return void 0;
-  const own = stringOf(entryOf(object.dict, "path")?.value);
+  const own2 = stringOf(entryOf(object.dict, "path")?.value);
   const tree = stringOf(entryOf(object.dict, "sourceTree")?.value);
-  if (tree === "SOURCE_ROOT") return own;
+  if (tree === "SOURCE_ROOT") return own2;
   if (tree !== void 0 && tree !== "<group>") return void 0;
   const parent = parents.get(id);
   const above = parent ? fullPathOf(project, parents, parent.id, depth + 1) : "";
   if (above === void 0) return void 0;
-  return own ? above ? `${above}/${own}` : own : above;
+  return own2 ? above ? `${above}/${own2}` : own2 : above;
 }
 var projectRelative = (value) => value.replace(/^\$\((?:SRCROOT|PROJECT_DIR)\)\//, "");
 function findAppGroup(project, configurations, appName) {
@@ -18914,7 +19179,7 @@ var hasPrefix = (id) => id.startsWith(ESPRESSO_ID_PREFIX) && ID.test(id);
 // src/bare/ios/pbxproj/entitlements-edit.ts
 var ENTITLEMENTS_SETTING = "CODE_SIGN_ENTITLEMENTS";
 var ENTITLEMENTS_TYPE = "text.plist.entitlements";
-var fileReferenceBody = (type, name, path, groupHasPath) => groupHasPath ? `{isa = PBXFileReference; lastKnownFileType = ${type}; path = ${quote(name)}; sourceTree = "<group>"; }` : `{isa = PBXFileReference; lastKnownFileType = ${type}; name = ${quote(name)}; path = ${quote(path)}; sourceTree = "<group>"; }`;
+var fileReferenceBody = (type, name2, path, groupHasPath) => groupHasPath ? `{isa = PBXFileReference; lastKnownFileType = ${type}; path = ${quote(name2)}; sourceTree = "<group>"; }` : `{isa = PBXFileReference; lastKnownFileType = ${type}; name = ${quote(name2)}; path = ${quote(path)}; sourceTree = "<group>"; }`;
 var entitlementsSnippet = (appName) => `In Xcode: select the "${appName}" target, open Signing & Capabilities, add Push Notifications. Or set ${ENTITLEMENTS_SETTING} = ${appName}/${appName}.entitlements; in both build configurations of the target.`;
 var manual3 = (file, appName, why) => ({ kind: "manual", why: `${file}: ${why}`, snippet: entitlementsSnippet(appName), file });
 function planEntitlementsLink(text, appName, file) {
@@ -18937,8 +19202,8 @@ function planEntitlementsLink(text, appName, file) {
   const groupPath = stringOf(entryOf(group.dict, "path")?.value);
   const groupFull = fullPathOf(project, parentsOf(project), group.id);
   if (groupFull === void 0) return manual3(file, appName, `the group of "${appName}" does not start in the folder of the project`);
-  const name = `${appName}.entitlements`;
-  const entitlements = `${groupFull || folder}/${name}`;
+  const name2 = `${appName}.entitlements`;
+  const entitlements = `${groupFull || folder}/${name2}`;
   const refId = objectId("PBXFileReference", entitlements);
   const current = configurations.map((configuration) => stringOf(entryOf(settingsOf(configuration), ENTITLEMENTS_SETTING)?.value));
   const other = current.find((value) => value !== void 0 && value !== entitlements);
@@ -18954,12 +19219,12 @@ function planEntitlementsLink(text, appName, file) {
     return splice !== null;
   };
   if (!project.byId.has(refId)) {
-    if (!add(insertObject(project, "PBXFileReference", refId, name, fileReferenceBody(ENTITLEMENTS_TYPE, name, entitlements, groupPath !== void 0), "add the entitlements file to the project"))) {
+    if (!add(insertObject(project, "PBXFileReference", refId, name2, fileReferenceBody(ENTITLEMENTS_TYPE, name2, entitlements, groupPath !== void 0), "add the entitlements file to the project"))) {
       return manual3(file, appName, "the file references are not laid out one to a line, so the wizard did not insert one");
     }
   }
   if (!stringsOf(entryOf(group.dict, "children")?.value).includes(refId)) {
-    if (!add(insertListItem(project, group, "children", refId, name, `put the entitlements file in the group of "${appName}"`))) {
+    if (!add(insertListItem(project, group, "children", refId, name2, `put the entitlements file in the group of "${appName}"`))) {
       return manual3(file, appName, `the group of "${appName}" is not laid out the way Xcode writes it, so the wizard did not add a file to it`);
     }
   }
@@ -18979,9 +19244,9 @@ var FILE_TYPES = /* @__PURE__ */ new Set(["text.plist.entitlements", "text.plist
 var sameKeys = (object, keys) => object.dict.entries.length === keys.length && keys.every((key) => entryOf(object.dict, key));
 function refIsIntact(project, parents, ref) {
   const full = fullPathOf(project, parents, ref.id);
-  const own = stringOf(entryOf(ref.dict, "path")?.value);
+  const own2 = stringOf(entryOf(ref.dict, "path")?.value);
   const named = entryOf(ref.dict, "name");
-  const shape = named ? sameKeys(ref, ["isa", "lastKnownFileType", "name", "path", "sourceTree"]) && stringOf(named.value) === own?.split("/").pop() : sameKeys(ref, ["isa", "lastKnownFileType", "path", "sourceTree"]);
+  const shape = named ? sameKeys(ref, ["isa", "lastKnownFileType", "name", "path", "sourceTree"]) && stringOf(named.value) === own2?.split("/").pop() : sameKeys(ref, ["isa", "lastKnownFileType", "path", "sourceTree"]);
   return ref.isa === "PBXFileReference" && shape && FILE_TYPES.has(stringOf(entryOf(ref.dict, "lastKnownFileType")?.value) ?? "") && stringOf(entryOf(ref.dict, "sourceTree")?.value) === "<group>" && full !== void 0 && ref.id === objectId("PBXFileReference", full);
 }
 function buildFileIsIntact(project, parents, build) {
@@ -18989,7 +19254,7 @@ function buildFileIsIntact(project, parents, build) {
   const full = ref ? fullPathOf(project, parents, ref.id) : void 0;
   return build.isa === "PBXBuildFile" && sameKeys(build, ["isa", "fileRef"]) && full !== void 0 && build.id === objectId("PBXBuildFile", full);
 }
-function wholeLines(text, start2, end, why) {
+function wholeLines2(text, start2, end, why) {
   if (!ownsLines(text, start2, end)) return null;
   return { start: byteOffset(text, lineStart(text, start2)), end: byteOffset(text, lineEndAfter(text, end)), text: "", why };
 }
@@ -19014,7 +19279,7 @@ function unitsOf(project) {
     const builds = prefixed.filter((object) => object.isa === "PBXBuildFile" && stringOf(entryOf(object.dict, "fileRef")?.value) === ref.id);
     const ids = /* @__PURE__ */ new Set([ref.id, ...builds.map((build) => build.id)]);
     const full = fullPathOf(project, parents, ref.id);
-    const own = stringOf(entryOf(ref.dict, "path")?.value);
+    const own2 = stringOf(entryOf(ref.dict, "path")?.value);
     const lines = [];
     const ranges = [...[ref, ...builds].map((object) => object.entry), ...itemsNaming(ids)];
     if (stringOf(entryOf(ref.dict, "lastKnownFileType")?.value) === "text.plist.entitlements") {
@@ -19023,24 +19288,24 @@ function unitsOf(project) {
           const settings = settingsOf(configuration);
           const setting2 = settings ? entryOf(settings, ENTITLEMENTS_SETTING) : void 0;
           const value = setting2 ? stringOf(setting2.value) : void 0;
-          if (setting2 && value !== void 0 && (value === full || value === own)) ranges.push({ start: setting2.start, end: setting2.end });
+          if (setting2 && value !== void 0 && (value === full || value === own2)) ranges.push({ start: setting2.start, end: setting2.end });
         }
       }
     }
     for (const range2 of ranges) {
-      const removal = wholeLines(text, range2.start, range2.end, "remove what the wizard added to the Xcode project");
-      if (!removal) return stuck(`an entry of ${ref.id} shares its line with other text`);
-      lines.push(removal);
+      const removal2 = wholeLines2(text, range2.start, range2.end, "remove what the wizard added to the Xcode project");
+      if (!removal2) return stuck(`an entry of ${ref.id} shares its line with other text`);
+      lines.push(removal2);
     }
     for (const id of ids) taken.add(id);
-    units.push({ label: own ?? ref.id, ids: [...ids], intact: refIsIntact(project, parents, ref) && builds.every((build) => buildFileIsIntact(project, parents, build)), splices: lines });
+    units.push({ label: own2 ?? ref.id, ids: [...ids], intact: refIsIntact(project, parents, ref) && builds.every((build) => buildFileIsIntact(project, parents, build)), splices: lines });
   }
   for (const object of prefixed.filter((candidate) => !taken.has(candidate.id))) {
-    const removal = wholeLines(text, object.entry.start, object.entry.end, "remove what the wizard added to the Xcode project");
-    if (!removal) return stuck(`the entry ${object.id} shares its line with other text`);
-    const listed = itemsNaming(/* @__PURE__ */ new Set([object.id])).map((range2) => wholeLines(text, range2.start, range2.end, "remove what the wizard added to the Xcode project"));
+    const removal2 = wholeLines2(text, object.entry.start, object.entry.end, "remove what the wizard added to the Xcode project");
+    if (!removal2) return stuck(`the entry ${object.id} shares its line with other text`);
+    const listed = itemsNaming(/* @__PURE__ */ new Set([object.id])).map((range2) => wholeLines2(text, range2.start, range2.end, "remove what the wizard added to the Xcode project"));
     if (listed.some((splice) => splice === null)) return stuck(`an item that names ${object.id} shares its line with other text`);
-    units.push({ label: object.id, ids: [object.id], intact: false, splices: [removal, ...listed] });
+    units.push({ label: object.id, ids: [object.id], intact: false, splices: [removal2, ...listed] });
   }
   return { units, stuck: null };
 }
@@ -19092,9 +19357,9 @@ function undoItemFor(text, file, rel5) {
   return item;
 }
 function* projectFiles(io, root) {
-  const skip = new Set(SCAN_SKIP_FOLDERS.map((name) => name.toLowerCase()));
+  const skip = new Set(SCAN_SKIP_FOLDERS.map((name2) => name2.toLowerCase()));
   let visited = 0;
-  const walk2 = function* (folder) {
+  const walk3 = function* (folder) {
     let entries;
     try {
       entries = io.fs.readdirSync(folder, { withFileTypes: true });
@@ -19104,7 +19369,7 @@ function* projectFiles(io, root) {
     for (const entry of [...entries].sort((a, b) => a.name < b.name ? -1 : 1)) {
       const full = io.path.join(folder, entry.name);
       if (entry.isDirectory()) {
-        if (!skip.has(entry.name.toLowerCase())) yield* walk2(full);
+        if (!skip.has(entry.name.toLowerCase())) yield* walk3(full);
       } else if (entry.isFile() && entry.name === "project.pbxproj") {
         yield full;
       }
@@ -19112,7 +19377,7 @@ function* projectFiles(io, root) {
       if (visited > MAX_SCAN_FILES) return;
     }
   };
-  yield* walk2(root);
+  yield* walk3(root);
 }
 var pbxprojUndoHandler = {
   name: "pbxproj",
@@ -19151,7 +19416,7 @@ var STOCK = {
   call: "use_frameworks! :linkage => linkage.to_sym",
   last: "end"
 };
-function linesOf2(text) {
+function linesOf3(text) {
   const lines = [];
   let start2 = 0;
   for (const raw of text.split("\n")) {
@@ -19190,7 +19455,7 @@ function planPodfile(text, file, firebaseMajor) {
   const legacy = legacyDecision(text, { label: file, comment: "#", names: ["use-frameworks"], tags: [PODFILE_TAG], snippet: FRAMEWORKS_LINE });
   if (legacy) return legacy;
   if (firebaseMajor < FIREBASE_DYNAMIC_FROM) return { kind: "already", why: `React Native Firebase ${firebaseMajor} does not need dynamic frameworks.` };
-  const lines = linesOf2(text);
+  const lines = linesOf3(text);
   const code = codeFlags(lines);
   const stock = stockLines(lines);
   const live = lines.map((line2, i) => ({ line: line2, i })).filter(({ i }) => code[i] && !stock.has(i));
@@ -19216,7 +19481,7 @@ function planPodfile(text, file, firebaseMajor) {
   const anchor = live.find(({ line: line2, i }) => i > targetAt && i < limit && /^\s*use_react_native!(?:\s*\(|\s|$)/.test(line2.text));
   if (!anchor) return manual4(file, `the app target does not call \`use_react_native!\`. ${MANUAL_STEP}`);
   const indent = /^[ \t]*/.exec(anchor.line.text)[0];
-  return mergeBlock(text, { file, tag: PODFILE_TAG, comment: "#", anchor: anchor.line.start, body: `${indent}${FRAMEWORKS_LINE}`, indent });
+  return insertSnippet(text, { file, anchor: anchor.line.start, body: `${indent}${FRAMEWORKS_LINE}`, snippet: FRAMEWORKS_LINE, why: "use dynamic frameworks for React Native Firebase" });
 }
 var isFile2 = (io, file) => {
   try {
@@ -19332,7 +19597,7 @@ function scan2(text) {
   }
   return { code: code.join(""), masked: masked.join("") };
 }
-function linesOf3(masked) {
+function linesOf4(masked) {
   const lines = [];
   let start2 = 0;
   let depth = 0;
@@ -19350,20 +19615,16 @@ var unitOf = (text) => /^\t/m.test(text) && !/^ {2,}\S/m.test(text) ? "	" : "   
 function manual5(file, why, snippet) {
   return { kind: "manual", why: `${file}: ${why}`, snippet, file };
 }
-var hasBlock = (text, tag) => {
-  const { blocks, malformed } = findBlocks(text, "//");
-  return blocks.some((block) => block.tag === tag) || malformed.some((problem) => problem.tag === tag);
-};
 function planGradleRoot(text, file) {
   const snippet = classpathLine();
   const step = `Add \`${snippet}\` to the \`dependencies\` block inside \`buildscript\` in ${file}.`;
   const legacy = legacyDecision(text, { label: file, comment: "//", names: ["google-services"], tags: [ROOT_TAG], snippet });
   if (legacy) return legacy;
   const { code, masked } = scan2(text);
-  if (!hasBlock(text, ROOT_TAG) && /com\.google\.gms[:.]google-services/.test(code)) {
+  if (/com\.google\.gms[:.]google-services/.test(code)) {
     return { kind: "already", why: `${file} already has the google-services plugin.` };
   }
-  const lines = linesOf3(masked);
+  const lines = linesOf4(masked);
   const open = lines.findIndex((line2) => line2.depth === 0 && /^\s*buildscript\s*\{\s*$/.test(line2.text));
   if (open < 0) return manual5(file, `there is no top-level \`buildscript {\` block. ${step}`, snippet);
   const close2 = lines.findIndex((line2, i) => i > open && line2.after === 0);
@@ -19373,7 +19634,7 @@ function planGradleRoot(text, file) {
   const next = lines[deps + 1];
   const inner = next && next.text.trim() !== "" && !next.text.trimStart().startsWith("}") ? indentOf2(next.text) : `${indentOf2(lines[deps].text)}${unitOf(text)}`;
   const anchor = next ? next.start : null;
-  const merged = mergeBlock(text, { file, tag: ROOT_TAG, comment: "//", anchor, body: `${inner}${snippet}`, indent: inner });
+  const merged = insertSnippet(text, { file, anchor, body: `${inner}${snippet}`, snippet, why: "add the google-services classpath" });
   return merged.kind === "manual" ? { ...merged, why: `${merged.why} ${step}`, snippet } : merged;
 }
 function planGradleApp(text, file) {
@@ -19385,13 +19646,13 @@ ${snippet}`;
   const legacy = legacyDecision(text, { label: file, comment: "//", names: ["google-services"], tags: [APP_TAG], snippet });
   if (legacy) return legacy;
   const { code } = scan2(text);
-  if (!hasBlock(text, APP_TAG) && /com\.google\.gms\.google-services/.test(code)) {
+  if (/com\.google\.gms\.google-services/.test(code)) {
     return { kind: "already", why: `${file} already applies the google-services plugin.` };
   }
   if (!/com\.android\.application/.test(code)) {
     return manual5(file, "it is not an Android application module: there is no `com.android.application` plugin. If this is the app, " + step, snippet);
   }
-  const merged = mergeBlock(text, { file, tag: APP_TAG, comment: "//", anchor: text.length, body: appLines(dialect, unit).join("\n") });
+  const merged = insertSnippet(text, { file, anchor: text.length, body: snippet, snippet, why: "apply google-services when google-services.json is there" });
   return merged.kind === "manual" ? { ...merged, why: `${merged.why} ${step}`, snippet } : merged;
 }
 function planGradle(root, app) {
@@ -19409,8 +19670,6 @@ var BG_MODE = "remote-notification";
 var BG_MODES_KEY = "UIBackgroundModes";
 var APS_KEY = "aps-environment";
 var APS_VALUE = "development";
-var BG_MODES_TAG = "plist-bg-modes";
-var APS_TAG = "entitlements-aps";
 var TAG2 = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
 function parse3(text) {
   const root = { name: "#root", start: 0, openEnd: 0, closeStart: null, end: text.length, children: [], text: "" };
@@ -19494,28 +19753,22 @@ function planInfoPlist(text, file) {
     const first = array.children[0];
     const unit2 = unitOf2(text, array, first);
     const indent2 = first && startsItsLine(text, first.start) ? indentOfLine(text, first.start) : `${indentOfLine(text, array.closeStart)}${unit2}`;
-    return mergeBlock(text, {
-      file,
-      tag: BG_MODES_TAG,
-      comment: "<!--",
-      anchor: lineStart2(text, array.closeStart),
-      body: `${indent2}<string>${BG_MODE}</string>`,
-      indent: indent2
-    });
+    return insertSnippet(text, { file, anchor: lineStart2(text, array.closeStart), body: `${indent2}<string>${BG_MODE}</string>`, why: `add ${BG_MODE} to ${BG_MODES_KEY}` });
   }
   if (!startsItsLine(text, close2)) return unexpected(file, snippet);
   const firstKey = dict.children[0];
   const unit = unitOf2(text, dict, firstKey);
   const indent = firstKey && startsItsLine(text, firstKey.start) ? indentOfLine(text, firstKey.start) : `${indentOfLine(text, close2)}${unit}`;
   const body = [`${indent}<key>${BG_MODES_KEY}</key>`, `${indent}<array>`, `${indent}${unit}<string>${BG_MODE}</string>`, `${indent}</array>`].join("\n");
-  return mergeBlock(text, { file, tag: BG_MODES_TAG, comment: "<!--", anchor: lineStart2(text, close2), body, indent });
+  return insertSnippet(text, { file, anchor: lineStart2(text, close2), body, why: `add ${BG_MODES_KEY} with ${BG_MODE}` });
 }
-function entitlementsContent(dirNew) {
-  const body = ['<plist version="1.0">', "<dict>", `	<key>${APS_KEY}</key>`, `	<string>${APS_VALUE}</string>`, "</dict>", "</plist>", ""].join("\n");
-  const head = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'];
-  return `${head.join("\n")}
-${createdHeader("<!--", body, dirNew)}
-${body}`;
+var ENTITLEMENTS_HEAD = ['<?xml version="1.0" encoding="UTF-8"?>', '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'];
+var ENTITLEMENTS_BODY = ['<plist version="1.0">', "<dict>", `	<key>${APS_KEY}</key>`, `	<string>${APS_VALUE}</string>`, "</dict>", "</plist>", ""];
+function entitlementsTemplate() {
+  return [...ENTITLEMENTS_HEAD, ...ENTITLEMENTS_BODY].join("\n");
+}
+function entitlementsContent() {
+  return entitlementsTemplate();
 }
 function planEmptyEntitlements(text, file, snippet) {
   const plist = parse3(text)?.find((element) => element.name === "plist");
@@ -19528,11 +19781,12 @@ function planEmptyEntitlements(text, file, snippet) {
   const indent = indentOfLine(text, dict.start);
   const unit = indent || "	";
   const body = [`${indent}<dict>`, `${indent}${unit}<key>${APS_KEY}</key>`, `${indent}${unit}<string>${APS_VALUE}</string>`, `${indent}</dict>`].join("\n");
-  return replaceWithBlock(text, { file, tag: APS_TAG, comment: "<!--", anchor: start2, body, indent }, { start: start2, end });
+  return replaceRange(text, { file, anchor: start2, body, why: `add ${APS_KEY} to the empty dict` }, { start: start2, end });
 }
 function planEntitlements(text, file, dirNew = false, options = {}) {
   if (text === null) {
-    return { create: true, result: { kind: "edit", splices: [{ start: 0, end: 0, text: entitlementsContent(dirNew), why: "create the entitlements file with the push capability" }] } };
+    void dirNew;
+    return { create: true, result: { kind: "edit", splices: [{ start: 0, end: 0, text: entitlementsContent(), why: "create the entitlements file with the push capability" }] } };
   }
   const snippet = [`<key>${APS_KEY}</key>`, `<string>${APS_VALUE}</string>`].join("\n");
   const top = readTopDict(text);
@@ -19549,12 +19803,11 @@ function planEntitlements(text, file, dirNew = false, options = {}) {
   const unit = unitOf2(text, dict, firstKey);
   const indent = firstKey && startsItsLine(text, firstKey.start) ? indentOfLine(text, firstKey.start) : `${indentOfLine(text, close2)}${unit}`;
   const body = [`${indent}<key>${APS_KEY}</key>`, `${indent}<string>${APS_VALUE}</string>`].join("\n");
-  return { create: false, result: mergeBlock(text, { file, tag: APS_TAG, comment: "<!--", anchor: lineStart2(text, close2), body, indent }) };
+  return { create: false, result: insertSnippet(text, { file, anchor: lineStart2(text, close2), body, why: `add ${APS_KEY}` }) };
 }
 
 // src/bare/android/manifest.ts
 var PERMISSION = "android.permission.POST_NOTIFICATIONS";
-var PERMISSION_TAG = "android-permission";
 var PERMISSION_LINE = `<uses-permission android:name="${PERMISSION}"/>`;
 var lineStart3 = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
 var startsItsLine2 = (text, at) => /^[ \t]*$/.test(text.slice(lineStart3(text, at), at));
@@ -19582,11 +19835,11 @@ function planManifest(text, file) {
     return manual7(file, "<application is not at the start of its line. Add the line inside <manifest>, before <application.");
   }
   const indent = indentOfLine2(text, application.start);
-  return mergeBlock(text, { file, tag: PERMISSION_TAG, comment: "<!--", anchor: lineStart3(text, application.start), body: `${indent}${PERMISSION_LINE}`, indent });
+  return insertSnippet(text, { file, anchor: lineStart3(text, application.start), body: `${indent}${PERMISSION_LINE}`, snippet: PERMISSION_LINE, why: `declare ${PERMISSION}` });
 }
 
 // src/bare/ios/appdelegate.ts
-var IMPORT_TAG2 = "appdelegate-import";
+var IMPORT_TAG = "appdelegate-import";
 var CONFIGURE_TAG = "appdelegate-firebase";
 var languageOf = (file) => /\.swift$/i.test(file) ? "swift" : /\.(mm|m)$/i.test(file) ? "objc" : null;
 var SWIFT = {
@@ -19647,12 +19900,12 @@ function mask(text, language) {
   }
   return out.join("");
 }
-var lineStartOf = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
+var lineStartOf2 = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
 var lineEndAfter2 = (text, at) => {
   const newline = text.indexOf("\n", at);
   return newline < 0 ? text.length : newline + 1;
 };
-var indentAt = (text, at) => /^[ \t]*/.exec(text.slice(lineStartOf(text, at)))[0];
+var indentAt = (text, at) => /^[ \t]*/.exec(text.slice(lineStartOf2(text, at)))[0];
 function closeOf(masked, open) {
   let depth = 0;
   for (let i = open; i < masked.length; i += 1) {
@@ -19680,7 +19933,7 @@ function planAppDelegate(text, file) {
   const language = languageOf(file);
   if (!language) return { kind: "manual", why: `${file} is not an app delegate the wizard knows (Swift or Objective-C).`, snippet: snippetFor3("swift"), file };
   const k = language === "swift" ? SWIFT : OBJC;
-  const legacy = legacyDecision(text, { label: file, comment: "//", names: ["firebase-import", "firebase-configure"], tags: [IMPORT_TAG2, CONFIGURE_TAG], snippet: snippetFor3(language) });
+  const legacy = legacyDecision(text, { label: file, comment: "//", names: ["firebase-import", "firebase-configure"], tags: [IMPORT_TAG, CONFIGURE_TAG], snippet: snippetFor3(language) });
   if (legacy) return legacy;
   const masked = mask(text, language);
   const configure = k.configured.exec(masked);
@@ -19736,7 +19989,7 @@ function planAppDelegate(text, file) {
       offset += lines[i].length + 1;
     }
     if (last < 0 || last > text.length) return manual8(file, language, "the file has no import to put the Firebase import next to");
-    importPart = mergeBlock(text, { file, tag: IMPORT_TAG2, comment: "//", anchor: last, body: k.import });
+    importPart = insertSnippet(text, { file, anchor: last, body: k.import, why: "import Firebase" });
   }
   if (language === "swift" && bodyLines.length === 1 && !/^\s*return\b/.test(bodyLines[0].text)) {
     const after = lineEndAfter2(text, close2);
@@ -19753,11 +20006,11 @@ function planAppDelegate(text, file) {
       `${signatureIndent}${unit}return true`,
       `${signatureIndent}}`
     ].join("\n");
-    const block2 = mergeBlock(text, { file, tag: CONFIGURE_TAG, comment: "//", anchor: after, body: method, indent: signatureIndent });
+    const block2 = insertSnippet(text, { file, anchor: after, body: method, why: "start Firebase, guarded, before launch" });
     return together(file, language, [importPart, block2]);
   }
   if (language === "swift" && !hasReturn) return manual8(file, language, "the body of `didFinishLaunchingWithOptions` is not in a form the wizard knows");
-  const block = mergeBlock(text, { file, tag: CONFIGURE_TAG, comment: "//", anchor: first.start, body: guard(bodyIndent), indent: bodyIndent });
+  const block = insertSnippet(text, { file, anchor: first.start, body: guard(bodyIndent), why: "start Firebase, guarded, at launch" });
   return together(file, language, [importPart, block]);
 }
 
@@ -19843,11 +20096,11 @@ var manual10 = (label, why, snippet) => ({ kind: "manual", why: `${label}: ${why
 function findAppName(io, root, iosEntries) {
   const projects = iosEntries.filter((entry) => entry.directory && entry.name.endsWith(".xcodeproj") && entry.name !== "Pods.xcodeproj").map((entry) => entry.name.slice(0, -".xcodeproj".length)).sort();
   if (projects.length > 0) return projects[0];
-  const read = readUtf8(io, io.path.join(root, "app.json"));
-  if ("text" in read) {
+  const read2 = readUtf8(io, io.path.join(root, "app.json"));
+  if ("text" in read2) {
     try {
-      const name = JSON.parse(read.text.replace(/^﻿/, "")).name;
-      if (typeof name === "string" && name.trim()) return name.trim();
+      const name2 = JSON.parse(read2.text.replace(/^﻿/, "")).name;
+      if (typeof name2 === "string" && name2.trim()) return name2.trim();
     } catch {
     }
   }
@@ -19855,8 +20108,8 @@ function findAppName(io, root, iosEntries) {
 }
 function findAppDelegate(io, iosDir, entries, appName) {
   const inFolder = (folder) => {
-    for (const name of ["AppDelegate.swift", "AppDelegate.mm", "AppDelegate.m"]) {
-      const file = io.path.join(iosDir, folder, name);
+    for (const name2 of ["AppDelegate.swift", "AppDelegate.mm", "AppDelegate.m"]) {
+      const file = io.path.join(iosDir, folder, name2);
       if (isFile(io, file)) return file;
     }
     return null;
@@ -19868,7 +20121,7 @@ function findAppDelegate(io, iosDir, entries, appName) {
   const found = entries.filter((entry) => entry.directory && !/^(Pods|build|DerivedData)$/.test(entry.name) && !entry.name.endsWith(".xcodeproj") && !entry.name.endsWith(".xcworkspace")).map((entry) => inFolder(entry.name)).filter((file) => file !== null);
   return found.length === 1 ? found[0] : null;
 }
-var findGradle = (io, dir) => ["build.gradle", "build.gradle.kts"].map((name) => io.path.join(dir, name)).find((file) => isFile(io, file)) ?? null;
+var findGradle = (io, dir) => ["build.gradle", "build.gradle.kts"].map((name2) => io.path.join(dir, name2)).find((file) => isFile(io, file)) ?? null;
 function allOrNone(parts) {
   if (!parts.some((part) => part.result.kind === "manual")) return parts;
   return parts.map(
@@ -20101,9 +20354,10 @@ async function planBare(ctx) {
 var EXPO_PACKAGES = ["expo-notifications", "expo-constants", "expo-device", "expo-application", "expo-localization", "expo-secure-store"];
 var INSTALL_ARGS = ["expo", "install", PLUGIN, ...EXPO_PACKAGES];
 var WANTED_PACKAGES = [PLUGIN, ...EXPO_PACKAGES];
-var CODE_CONFIGS = ["app.config.js", "app.config.ts", "app.config.mjs", "app.config.cjs"];
+var CODE_CONFIGS2 = ["app.config.js", "app.config.ts", "app.config.mjs", "app.config.cjs"];
+var EXPO_CONFIG_PLUGINS = ["expo-localization", "expo-secure-store"];
 var installCommand = () => `npx ${INSTALL_ARGS.join(" ")}`;
-var missingPackages = (deps) => WANTED_PACKAGES.filter((name) => !deps[name]);
+var missingPackages = (deps) => WANTED_PACKAGES.filter((name2) => !deps[name2]);
 var parseJson2 = (text) => JSON.parse(String(text).replace(/^﻿/, ""));
 var sameBytes = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
 var reasonOf2 = (error) => String(error?.code ?? error?.message ?? error);
@@ -20156,11 +20410,11 @@ function snapshotJsonConfigs(io, cwd) {
   const folder = listDir(io, cwd);
   const found = [];
   for (const wanted of ["app.config.json", "app.json"]) {
-    const name = findFile(folder, [wanted]);
-    if (!name) continue;
-    const file = io.path.join(cwd, name);
+    const name2 = findFile(folder, [wanted]);
+    if (!name2) continue;
+    const file = io.path.join(cwd, name2);
     const bytes = readOrNull(io, file);
-    if (bytes) found.push({ name, file, bytes, ...fileFacts(io, file) });
+    if (bytes) found.push({ name: name2, file, bytes, ...fileFacts(io, file) });
   }
   return found;
 }
@@ -20225,7 +20479,7 @@ function stillMissing(io, root) {
   try {
     const now = parseJson2(io.fs.readFileSync(io.path.join(root, "package.json")).toString("utf8"));
     const listed = { ...now.devDependencies ?? {}, ...now.dependencies ?? {} };
-    return WANTED_PACKAGES.filter((name) => !listed[name]);
+    return WANTED_PACKAGES.filter((name2) => !listed[name2]);
   } catch {
     return null;
   }
@@ -20241,7 +20495,7 @@ async function runExpoInstall(io, root) {
   let code = await startInstall(io, root);
   if (typeof code === "number" && code !== 0) {
     const left = stillMissing(io, root);
-    const codeConfig = findFile(listDir(io, root), CODE_CONFIGS);
+    const codeConfig = findFile(listDir(io, root), CODE_CONFIGS2);
     if (left && left.length === 0 && !codeConfig) {
       io.out(
         `      \`expo install\` exited with code ${code} after the packages were installed. With npm this happens when it moves react or react-native to the versions of your Expo SDK: the CLI is moved while it runs and cannot add the config plugins. Running it again (the same command):
@@ -20251,38 +20505,42 @@ async function runExpoInstall(io, root) {
     }
   }
   for (const rewritten of restoreJsonConfigs(snapshots, io)) {
-    const name = rewritten.name;
+    const name2 = rewritten.name;
     if (rewritten.gone && rewritten.problems.length === 0) {
-      io.out(`      ${name} was gone after \`expo install\`. The wizard put it back as you wrote it; step 3 adds the plugins as text.
+      io.out(`      ${name2} was gone after \`expo install\`. The wizard put it back as you wrote it; step 3 adds the plugins as text.
 `);
     } else if (rewritten.problems.length === 0) {
-      io.out(`      Expo rewrote ${name} on its own (it drops comments and changes line endings and numbers). The wizard put your file back as you wrote it; step 3 adds the plugins as text.
+      io.out(`      Expo rewrote ${name2} on its own (it drops comments and changes line endings and numbers). The wizard put your file back as you wrote it; step 3 adds the plugins as text.
 `);
     } else {
       const said = rewritten.problems.map(
-        (problem) => problem.kind === "link" ? `${name} was a link to ${rewritten.link} and is a regular file now (the wizard could not make the link again: ${problem.reason}); its content is the one you wrote, and ${rewritten.link} was not changed` : `the permissions of ${name} are ${modeDigits(problem.now ?? 0)} instead of ${modeDigits(rewritten.mode ?? 0)} (the wizard could not set them back: ${problem.reason})`
+        (problem) => problem.kind === "link" ? `${name2} was a link to ${rewritten.link} and is a regular file now (the wizard could not make the link again: ${problem.reason}); its content is the one you wrote, and ${rewritten.link} was not changed` : `the permissions of ${name2} are ${modeDigits(problem.now ?? 0)} instead of ${modeDigits(rewritten.mode ?? 0)} (the wizard could not set them back: ${problem.reason})`
       );
-      io.out(`      Expo rewrote ${name} on its own. The wizard put the bytes back, but not everything: ${said.join("; ")}. Step 3 adds the plugins as text.
+      io.out(`      Expo rewrote ${name2} on its own. The wizard put the bytes back, but not everything: ${said.join("; ")}. Step 3 adds the plugins as text.
 `);
       for (const problem of rewritten.problems) {
         if (problem.kind === "link") {
           manual13.push({
-            id: `link-${name}`,
-            label: name,
-            line: `${name} is a regular file now, not the link to ${rewritten.link} it was (the wizard could not make the link again: ${problem.reason}): the plugins go into ${name}; to keep the link, add them to ${rewritten.link} too and make the link again`
+            id: `link-${name2}`,
+            label: name2,
+            line: `${name2} is a regular file now, not the link to ${rewritten.link} it was (the wizard could not make the link again: ${problem.reason}): the plugins go into ${name2}; to keep the link, add them to ${rewritten.link} too and make the link again`
           });
         } else {
-          checks.push(`Check the permissions of ${name}: they are ${modeDigits(problem.now ?? 0)} and were ${modeDigits(rewritten.mode ?? 0)}, and the wizard could not set them back.`);
+          checks.push(`Check the permissions of ${name2}: they are ${modeDigits(problem.now ?? 0)} and were ${modeDigits(rewritten.mode ?? 0)}, and the wizard could not set them back.`);
         }
       }
     }
-    expoAdded.set(name, rewritten.added);
+    expoAdded.set(name2, rewritten.added);
   }
   if (code !== 0) {
     const left = code instanceof Error ? null : stillMissing(io, root);
-    if (left && left.length === 0) {
+    const codeConfig = findFile(listDir(io, root), CODE_CONFIGS2);
+    if (left && left.length === 0 && codeConfig) {
+      io.out(`      Expo does not write plugins into a config written as code (${codeConfig}), so \`expo install\` exited with code ${code} after installing every package; step 3 adds them.
+`);
+    } else if (left && left.length === 0) {
       io.err(
-        `[espresso-notify] \`expo install\` exited with code ${code}, but every package is in package.json now. It does this when it cannot add the plugin to a config that is code (app.config.js / app.config.ts); the wizard goes on.
+        `[espresso-notify] \`expo install\` exited with code ${code}, but every package is in package.json now; the wizard goes on.
 `
       );
     } else {
@@ -20445,6 +20703,735 @@ var EditChain = class {
   }
 };
 
+// src/js/app-config-plugin.ts
+var import_parser3 = __toESM(require_lib());
+var line = (stream, text) => ({ stream, text });
+var quoted = JSON.stringify(PLUGIN);
+var parseJson3 = (text) => JSON.parse(text.replace(/^﻿/, ""));
+function jsonPlugins(text) {
+  try {
+    const json = parseJson3(text);
+    if (json === null || typeof json !== "object" || Array.isArray(json)) return null;
+    const target = json.expo ?? json;
+    return Array.isArray(target.plugins) ? target.plugins : [];
+  } catch {
+    return null;
+  }
+}
+var specifierOf2 = (entry) => Array.isArray(entry) ? entry[0] : entry;
+function backslashPlugin(plugins, pathModule) {
+  if (!Array.isArray(plugins)) return void 0;
+  return plugins.find((entry) => isEspressoPlugin(entry, pathModule) && String(specifierOf2(entry)).includes("\\"));
+}
+function parseCodeConfig(text, name2) {
+  try {
+    return (0, import_parser3.parse)(text, { sourceType: "unambiguous", plugins: /\.ts$/i.test(name2) ? ["typescript"] : ["typescript", "jsx"], errorRecovery: false }).program;
+  } catch {
+    return null;
+  }
+}
+function unwrap(node) {
+  let current = node;
+  while (current && (current.type === "TSAsExpression" || current.type === "TSSatisfiesExpression" || current.type === "TSNonNullExpression" || current.type === "ParenthesizedExpression" || current.type === "TSTypeAssertion")) current = current.expression;
+  return current;
+}
+var keyName2 = (property) => property.computed ? null : property.key.type === "Identifier" ? property.key.name : property.key.type === "StringLiteral" ? property.key.value : null;
+function returnsOf(node, found) {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const child of node) returnsOf(child, found);
+    return;
+  }
+  const n = node;
+  if (typeof n.type !== "string") return;
+  if (n.type === "ReturnStatement") found.push(n);
+  if (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression" || n.type === "ClassDeclaration" || n.type === "ClassExpression" || n.type === "ObjectMethod" || n.type === "ClassMethod") return;
+  for (const key of Object.keys(n)) if (key !== "loc" && !key.endsWith("Comments") && key !== "extra") returnsOf(n[key], found);
+}
+function configRefOf(fn) {
+  const [first] = fn.params;
+  if (!first) return null;
+  const param = first.type === "AssignmentPattern" ? first.left : first;
+  if (param.type === "Identifier") {
+    const name2 = param.name;
+    return { is: (node) => node.type === "MemberExpression" && !node.computed && node.object.type === "Identifier" && node.object.name === name2 && node.property.type === "Identifier" && node.property.name === "config" };
+  }
+  if (param.type === "ObjectPattern") {
+    for (const property of param.properties) {
+      if (property.type !== "ObjectProperty" || property.computed || property.key.type !== "Identifier" || property.key.name !== "config") continue;
+      const value = property.value.type === "AssignmentPattern" ? property.value.left : property.value;
+      if (value.type === "Identifier") {
+        const name2 = value.name;
+        return { is: (node) => node.type === "Identifier" && node.name === name2 };
+      }
+    }
+  }
+  return null;
+}
+function bindingsOf(program) {
+  const values = /* @__PURE__ */ new Map();
+  const imported = /* @__PURE__ */ new Set();
+  const declare = (node) => {
+    if (node.type === "VariableDeclaration") {
+      for (const d of node.declarations) if (d.id.type === "Identifier") values.set(d.id.name, d.init);
+    } else if (node.type === "FunctionDeclaration" && node.id) values.set(node.id.name, node);
+  };
+  for (const node of program.body) {
+    if (node.type === "ImportDeclaration") for (const spec of node.specifiers) imported.add(spec.local.name);
+    else if (node.type === "ExportNamedDeclaration" && node.declaration) declare(node.declaration);
+    else declare(node);
+  }
+  return { values, imported };
+}
+function exportedNode(program) {
+  let start2 = null;
+  for (const node of program.body) {
+    if (node.type === "ExportDefaultDeclaration") start2 = node.declaration;
+    else if (node.type === "ExpressionStatement" && node.expression.type === "AssignmentExpression" && node.expression.operator === "=") {
+      const left = node.expression.left;
+      if (left.type !== "MemberExpression" || left.computed || left.property.type !== "Identifier") continue;
+      if (left.object.type === "Identifier" && left.object.name === "module" && left.property.name === "exports") start2 = node.expression.right;
+      else if (left.object.type === "Identifier" && left.object.name === "exports" && left.property.name === "default") start2 = node.expression.right;
+      else if (left.object.type === "MemberExpression" && !left.object.computed && left.object.object.type === "Identifier" && left.object.object.name === "module" && left.object.property.type === "Identifier" && left.object.property.name === "exports" && left.property.name === "default") start2 = node.expression.right;
+    }
+  }
+  return start2;
+}
+var CONFIG_KEYS = /* @__PURE__ */ new Set([
+  "expo",
+  "name",
+  "slug",
+  "plugins",
+  "ios",
+  "android",
+  "web",
+  "extra",
+  "version",
+  "scheme",
+  "owner",
+  "sdkVersion",
+  "platforms",
+  "orientation",
+  "icon",
+  "splash",
+  "updates",
+  "runtimeVersion",
+  "userInterfaceStyle",
+  "newArchEnabled",
+  "experiments",
+  "description"
+]);
+function looksLikeConfig(object) {
+  return object.properties.some((p) => p.type === "SpreadElement" || (p.type === "ObjectProperty" || p.type === "ObjectMethod") && CONFIG_KEYS.has(keyName2(p) ?? ""));
+}
+var describeNode = (node) => {
+  if (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "require") return "a require of another file";
+  if (node.type === "CallExpression") return "the result of a call that has no object or function written in the file";
+  if (node.type === "Identifier") return `"${node.name}", which is not defined in the file`;
+  const kinds = {
+    ArrayExpression: "a list, not an object",
+    StringLiteral: "a string, not an object",
+    TemplateLiteral: "a string, not an object",
+    NumericLiteral: "a number, not an object",
+    MemberExpression: "a property of another value, which the file does not hold as an object",
+    LogicalExpression: "a value chosen with && or ||, which the wizard cannot follow to one object",
+    NewExpression: "an object built with new"
+  };
+  return kinds[node.type] ?? "a value the wizard cannot follow to an object written in the file";
+};
+function locate2(program, text, hasJson) {
+  const bindings = bindingsOf(program);
+  const start2 = exportedNode(program);
+  if (!start2) return { ok: false, why: "it exports nothing the wizard can read (no `export default`, no `module.exports`)" };
+  const targets = [];
+  const objects = [];
+  const resolve = (node, config, depth) => {
+    const current = unwrap(node);
+    if (!current) return "it exports nothing the wizard can read";
+    if (depth > 12) return "its export goes through too many steps";
+    switch (current.type) {
+      case "ObjectExpression":
+        return onObject(current, config, depth);
+      case "Identifier": {
+        if (bindings.imported.has(current.name)) return `it exports "${current.name}", which comes from another file`;
+        if (!bindings.values.has(current.name)) return `it exports ${describeNode(current)}`;
+        return resolve(bindings.values.get(current.name), config, depth + 1);
+      }
+      case "ArrowFunctionExpression":
+      case "FunctionExpression":
+      case "FunctionDeclaration": {
+        const ref = configRefOf(current);
+        if (current.body.type !== "BlockStatement") return resolve(current.body, ref, depth + 1);
+        const returns = [];
+        returnsOf(current.body.body, returns);
+        if (returns.length === 0) return "the function it exports returns nothing the wizard can read";
+        for (const r of returns) {
+          const why2 = resolve(r.argument, ref, depth + 1);
+          if (why2) return why2;
+        }
+        return null;
+      }
+      case "CallExpression": {
+        const callee = current.callee;
+        if (callee.type === "Identifier" && callee.name === "require") return `it exports ${describeNode(current)}`;
+        const [first] = current.arguments;
+        if (!first || first.type === "SpreadElement" || first.type === "ArgumentPlaceholder") return `it exports ${describeNode(current)}`;
+        const inner = unwrap(first);
+        if (inner && inner.type === "Identifier" && !bindings.values.has(inner.name)) return `it exports ${describeNode(current)}`;
+        const object = inner && inner.type === "Identifier" ? unwrap(bindings.values.get(inner.name)) : inner;
+        if (object && object.type === "ObjectExpression" && !looksLikeConfig(object)) return `it exports ${describeNode(current)}`;
+        return resolve(first, config, depth + 1);
+      }
+      case "AwaitExpression":
+        return resolve(current.argument, config, depth + 1);
+      case "ConditionalExpression":
+        return resolve(current.consequent, config, depth + 1) ?? resolve(current.alternate, config, depth + 1);
+      default:
+        return `it exports ${describeNode(current)}`;
+    }
+  };
+  const onObject = (object, config, depth) => {
+    const props = object.properties;
+    const expo2 = [...props].reverse().find((p) => p.type === "ObjectProperty" && keyName2(p) === "expo");
+    if (expo2) {
+      let value = unwrap(expo2.value);
+      if (value && value.type === "Identifier" && bindings.values.has(value.name)) value = unwrap(bindings.values.get(value.name));
+      if (value && value.type === "ObjectExpression") return onObject(value, config, depth + 1);
+      return 'its "expo" member is not an object written in the file';
+    }
+    objects.push({ object, config });
+    const plugins = [...props].reverse().find((p) => (p.type === "ObjectProperty" || p.type === "ObjectMethod") && keyName2(p) === "plugins");
+    if (plugins) {
+      if (plugins.type === "ObjectMethod") return 'its "plugins" is a method';
+      let value = unwrap(plugins.value);
+      if (value && value.type === "Identifier" && bindings.values.has(value.name)) {
+        const bound = unwrap(bindings.values.get(value.name));
+        if (bound && bound.type === "ArrayExpression") value = bound;
+      }
+      if (value && value.type === "ArrayExpression") targets.push({ kind: "array", array: value });
+      else targets.push({ kind: "merge", value: plugins.value, shorthand: plugins.shorthand });
+      return null;
+    }
+    const spreads = props.filter((p) => p.type === "SpreadElement");
+    const configSpread = config ? spreads.findIndex((s) => config.is(unwrap(s.argument))) : -1;
+    const spread = configSpread >= 0 ? spreads[configSpread] : null;
+    const laterSpread = spread !== null && spreads.slice(configSpread + 1).length > 0;
+    const lastSpread = spreads.length > 0 ? spreads[spreads.length - 1] : null;
+    const member = { kind: "member", object, after: lastSpread, config: spread ? spread.argument : null };
+    if (spread && !laterSpread && hasJson) {
+      targets.push({ kind: "json", member });
+      return null;
+    }
+    targets.push(member);
+    return null;
+  };
+  const why = resolve(start2, null, 0);
+  if (why) return { ok: false, why };
+  const seen = /* @__PURE__ */ new Set();
+  const unique = targets.filter((target) => {
+    const key = target.kind === "array" ? target.array : target.kind === "merge" ? target.value : target.kind === "member" ? target.object : null;
+    if (key === null) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  void text;
+  return { ok: true, targets: unique, objects };
+}
+var lineStart4 = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
+var lineEnd = (text, at) => {
+  const newline = text.indexOf("\n", at);
+  if (newline < 0) return text.length;
+  return newline > 0 && text[newline - 1] === "\r" ? newline - 1 : newline;
+};
+var indentAt2 = (text, at) => /^[ \t]*/.exec(text.slice(lineStart4(text, at)))[0];
+var startsLine = (text, at) => text.slice(lineStart4(text, at), at).trim() === "";
+function restIsBlank2(text, at) {
+  const rest = text.slice(at, lineEnd(text, at)).trim();
+  return rest === "" || rest.startsWith("//") || rest.startsWith("/*") && rest.endsWith("*/") && !rest.slice(2, -2).includes("*/");
+}
+var eolOf = (text, at) => {
+  const end = lineEnd(text, at);
+  return text[end] === "\r" ? "\r\n" : end < text.length ? "\n" : /\r\n/.test(text) ? "\r\n" : "\n";
+};
+function unitOf3(text) {
+  if (/^\t/m.test(text) && !/^ {2,}\S/m.test(text)) return "	";
+  const sizes = (text.match(/^( +)\S/gm) ?? []).map((m) => m.length - 1).filter((n) => n > 0);
+  const smallest = sizes.length > 0 ? Math.min(...sizes) : 2;
+  return " ".repeat(Math.min(Math.max(smallest, 2), 8));
+}
+var literal = (name2, quote2) => `${quote2}${name2.replace(/\\/g, "\\\\").split(quote2).join(`\\${quote2}`)}${quote2}`;
+function quoteOf(text, program, array) {
+  const strings = [];
+  const visit = (node) => {
+    if (!node || typeof node !== "object" || strings.length > 0) return;
+    if (Array.isArray(node)) return node.forEach(visit);
+    const n = node;
+    if (typeof n.type !== "string") return;
+    if (n.type === "StringLiteral" && n.start !== null && n.start !== void 0 && (text[n.start] === '"' || text[n.start] === "'")) strings.push(n);
+    for (const key of Object.keys(n)) if (key !== "loc" && !key.endsWith("Comments") && key !== "extra" && key !== "source") visit(n[key]);
+  };
+  if (array) visit(array.elements);
+  if (strings.length === 0) visit(program.body);
+  return strings.length > 0 ? text[strings[0].start ?? 0] : '"';
+}
+function elementName(element) {
+  const node = unwrap(element);
+  if (!node) return null;
+  if (node.type === "StringLiteral") return node.value;
+  if (node.type === "ArrayExpression") {
+    const first = unwrap(node.elements[0]);
+    if (first && first.type === "StringLiteral") return first.value;
+  }
+  return null;
+}
+function holds(names, wanted, platform, pathModule) {
+  return names.some((name2) => wanted === PLUGIN ? pluginCounts(name2, platform, pathModule) : name2 === wanted);
+}
+function intoArray(text, array, names, quote2, unit) {
+  const elements = array.elements.filter((e) => e !== null);
+  const open = array.start ?? 0;
+  const close2 = (array.end ?? 0) - 1;
+  const items = names.map((name2) => literal(name2, quote2));
+  const multiline = text.slice(open, close2).includes("\n");
+  if (elements.length === 0) {
+    if (multiline && restIsBlank2(text, open + 1) && startsLine(text, close2)) {
+      const indent = `${indentAt2(text, open)}${unit}`;
+      const eol = eolOf(text, open);
+      return [{ start: lineEnd(text, open + 1), end: lineEnd(text, open + 1), text: items.map((item) => `${eol}${indent}${item},`).join("") }];
+    }
+    return [{ start: open + 1, end: open + 1, text: items.join(", ") }];
+  }
+  const last = elements[elements.length - 1];
+  const lastEnd = last.end ?? 0;
+  const comma = /^[ \t]*,/.exec(text.slice(lastEnd));
+  const afterLast = comma ? lastEnd + comma[0].length : lastEnd;
+  if (multiline && startsLine(text, last.start ?? 0) && restIsBlank2(text, afterLast) && startsLine(text, close2)) {
+    const indent = indentAt2(text, last.start ?? 0);
+    const eol = eolOf(text, lastEnd);
+    const edits = [];
+    if (!comma) edits.push({ start: lastEnd, end: lastEnd, text: "," });
+    const at = lineEnd(text, afterLast);
+    const tail = comma ? "," : "";
+    edits.push({ start: at, end: at, text: items.map((item, i) => `${eol}${indent}${item}${i < items.length - 1 || tail ? "," : ""}`).join("") });
+    return edits;
+  }
+  return [{ start: lastEnd, end: lastEnd, text: items.map((item) => `, ${item}`).join("") }];
+}
+var needsParens = (node) => ["ConditionalExpression", "LogicalExpression", "BinaryExpression", "SequenceExpression", "AssignmentExpression", "ArrowFunctionExpression", "YieldExpression", "AwaitExpression", "TSAsExpression", "TSSatisfiesExpression"].includes(node.type);
+function mergeEdit(text, value, shorthand, names, quote2) {
+  const start2 = value.start ?? 0;
+  const end = value.end ?? 0;
+  const items = names.map((name2) => literal(name2, quote2));
+  return [
+    { start: start2, end: start2, text: `${shorthand ? `${text.slice(start2, end)}: ` : ""}${needsParens(value) ? "[...((" : "[...("}` },
+    { start: end, end, text: `${needsParens(value) ? ")" : ""} ?? []), ${items.join(", ")}]` }
+  ];
+}
+function memberEdit(text, target, names, quote2, unit) {
+  const { object, after, config } = target;
+  const items = names.map((name2) => literal(name2, quote2));
+  const head = config ? [`...(${text.slice(config.start ?? 0, config.end ?? 0)}.plugins ?? [])`] : [];
+  const elements = [...head, ...items];
+  const open = object.start ?? 0;
+  const close2 = (object.end ?? 0) - 1;
+  const props = object.properties;
+  const multiline = text.slice(open, close2).includes("\n");
+  if (props.length === 0) {
+    if (multiline && restIsBlank2(text, open + 1) && startsLine(text, close2)) {
+      const indent = `${indentAt2(text, open)}${unit}`;
+      const eol = eolOf(text, open);
+      const block = [`plugins: [`, ...elements.map((e) => `${unit}${e},`), `],`].map((l) => `${eol}${indent}${l}`).join("");
+      return [{ start: lineEnd(text, open + 1), end: lineEnd(text, open + 1), text: block }];
+    }
+    return [{ start: open + 1, end: open + 1, text: ` plugins: [${elements.join(", ")}] ` }];
+  }
+  const anchor = after ?? null;
+  if (anchor === null) {
+    const first = props[0];
+    if (multiline && restIsBlank2(text, open + 1) && startsLine(text, first.start ?? 0)) {
+      const indent = indentAt2(text, first.start ?? 0);
+      const eol = eolOf(text, open);
+      const block = [`plugins: [`, ...elements.map((e) => `${unit}${e},`), `],`].map((l) => `${eol}${indent}${l}`).join("");
+      return [{ start: lineEnd(text, open + 1), end: lineEnd(text, open + 1), text: block }];
+    }
+    return [{ start: first.start ?? 0, end: first.start ?? 0, text: `plugins: [${elements.join(", ")}], ` }];
+  }
+  const anchorEnd = anchor.end ?? 0;
+  const comma = /^[ \t]*,/.exec(text.slice(anchorEnd));
+  const afterAnchor = comma ? anchorEnd + comma[0].length : anchorEnd;
+  const isLast = props[props.length - 1] === anchor;
+  if (multiline && startsLine(text, anchor.start ?? 0) && restIsBlank2(text, afterAnchor)) {
+    const indent = indentAt2(text, anchor.start ?? 0);
+    const eol = eolOf(text, anchorEnd);
+    const edits = [];
+    if (!comma) edits.push({ start: anchorEnd, end: anchorEnd, text: "," });
+    const trailing = !isLast || comma ? "," : "";
+    const lines = [`plugins: [`, ...elements.map((e) => `${unit}${e},`), `]${trailing}`];
+    const at = lineEnd(text, afterAnchor);
+    edits.push({ start: at, end: at, text: lines.map((l) => `${eol}${indent}${l}`).join("") });
+    return edits;
+  }
+  return [{ start: anchorEnd, end: anchorEnd, text: `, plugins: [${elements.join(", ")}]` }];
+}
+function toSplices(text, edits, why) {
+  return [...edits].sort((a, b) => a.start - b.start).map((e) => ({ start: byteOffset(text, e.start), end: byteOffset(text, e.end), text: e.text, why }));
+}
+var namesIn = (array) => array.elements.map((e) => elementName(e)).filter((n) => n !== null);
+function editCodeConfig(text, name2, names, options) {
+  const program = parseCodeConfig(text, name2);
+  if (!program) return { kind: "manual", why: "the wizard cannot read it as JavaScript or TypeScript" };
+  const located = locate2(program, text, options.hasJson);
+  if (!located.ok) return { kind: "manual", why: located.why };
+  if (located.targets.every((target) => target.kind === "json")) return { kind: "json" };
+  const unit = unitOf3(text);
+  const edits = [];
+  const added = /* @__PURE__ */ new Set();
+  for (const target of located.targets) {
+    if (target.kind === "array") {
+      const present2 = namesIn(target.array);
+      const missing = names.filter((wanted) => !holds(present2, wanted, options.platform, options.pathModule));
+      if (missing.length > 0) edits.push(...intoArray(text, target.array, missing, quoteOf(text, program, target.array), unit));
+      for (const n of missing) added.add(n);
+    } else if (target.kind === "merge") {
+      edits.push(...mergeEdit(text, target.value, target.shorthand, [...names], quoteOf(text, program, null)));
+      for (const n of names) added.add(n);
+    } else {
+      edits.push(...memberEdit(text, target.kind === "json" ? target.member : target, [...names], quoteOf(text, program, null), unit));
+      for (const n of names) added.add(n);
+    }
+  }
+  if (edits.length === 0) return { kind: "already" };
+  const list = names.filter((n) => added.has(n));
+  return { kind: "edit", splices: toSplices(text, edits, `add ${list.map((n) => JSON.stringify(n)).join(", ")} to the plugins of ${name2}`), added: list, edits };
+}
+function planCodeConfig(input) {
+  const { name: name2, bytes } = input;
+  const names = input.plugins ?? [PLUGIN];
+  const file = name2;
+  const pre = backslashPre(input, file);
+  if (pre.stop) return { result: pre.stop, checks: pre.checks, lines: pre.lines };
+  const listed = names.map((n) => JSON.stringify(n)).join(", ");
+  const jsonList = input.json?.text ? jsonPlugins(input.json.text) : null;
+  const precedence = input.json && jsonList && jsonList.some((entry) => isEspressoPlugin(entry, input.pathModule)) ? `; ${input.json.name} lists it, but Expo uses what ${name2} returns, not ${input.json.name}, unless ${name2} spreads "...config"` : "";
+  const manual13 = (why2) => ({
+    result: { kind: "manual", why: `add ${listed} to the "plugins" list of ${name2}: ${why2}${precedence}`, snippet: names.map((n) => JSON.stringify(n)).join(",\n"), file },
+    checks: pre.checks,
+    lines: [...pre.lines, line("out", `      ${name2}: ${why2}, so the wizard cannot edit it safely. Add these to the "plugins" list Expo gets from it:`), ...names.map((n) => line("out", `        "${n}"`))]
+  });
+  if (input.refused) return manual13(input.refused);
+  if (!bytes) return manual13("it could not be read");
+  const text = bytes.toString("utf8");
+  if (!Buffer.from(text, "utf8").equals(bytes)) return manual13("it is not saved as UTF-8 text");
+  if (bytes.length > MAX_SOURCE_BYTES) return manual13(`it is larger than ${MAX_SOURCE_BYTES} bytes`);
+  const hasJson = Boolean(input.json && input.json.text !== null);
+  const edit = editCodeConfig(text, name2, names, { hasJson, platform: input.platform, pathModule: input.pathModule });
+  if (edit.kind === "manual") return manual13(edit.why ?? "its shape is not one the wizard reads");
+  const pluginEdits = edit.kind === "edit" ? edit.edits ?? [] : [];
+  let valueEdits = [];
+  const setsDone = [];
+  if (input.sets && input.sets.length > 0) {
+    const withPlugins = applyCharEdits(text, pluginEdits);
+    const values = readCodeValues(withPlugins, name2, hasJson);
+    if (values) {
+      const wanted = input.sets.filter((set) => values.read(set.path).kind === "absent");
+      valueEdits = values.edits(wanted);
+      if (valueEdits.length > 0) setsDone.push(...wanted.map((set) => set.label));
+    }
+  }
+  const all = composeInsertions(pluginEdits, valueEdits);
+  const why = [edit.kind === "edit" ? `add the plugins to ${name2}` : null, setsDone.length > 0 ? `set ${setsDone.join(", ")} in ${name2}` : null].filter(Boolean).join(" and ");
+  const result = all.length > 0 ? { kind: "edit", splices: toSplices(text, all, why) } : { kind: "already", why: `${name2} already lists the plugins.` };
+  if (edit.kind === "json") {
+    const jsonName = input.json?.name ?? "app.json";
+    return { result, checks: [], lines: [line("out", `      ${name2} spreads "config" (Expo fills it with ${jsonName}) and sets no "plugins", so the plugins go into ${jsonName}.`)], route: "json", added: [], setsDone };
+  }
+  return { result, checks: pre.checks, lines: pre.lines, added: edit.kind === "edit" ? edit.added ?? [...names] : [], setsDone };
+}
+function applyCharEdits(text, edits) {
+  let out = text;
+  for (const e of [...edits].sort((a, b) => b.start - a.start)) out = out.slice(0, e.start) + e.text + out.slice(e.end);
+  return out;
+}
+function backslashPre(input, file) {
+  const { json, platform, pathModule } = input;
+  const pre = { lines: [], checks: [], stop: null };
+  const plugins = json?.text ? jsonPlugins(json.text) : null;
+  const entry = backslashPlugin(plugins, pathModule);
+  if (entry === void 0 || !json) return pre;
+  const spelled = JSON.stringify(specifierOf2(entry));
+  if (platform === "win32") {
+    pre.lines.push(line("out", `      ${json.name} lists the plugin as ${spelled}, written with "\\": that resolves on Windows, but EAS Build runs on Linux or macOS, where Expo cannot resolve it. Write it as "${PLUGIN}".`));
+    pre.checks.push(`Check ${json.name}: the plugin is written with "\\" (${spelled}), and EAS Build (Linux or macOS) needs "${PLUGIN}" with "/".`);
+    return pre;
+  }
+  pre.lines.push(
+    line(
+      "err",
+      `[espresso-notify] ${json.name} lists the plugin as ${spelled}, a path written with "\\". Expo cannot resolve that on macOS and Linux (EAS Build runs there), so the file was left alone. Write it as "${PLUGIN}" (with "/") yourself.`
+    )
+  );
+  pre.stop = { kind: "manual", why: `write the plugin as "${PLUGIN}" (with "/", not "\\") in the "plugins" list of ${json.name}: Expo cannot resolve ${spelled} on macOS and Linux, where EAS Build runs`, snippet: quoted, file };
+  return pre;
+}
+function ownedInCodeConfig(text, rel5) {
+  if (!text.includes(PLUGIN)) return [];
+  const program = parseCodeConfig(text, rel5);
+  if (!program) return [];
+  const found = [];
+  const bindings = bindingsOf(program);
+  const visit = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child);
+      return;
+    }
+    const n = node;
+    if (typeof n.type !== "string") return;
+    if (n.type === "ObjectExpression") {
+      for (const property of n.properties) {
+        if (property.type !== "ObjectProperty" || keyName2(property) !== "plugins") continue;
+        let array = unwrap(property.value);
+        let bound = false;
+        if (array && array.type === "Identifier" && bindings.values.has(array.name)) {
+          array = unwrap(bindings.values.get(array.name));
+          bound = true;
+        }
+        if (!array || array.type !== "ArrayExpression") continue;
+        const owned = ownedInPlugins(text, n, property, array, bound);
+        if (owned) found.push(...owned);
+      }
+    }
+    for (const key of Object.keys(n)) if (key !== "loc" && !key.endsWith("Comments") && key !== "extra") visit(n[key]);
+  };
+  visit(program.body);
+  const seen = /* @__PURE__ */ new Set();
+  return found.filter((o) => seen.has(`${o.start}:${o.end}`) ? false : (seen.add(`${o.start}:${o.end}`), true));
+}
+var isOurs = (element) => {
+  const node = unwrap(element);
+  return Boolean(node && node.type === "StringLiteral" && node.value === PLUGIN);
+};
+function isMergeSpread(element) {
+  if (!element || element.type !== "SpreadElement") return null;
+  const inner = unwrap(element.argument);
+  if (!inner || inner.type !== "LogicalExpression" || inner.operator !== "??") return null;
+  const right = unwrap(inner.right);
+  if (!right || right.type !== "ArrayExpression" || right.elements.length !== 0) return null;
+  return inner.left;
+}
+function ownedInPlugins(text, object, property, array, bound = false) {
+  const elements = array.elements;
+  const ours = elements.filter((e) => isOurs(e));
+  if (ours.length === 0) return null;
+  const rest = elements.filter((e) => !isOurs(e));
+  const snippet = quoted;
+  const memberComma = /^[ \t]*,/.exec(text.slice(property.end ?? 0));
+  const memberTo = memberComma ? (property.end ?? 0) + memberComma[0].length : property.end ?? 0;
+  const oneLineMember = !text.slice(array.start ?? 0, array.end ?? 0).includes("\n") && wholeLines(text, property.start ?? 0, memberTo) !== null && rest.length === 0;
+  if (!bound && !oneLineMember && (rest.length === 0 || rest.length === 1 && isMergeSpread(rest[0]))) {
+    const wrapped = rest.length === 1 ? isMergeSpread(rest[0]) : null;
+    const isConfigPlugins = wrapped && wrapped.type === "MemberExpression" && !wrapped.computed && wrapped.property.type === "Identifier" && wrapped.property.name === "plugins";
+    if (wrapped && !isConfigPlugins) {
+      const source = text.slice(wrapped.start ?? 0, wrapped.end ?? 0);
+      const value = property.value;
+      if (wrapped.type === "Identifier" && wrapped.name === "plugins" && keyName2(property) === "plugins" && property.key.type === "Identifier") {
+        return [{ id: "config-plugin", class: "distinctive", start: property.start ?? 0, end: value.end ?? 0, text: "plugins", snippet }];
+      }
+      return [{ id: "config-plugin", class: "distinctive", start: value.start ?? 0, end: value.end ?? 0, text: source, snippet }];
+    }
+    return memberRanges(text, object, property).map((range2) => ({ id: "config-plugin", class: "distinctive", ...range2, snippet: `plugins: [${snippet}]` }));
+  }
+  const found = [];
+  for (const element of ours) {
+    const node = element;
+    const index = elements.indexOf(element);
+    const comma = /^[ \t]*,/.exec(text.slice(node.end ?? 0));
+    const to = comma ? (node.end ?? 0) + comma[0].length : node.end ?? 0;
+    const lines = wholeLines(text, node.start ?? 0, to);
+    const before = index > 0 ? elements[index - 1] : null;
+    if (lines) {
+      found.push({ id: "config-plugin", class: "distinctive", ...lines, snippet });
+      const added = !comma && before && index === elements.length - 1 ? /^[ \t]*,/.exec(text.slice(before.end ?? 0)) : null;
+      if (added && before) found.push({ id: "config-plugin", class: "distinctive", start: before.end ?? 0, end: (before.end ?? 0) + added[0].length, snippet });
+      continue;
+    }
+    if (before) found.push({ id: "config-plugin", class: "distinctive", start: before.end ?? 0, end: node.end ?? 0, snippet });
+    else {
+      const next = elements[index + 1];
+      found.push({ id: "config-plugin", class: "distinctive", start: node.start ?? 0, end: next ? next.start ?? 0 : to, snippet });
+    }
+  }
+  return found;
+}
+function memberRanges(text, object, property) {
+  const props = object.properties;
+  const index = props.indexOf(property);
+  const start2 = property.start ?? 0;
+  const end = property.end ?? 0;
+  const comma = /^[ \t]*,/.exec(text.slice(end));
+  const to = comma ? end + comma[0].length : end;
+  const lines = wholeLines(text, start2, to);
+  if (lines) {
+    const before = index > 0 ? props[index - 1] : null;
+    const added = !comma && before && index === props.length - 1 ? /^[ \t]*,/.exec(text.slice(before.end ?? 0)) : null;
+    return added && before ? [{ start: before.end ?? 0, end: (before.end ?? 0) + added[0].length }, lines] : [lines];
+  }
+  if (index > 0) return [{ start: props[index - 1].end ?? 0, end }];
+  const next = props[index + 1];
+  if (next) return [{ start: start2, end: next.start ?? 0 }];
+  return [{ start: (object.start ?? 0) + 1, end: (object.end ?? 0) - 1 }];
+}
+
+// src/js/app-config-values.ts
+var sourceOf = (text, node) => text.slice(node.start ?? 0, node.end ?? 0).replace(/\s+/g, "").replace(/\?\./g, ".");
+function lastMember(object, key) {
+  for (let i = object.properties.length - 1; i >= 0; i -= 1) {
+    const p = object.properties[i];
+    if ((p.type === "ObjectProperty" || p.type === "ObjectMethod") && keyName2(p) === key) return p;
+  }
+  return null;
+}
+function find(text, bindings, object, path, spread, hasJson) {
+  const [key, ...rest] = path;
+  const spreads = object.properties.filter((p) => p.type === "SpreadElement");
+  const member = lastMember(object, key);
+  if (!member) {
+    const fromConfig = spreads.filter((s) => spread !== null && sourceOf(text, s.argument) === spread);
+    if (spreads.length > fromConfig.length) return { value: { kind: "unknown" } };
+    if (fromConfig.length > 0 && hasJson) return { value: { kind: "json" } };
+    return { value: { kind: "absent" }, hole: { object, rest: path, spread: fromConfig.length > 0 ? spread : null } };
+  }
+  const index = object.properties.indexOf(member);
+  if (spreads.some((s) => object.properties.indexOf(s) > index)) return { value: { kind: "unknown" } };
+  if (member.type === "ObjectMethod") return { value: { kind: "unknown" } };
+  let value = unwrap(member.value);
+  if (rest.length === 0) {
+    if (value && value.type === "StringLiteral") return { value: value.value === "" ? { kind: "absent" } : { kind: "value", value: value.value } };
+    if (value && value.type === "TemplateLiteral" && value.expressions.length === 0) return { value: { kind: "value", value: value.quasis[0]?.value.cooked ?? "" } };
+    return { value: { kind: "present" } };
+  }
+  if (value && value.type === "Identifier" && bindings.values.has(value.name)) value = unwrap(bindings.values.get(value.name));
+  if (!value || value.type !== "ObjectExpression") return { value: { kind: "unknown" } };
+  return find(text, bindings, value, rest, spread === null ? null : `${spread}.${key}`, hasJson);
+}
+function readCodeValues(text, name2, hasJson) {
+  const program = parseCodeConfig(text, name2);
+  if (!program) return null;
+  const located = locate2(program, text, hasJson);
+  if (!located.ok || located.objects.length === 0) return null;
+  const bindings = bindingsOf(program);
+  const configOf = (scope) => {
+    if (!scope.config) return null;
+    const spread = scope.object.properties.find((p) => p.type === "SpreadElement" && scope.config.is(unwrap(p.argument)));
+    return spread ? sourceOf(text, spread.argument) : null;
+  };
+  const findAll = (path) => located.objects.map((scope) => find(text, bindings, scope.object, path, configOf(scope), hasJson));
+  const read2 = (path) => {
+    const all = findAll(path).map((f) => f.value);
+    if (all.some((v) => v.kind === "unknown")) return { kind: "unknown" };
+    if (all.some((v) => v.kind === "absent")) return { kind: "absent" };
+    if (all.every((v) => v.kind === "json")) return { kind: "json" };
+    return all.find((v) => v.kind === "value") ?? { kind: "present" };
+  };
+  const quote2 = quoteOf(text, program, null);
+  const unit = unitOf3(text);
+  const edits = (sets) => {
+    const byObject = /* @__PURE__ */ new Map();
+    for (const set of sets) {
+      if (read2(set.path).kind !== "absent") continue;
+      for (const found of findAll(set.path)) {
+        if (!found.hole) continue;
+        const { object, rest, spread } = found.hole;
+        const entry = byObject.get(object) ?? { spread, tree: /* @__PURE__ */ new Map() };
+        byObject.set(object, entry);
+        plant(entry.tree, rest, set.value);
+      }
+    }
+    const out = [];
+    for (const [object, { spread, tree }] of byObject) out.push(...addMembers(text, object, tree, spread, quote2, unit));
+    return out;
+  };
+  return { read: read2, edits };
+}
+function plant(tree, path, value) {
+  const [key, ...rest] = path;
+  if (rest.length === 0) {
+    tree.set(key, value);
+    return;
+  }
+  let child = tree.get(key);
+  if (!(child instanceof Map)) {
+    child = /* @__PURE__ */ new Map();
+    tree.set(key, child);
+  }
+  plant(child, rest, value);
+}
+var IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+function membersText(tree, spread, quote2, quotedKeys) {
+  return [...tree].map(([key, value]) => {
+    const keyText = quotedKeys || !IDENTIFIER.test(key) ? literal(key, quote2) : key;
+    if (typeof value === "string") return `${keyText}: ${literal(value, quote2)}`;
+    const part = spread === null ? null : `${spread}${spread.split(".").length > 1 ? "?." : "."}${key}`;
+    const inner = [...part ? [`...${part}`] : [], ...membersText(value, part === null ? null : part.replace(/\?\./g, "."), quote2, quotedKeys)];
+    return `${keyText}: { ${inner.join(", ")} }`;
+  });
+}
+function addMembers(text, object, tree, spread, quote2, unit) {
+  const props = object.properties;
+  const quotedKeys = props.some((p) => (p.type === "ObjectProperty" || p.type === "ObjectMethod") && !p.computed && p.key.type === "StringLiteral");
+  const members = membersText(tree, spread, quote2, quotedKeys);
+  const open = object.start ?? 0;
+  const close2 = (object.end ?? 0) - 1;
+  const multiline = text.slice(open, close2).includes("\n");
+  if (props.length === 0) {
+    if (multiline && restIsBlank2(text, open + 1) && startsLine(text, close2)) {
+      const indent = `${indentAt2(text, open)}${unit}`;
+      const eol = eolOf(text, open);
+      return [{ start: lineEnd(text, open + 1), end: lineEnd(text, open + 1), text: members.map((m) => `${eol}${indent}${m},`).join("") }];
+    }
+    return [{ start: open + 1, end: open + 1, text: ` ${members.join(", ")} ` }];
+  }
+  const last = props[props.length - 1];
+  const lastEnd = last.end ?? 0;
+  const comma = /^[ \t]*,/.exec(text.slice(lastEnd));
+  const afterLast = comma ? lastEnd + comma[0].length : lastEnd;
+  if (multiline && startsLine(text, last.start ?? 0) && restIsBlank2(text, afterLast) && startsLine(text, close2)) {
+    const indent = indentAt2(text, last.start ?? 0);
+    const eol = eolOf(text, lastEnd);
+    const edits = [];
+    if (!comma) edits.push({ start: lastEnd, end: lastEnd, text: "," });
+    const at = lineEnd(text, afterLast);
+    edits.push({ start: at, end: at, text: members.map((m, i) => `${eol}${indent}${m}${i < members.length - 1 || comma ? "," : ""}`).join("") });
+    return edits;
+  }
+  return [{ start: lastEnd, end: lastEnd, text: members.map((m) => `, ${m}`).join("") }];
+}
+function composeInsertions(first, second) {
+  const pieces = [...first].sort((a, b) => a.start - b.start).map((e) => ({ at: e.start, text: e.text }));
+  for (const edit of [...second].sort((a, b) => b.start - a.start)) {
+    const q = edit.start;
+    let shift = 0;
+    let placed = false;
+    for (let i = 0; i < pieces.length; i += 1) {
+      const start2 = pieces[i].at + shift;
+      if (q <= start2) {
+        pieces.splice(i, 0, { at: q - shift, text: edit.text });
+        placed = true;
+        break;
+      }
+      if (q <= start2 + pieces[i].text.length) {
+        pieces[i].text = pieces[i].text.slice(0, q - start2) + edit.text + pieces[i].text.slice(q - start2);
+        placed = true;
+        break;
+      }
+      shift += pieces[i].text.length;
+    }
+    if (!placed) pieces.push({ at: q - shift, text: edit.text });
+  }
+  return pieces.map((p) => ({ start: p.at, end: p.at, text: p.text }));
+}
+
 // src/expo/app-identity.ts
 var EAS_INIT_ARGS = ["eas-cli@latest", "init"];
 var EAS_INIT_COMMAND2 = `npx ${EAS_INIT_ARGS.join(" ")}`;
@@ -20490,11 +21477,13 @@ async function askValue(io, question, valid, what) {
 async function planIdentity(input) {
   const { io, root, json, dynamic } = input;
   const plan = { sets: [], manual: [], checks: [], lines: [], offerEas: false, missing: false };
+  const code = dynamic && typeof input.code === "string" ? readCodeValues(input.code, dynamic, Boolean(json)) : null;
+  if (dynamic && code) return planCodeIdentity(input, plan, dynamic, code);
   if (!json) {
     if (dynamic) plan.lines.push(`      Make sure ${dynamic} sets extra.eas.projectId. If it does not, run: eas init`);
     return plan;
   }
-  const { name, text } = json;
+  const { name: name2, text } = json;
   const typed = {};
   const identity = [
     { path: ["ios", "bundleIdentifier"], label: "ios.bundleIdentifier", question: "      iOS bundle identifier of your app (for example com.example.app, Enter to skip): ", valid: BUNDLE_ID, what: "bundle identifier" },
@@ -20503,7 +21492,7 @@ async function planIdentity(input) {
   for (const item of identity) {
     if (hasJsonValue(text, item.path)) continue;
     const manual13 = () => {
-      plan.manual.push({ id: `expo-set-${item.path.join("-")}`, label: item.label, line: `set ${item.label} in ${name} to the identifier of your app (for example "com.example.app"); the wizard never invents it` });
+      plan.manual.push({ id: `expo-set-${item.path.join("-")}`, label: item.label, line: `set ${item.label} in ${name2} to the identifier of your app (for example "com.example.app"); the wizard never invents it` });
     };
     plan.missing = true;
     if (!input.ask) {
@@ -20540,6 +21529,84 @@ async function planIdentity(input) {
     const bundle = plistBundleId(io.fs.readFileSync(ios).toString("utf8"));
     if (wanted && bundle && bundle !== wanted) {
       plan.checks.push(`Check ${nameOf2(io, root, ios)}: its BUNDLE_ID (${bundle}) is not the ios.bundleIdentifier of the app (${wanted}). The wizard did not change the file.`);
+    }
+  }
+  return plan;
+}
+var IDENTITY = [
+  { path: ["ios", "bundleIdentifier"], label: "ios.bundleIdentifier", question: "      iOS bundle identifier of your app (for example com.example.app, Enter to skip): ", valid: BUNDLE_ID, what: "bundle identifier" },
+  { path: ["android", "package"], label: "android.package", question: "      Android application id of your app (for example com.example.app, Enter to skip): ", valid: ANDROID_PACKAGE, what: "application id" }
+];
+async function planCodeIdentity(input, plan, dynamic, code) {
+  const { io, root, json } = input;
+  const typed = {};
+  const valueOf = (path) => {
+    const found = code.read(path);
+    if (found.kind === "value") return found.value;
+    if (found.kind === "json" && json) return jsonString(json.text, path);
+    return void 0;
+  };
+  const placeOf = (path) => {
+    const found = code.read(path);
+    if (found.kind === "absent") return "code";
+    if (found.kind === "json" && json && !hasJsonValue(json.text, path)) return "json";
+    return null;
+  };
+  const push = (path, value, label, place) => {
+    plan.sets.push({ path, value, label, ...place === "code" ? { target: "code" } : {} });
+  };
+  for (const item of IDENTITY) {
+    const place = placeOf(item.path);
+    if (!place) continue;
+    const file = place === "code" ? dynamic : json.name;
+    const manual13 = () => {
+      plan.manual.push({ id: `expo-set-${item.path.join("-")}`, label: item.label, line: `set ${item.label} in ${file} to the identifier of your app (for example "com.example.app"); the wizard never invents it` });
+    };
+    plan.missing = true;
+    if (!input.ask) {
+      manual13();
+      continue;
+    }
+    const value = await askValue(io, item.question, item.valid, item.what);
+    if (value === null) {
+      manual13();
+      continue;
+    }
+    typed[item.label] = value;
+    push(item.path, value, item.label, place);
+  }
+  const eas = ["extra", "eas", "projectId"];
+  const easPlace = placeOf(eas);
+  if (easPlace === "json") {
+    plan.missing = true;
+    if (input.ask) plan.offerEas = true;
+    else plan.manual.push({ id: "eas-init", label: "EAS project", line: `run \`${EAS_INIT_COMMAND2}\` in this folder: it creates the EAS project and writes extra.eas.projectId` });
+  } else if (easPlace === "code" || code.read(eas).kind === "unknown") {
+    plan.lines.push(`      Make sure ${dynamic} sets extra.eas.projectId. If it does not, run: eas init`);
+  }
+  const identityOf = (label, path) => typed[label] ?? valueOf(path);
+  const files = [
+    { wanted: ANDROID_FILE, path: ["android", "googleServicesFile"], label: "android.googleServicesFile" },
+    { wanted: IOS_FILE2, path: ["ios", "googleServicesFile"], label: "ios.googleServicesFile" }
+  ];
+  for (const entry of files) {
+    const file = credentialFile(io, root, entry.wanted, valueOf(entry.path));
+    if (!file) continue;
+    const place = placeOf(entry.path);
+    if (place) push(entry.path, `./${nameOf2(io, root, file)}`, entry.label, place);
+    const text = io.fs.readFileSync(file).toString("utf8");
+    if (entry.wanted === ANDROID_FILE) {
+      const wanted = identityOf("android.package", ["android", "package"]);
+      const packages = androidPackages(text);
+      if (wanted && packages.length > 0 && !packages.includes(wanted)) {
+        plan.checks.push(`Check ${nameOf2(io, root, file)}: its package_name (${packages.join(", ")}) is not the android.package of the app (${wanted}). The wizard did not change the file.`);
+      }
+    } else {
+      const wanted = identityOf("ios.bundleIdentifier", ["ios", "bundleIdentifier"]);
+      const bundle = plistBundleId(text);
+      if (wanted && bundle && bundle !== wanted) {
+        plan.checks.push(`Check ${nameOf2(io, root, file)}: its BUNDLE_ID (${bundle}) is not the ios.bundleIdentifier of the app (${wanted}). The wizard did not change the file.`);
+      }
     }
   }
   return plan;
@@ -20603,10 +21670,10 @@ function inspectBare(io, root) {
     const text = readText(io, file);
     if (text === null) facts.android = { state: "missing", where };
     else {
-      const gradle = ["build.gradle", "build.gradle.kts"].map((name) => readText(io, io.path.join(androidDir, "app", name)) ?? "").join("\n");
+      const gradle = ["build.gradle", "build.gradle.kts"].map((name2) => readText(io, io.path.join(androidDir, "app", name2)) ?? "").join("\n");
       const ids = applicationIds(gradle);
       const packages = androidPackages(text);
-      facts.android = ids.length === 0 || packages.length === 0 || packages.some((name) => ids.includes(name)) ? { state: "found", where } : { state: "mismatch", where, inFile: packages.join(", "), inApp: ids.join(", ") };
+      facts.android = ids.length === 0 || packages.length === 0 || packages.some((name2) => ids.includes(name2)) ? { state: "found", where } : { state: "mismatch", where, inFile: packages.join(", "), inApp: ids.join(", ") };
     }
   }
   const iosDir = io.path.join(root, "ios");
@@ -20630,9 +21697,9 @@ function inspectBare(io, root) {
 
 // src/expo/closing-facts.ts
 var rel4 = (io, root, file) => io.path.relative(root, file).split(io.path.sep).join("/");
-function stateOf(wanted, present, where) {
-  if (!wanted || present.length === 0 || present.includes(wanted)) return { state: "found", where };
-  return { state: "mismatch", where, inFile: present.join(", "), inApp: wanted };
+function stateOf(wanted, present2, where) {
+  if (!wanted || present2.length === 0 || present2.includes(wanted)) return { state: "found", where };
+  return { state: "mismatch", where, inFile: present2.join(", "), inApp: wanted };
 }
 function inspectExpo(io, root) {
   const folder = listDir(io, root);
@@ -20658,8 +21725,8 @@ function expoHasWeb(io, root) {
   const pkg = readPackage(io, root);
   const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
   if (deps["react-native-web"] !== void 0) return true;
-  const name = findFile(listDir(io, root), ["app.config.json", "app.json", "app.config.js", "app.config.ts", "app.config.mjs", "app.config.cjs"]);
-  const text = name ? readText(io, io.path.join(root, name)) : null;
+  const name2 = findFile(listDir(io, root), ["app.config.json", "app.json", "app.config.js", "app.config.ts", "app.config.mjs", "app.config.cjs"]);
+  const text = name2 ? readText(io, io.path.join(root, name2)) : null;
   return text !== null && /["']?platforms["']?\s*:\s*\[[^\]]*["']web["']/.test(text);
 }
 
@@ -20671,7 +21738,7 @@ function findGit(io, appRoot) {
   if (io.platform !== "win32") return "git";
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
   const root = io.path.resolve(appRoot);
-  const pathKey = Object.keys(io.env).find((name) => name.toLowerCase() === "path");
+  const pathKey = Object.keys(io.env).find((name2) => name2.toLowerCase() === "path");
   const entries = (pathKey ? io.env[pathKey] ?? "" : "").split(";");
   for (const raw of entries) {
     const entry = raw.trim().replace(/^"|"$/g, "");
@@ -20679,8 +21746,8 @@ function findGit(io, appRoot) {
     const dir = io.path.resolve(entry);
     const rel5 = io.path.relative(root, dir);
     if (same(dir, root) || rel5 !== "" && !rel5.startsWith("..") && !io.path.isAbsolute(rel5)) continue;
-    for (const name of ["git.exe", "git.com"]) {
-      const file = io.path.join(dir, name);
+    for (const name2 of ["git.exe", "git.com"]) {
+      const file = io.path.join(dir, name2);
       try {
         if (io.fs.statSync(file).isFile()) return file;
       } catch {
@@ -20692,10 +21759,10 @@ function findGit(io, appRoot) {
 function capture(io, args, cwd) {
   return new Promise((resolve) => {
     let text = "";
-    let done = false;
+    let done2 = false;
     const finish = (value) => {
-      if (!done) {
-        done = true;
+      if (!done2) {
+        done2 = true;
         resolve(value);
       }
     };
@@ -20885,294 +21952,23 @@ async function preflight(io, options, detection) {
   return { ok: true, release: lock.release };
 }
 
-// src/js/app-config-plugin.ts
-var import_parser3 = __toESM(require_lib());
-var line = (stream, text) => ({ stream, text });
-var quoted = JSON.stringify(PLUGIN);
-function codeOutside(code, blankStrings) {
-  const blank = (text) => text.replace(/[^\n]/g, " ");
-  let result = "";
-  for (let i = 0; i < code.length; ) {
-    const c = code[i];
-    if (c === "/" && code[i + 1] === "/") {
-      let end = code.indexOf("\n", i);
-      if (end < 0) end = code.length;
-      result += blank(code.slice(i, end));
-      i = end;
-    } else if (c === "/" && code[i + 1] === "*") {
-      const close2 = code.indexOf("*/", i + 2);
-      const end = close2 < 0 ? code.length : close2 + 2;
-      result += blank(code.slice(i, end));
-      i = end;
-    } else if (c === '"' || c === "'" || c === "`") {
-      let j = i + 1;
-      while (j < code.length && code[j] !== c) j += code[j] === "\\" ? 2 : 1;
-      const literal = code.slice(i, j + 1);
-      result += blankStrings ? c + blank(literal.slice(1, -1)) + (literal.length > 1 ? c : "") : literal;
-      i = j + 1;
-    } else {
-      result += c;
-      i += 1;
-    }
-  }
-  return result;
-}
-function configSpread(code) {
-  const bare = codeOutside(code, true);
-  if (!/\.\.\.\s*config\b/.test(bare)) return "none";
-  const plain = /[{,]\s*\.\.\.\s*config\b(?!\s*[.[(?])/.test(bare);
-  const parameter = /\([^()]*\bconfig\b[^()]*\)\s*(?::\s*[^=;{]+?)?=>|\bconfig\s*=>|function\s*\w*\s*\([^()]*\bconfig\b[^()]*\)/.test(bare);
-  const setsPlugins = /\bplugins\b/.test(codeOutside(code, false));
-  return plain && parameter && !setsPlugins ? "plain" : "unsure";
-}
-var parseJson3 = (text) => JSON.parse(text.replace(/^﻿/, ""));
-function jsonPlugins(text) {
-  try {
-    const json = parseJson3(text);
-    if (json === null || typeof json !== "object" || Array.isArray(json)) return null;
-    const target = json.expo ?? json;
-    return Array.isArray(target.plugins) ? target.plugins : [];
-  } catch {
-    return null;
-  }
-}
-var specifierOf2 = (entry) => Array.isArray(entry) ? entry[0] : entry;
-function backslashPlugin(plugins, pathModule) {
-  if (!Array.isArray(plugins)) return void 0;
-  return plugins.find((entry) => isEspressoPlugin(entry, pathModule) && String(specifierOf2(entry)).includes("\\"));
-}
-function unwrap(node) {
-  let current = node;
-  while (current && (current.type === "TSAsExpression" || current.type === "TSSatisfiesExpression" || current.type === "TSNonNullExpression" || current.type === "ParenthesizedExpression")) current = current.expression;
-  return current;
-}
-function returnsOf(node, found) {
-  if (!node || typeof node !== "object") return;
-  if (Array.isArray(node)) {
-    for (const child of node) returnsOf(child, found);
-    return;
-  }
-  const n = node;
-  if (typeof n.type !== "string") return;
-  if (n.type === "ReturnStatement") found.push(n);
-  if (n.type === "FunctionDeclaration" || n.type === "FunctionExpression" || n.type === "ArrowFunctionExpression" || n.type === "ClassDeclaration" || n.type === "ClassExpression") return;
-  for (const key of Object.keys(n)) if (key !== "loc" && key !== "leadingComments" && key !== "trailingComments" && key !== "innerComments") returnsOf(n[key], found);
-}
-function exportedObject(program) {
-  const declared = /* @__PURE__ */ new Map();
-  for (const node of program.body) {
-    if (node.type === "VariableDeclaration") {
-      for (const d of node.declarations) if (d.id.type === "Identifier") declared.set(d.id.name, d.init);
-    } else if (node.type === "FunctionDeclaration" && node.id) declared.set(node.id.name, node);
-  }
-  let start2 = null;
-  for (const node of program.body) {
-    if (node.type === "ExportDefaultDeclaration") start2 = node.declaration;
-    else if (node.type === "ExpressionStatement" && node.expression.type === "AssignmentExpression") {
-      const left = node.expression.left;
-      if (left.type === "MemberExpression" && left.object.type === "Identifier" && left.object.name === "module" && left.property.type === "Identifier" && left.property.name === "exports") start2 = node.expression.right;
-    }
-  }
-  let current = unwrap(start2);
-  for (let step = 0; step < 8 && current; step += 1) {
-    if (current.type === "ObjectExpression") return current;
-    if (current.type === "Identifier") {
-      current = unwrap(declared.get(current.name));
-    } else if (current.type === "ArrowFunctionExpression" || current.type === "FunctionExpression" || current.type === "FunctionDeclaration") {
-      const fn = current;
-      if (fn.body.type !== "BlockStatement") {
-        current = unwrap(fn.body);
-      } else {
-        const returns = [];
-        returnsOf(fn.body.body, returns);
-        if (returns.length !== 1) return null;
-        current = unwrap(returns[0].argument);
-      }
-    } else return null;
-  }
-  return null;
-}
-var keyName2 = (property) => property.computed ? null : property.key.type === "Identifier" ? property.key.name : property.key.type === "StringLiteral" ? property.key.value : null;
-var lineIndent2 = (text, at) => /^[ \t]*/.exec(text.slice(text.lastIndexOf("\n", at - 1) + 1))?.[0] ?? "";
-var nextLine2 = (text, at) => {
-  const newline = text.indexOf("\n", at);
-  return newline < 0 ? null : newline + 1;
-};
-function restIsBlank2(text, at) {
-  const end = text.indexOf("\n", at);
-  const rest = text.slice(at, end < 0 ? text.length : end).trim();
-  return rest === "" || rest.startsWith("//") || rest.startsWith("/*") && rest.endsWith("*/");
-}
-var startsItsLine3 = (text, at) => text.slice(text.lastIndexOf("\n", at - 1) + 1, at).trim() === "";
-var unitOf3 = (indent) => indent.includes("	") ? "	" : "  ";
-function literalPlan(text, rel5, program, platform, pathModule) {
-  const root = exportedObject(program);
-  if (!root) return { kind: "fallback" };
-  const props = (object) => object.properties;
-  if (props(root).some((p) => p.type === "SpreadElement")) return { kind: "fallback" };
-  const wrapper = props(root).find((p) => p.type === "ObjectProperty" && keyName2(p) === "expo");
-  const target = wrapper ? unwrap(wrapper.value) : root;
-  if (!target || target.type !== "ObjectExpression") return { kind: "fallback" };
-  if (props(target).some((p) => p.type === "SpreadElement")) return { kind: "fallback" };
-  const plugins = props(target).find((p) => (p.type === "ObjectProperty" || p.type === "ObjectMethod") && keyName2(p) === "plugins");
-  if (plugins && (plugins.type !== "ObjectProperty" || plugins.shorthand || unwrap(plugins.value)?.type !== "ArrayExpression")) return { kind: "fallback" };
-  const marks = findBlocks(text, "//");
-  const hasMark = marks.blocks.some((b) => b.tag === "config-plugin") || marks.malformed.some((p) => p.tag === "config-plugin");
-  const array = plugins && plugins.type === "ObjectProperty" ? unwrap(plugins.value) : null;
-  const elements = (array?.elements ?? []).filter((e) => e !== null);
-  {
-    for (const element2 of elements) {
-      const entry = element2.type === "StringLiteral" ? element2.value : element2.type === "ArrayExpression" && element2.elements[0]?.type === "StringLiteral" ? element2.elements[0].value : null;
-      if (entry !== null && pluginCounts(entry, platform, pathModule)) return { kind: "already", result: { kind: "already", why: `${rel5} already lists the plugin.` } };
-    }
-  }
-  const first = elements[0];
-  const quote2 = (() => {
-    for (const e of elements) {
-      const literal = e.type === "StringLiteral" ? e : e.type === "ArrayExpression" && e.elements[0]?.type === "StringLiteral" ? e.elements[0] : null;
-      if (literal) return text[literal.start ?? 0];
-    }
-    const named = props(target).find((p) => p.type === "ObjectProperty" && p.value.type === "StringLiteral");
-    return named ? text[named.value.start ?? 0] : '"';
-  })();
-  const spec = (anchor2, indent2, body) => ({ file: rel5, tag: "config-plugin", comment: "//", anchor: anchor2, body, indent: indent2 });
-  const element = (indent2) => `${indent2}${quote2}${PLUGIN}${quote2},`;
-  const failed = (why) => ({ kind: "manual", why });
-  if (array) {
-    const open2 = array.start ?? 0;
-    if (elements.length === 0) {
-      if (!restIsBlank2(text, open2 + 1)) return failed('its "plugins" list is written on one line');
-      const anchor3 = nextLine2(text, open2 + 1);
-      if (anchor3 === null) return failed('its "plugins" list is written on one line');
-      const base2 = lineIndent2(text, open2);
-      const indent2 = `${base2}${unitOf3(base2)}`;
-      return built(mergeBlock(text, spec(anchor3, indent2, element(indent2))));
-    }
-    const last = elements[elements.length - 1];
-    const lastEnd = last.end ?? 0;
-    const after = /^[ \t]*(,)?/.exec(text.slice(lastEnd));
-    if (after?.[1]) {
-      if (!startsItsLine3(text, last.start ?? 0)) return failed('the last item of its "plugins" list shares its line with another');
-      const comma = lastEnd + after[0].length;
-      if (!restIsBlank2(text, comma)) return failed('the last item of its "plugins" list shares its line with code');
-      const anchor3 = nextLine2(text, comma);
-      if (anchor3 === null) return failed('its "plugins" list is written on one line');
-      const indent2 = lineIndent2(text, last.start ?? 0);
-      return built(mergeBlock(text, spec(anchor3, indent2, element(indent2))));
-    }
-    const hasNotifications = elements.some((e) => e.type === "StringLiteral" && e.value === "expo-notifications" || e.type === "ArrayExpression" && e.elements[0]?.type === "StringLiteral" && e.elements[0].value === "expo-notifications");
-    if (hasNotifications) return failed('the last item of its "plugins" list has no comma after it and expo-notifications, which must come first, is in the list');
-    if (!first || !startsItsLine3(text, first.start ?? 0)) return failed('the first item of its "plugins" list shares its line');
-    const anchor2 = text.lastIndexOf("\n", (first.start ?? 0) - 1) + 1;
-    return built(mergeBlock(text, spec(anchor2, lineIndent2(text, first.start ?? 0), element(lineIndent2(text, first.start ?? 0)))));
-  }
-  const open = target.start ?? 0;
-  if (!restIsBlank2(text, open + 1)) return failed("the object it exports is written on one line");
-  const anchor = nextLine2(text, open + 1);
-  if (anchor === null) return failed("the object it exports is written on one line");
-  const firstProp = props(target)[0];
-  const base = lineIndent2(text, open);
-  const indent = firstProp ? lineIndent2(text, firstProp.start ?? 0) : `${base}${unitOf3(base)}`;
-  const unit = unitOf3(indent);
-  return built(mergeBlock(text, spec(anchor, indent, [`${indent}plugins: [`, `${indent}${unit}${quote2}${PLUGIN}${quote2},`, `${indent}],`].join("\n"))));
-  function built(result) {
-    return { kind: result.kind === "already" ? "already" : "edit", result };
-  }
-}
-function fallbackPlan(input, code, file, before) {
-  const { name: dynamic, json, pathModule } = input;
-  const lines = [...before.lines];
-  const out = (text) => void lines.push(line("out", text));
-  const checks = [...before.checks];
-  const manualResult = (step) => ({ kind: "manual", why: step, snippet: quoted, file });
-  const alreadyResult = (why) => ({ kind: "already", why });
-  const staticPlugins = json?.text ? jsonPlugins(json.text) : null;
-  const staticListsPlugin = Array.isArray(staticPlugins) && staticPlugins.some((entry) => isEspressoPlugin(entry, pathModule));
-  const jsonName = json?.name ?? "";
-  const spread = staticListsPlugin ? configSpread(code) : "none";
-  {
-    if (code.includes(PLUGIN)) {
-      out(`      ${dynamic} is code, so the wizard does not edit it. It mentions "${PLUGIN}"; make sure the name is in its "plugins" list.`);
-      checks.push(`Check that ${dynamic} lists "${PLUGIN}" in "plugins": the name is in the file, but the wizard cannot tell code from a comment.`);
-      return { result: alreadyResult(`${dynamic} mentions the plugin.`), checks, lines };
-    }
-    if (spread === "plain") {
-      out(`      ${jsonName} lists the plugin and ${dynamic} spreads "config" (Expo fills it with ${jsonName}), but the wizard does not run ${dynamic}, so it cannot be sure that the plugin reaches Expo.`);
-      checks.push(`Check that ${dynamic} keeps "${PLUGIN}" in the "plugins" it returns: ${jsonName} lists it and ${dynamic} spreads "config", but the wizard does not run the file, so it cannot be sure that the plugin gets through.`);
-      return { result: alreadyResult(`${jsonName} lists the plugin.`), checks, lines };
-    }
-    if (spread === "unsure") {
-      out(`      ${jsonName} lists the plugin, but the wizard cannot tell that ${dynamic} keeps it: Expo uses what ${dynamic} returns, and ${dynamic} sets "plugins" or spreads "config" in a way the wizard does not recognise.`);
-      checks.push(`Check that ${dynamic} keeps "${PLUGIN}" in the "plugins" it returns: ${jsonName} lists it, but the wizard cannot tell whether ${dynamic} passes it on.`);
-      return { result: alreadyResult(`${jsonName} lists the plugin.`), checks, lines };
-    }
-    if (staticListsPlugin) {
-      out(`      ${jsonName} lists the plugin, but Expo uses what ${dynamic} returns, and ${dynamic} does not seem to pass ${jsonName} on (it has no "...config").`);
-      out(`      ${dynamic} is code, so the wizard does not edit it. Add this line to its "plugins" list, or return "...config" from it:`);
-      out(`        "${PLUGIN}"`);
-      return { result: manualResult(`add "${PLUGIN}" to the "plugins" list of ${dynamic}, or spread "...config" in it: Expo uses what ${dynamic} returns, not ${jsonName}`), checks, lines };
-    }
-    out(`      ${dynamic} found: it is code, so the wizard does not edit it. Add this line to its "plugins" list:`);
-    out(`        "${PLUGIN}"`);
-    return { result: manualResult(`add "${PLUGIN}" to the "plugins" list of ${dynamic}`), checks, lines };
-  }
-}
-function planCodeConfig(input) {
-  const { name, bytes } = input;
-  let text = "";
-  let parsed = null;
-  if (bytes) {
-    text = bytes.toString("utf8");
-    const strict = Buffer.from(text, "utf8").equals(bytes) && bytes.length <= MAX_SOURCE_BYTES;
-    if (strict) {
-      try {
-        parsed = (0, import_parser3.parse)(text, { sourceType: "unambiguous", plugins: /\.ts$/i.test(name) ? ["typescript"] : ["typescript", "jsx"], errorRecovery: false });
-      } catch {
-        parsed = null;
-      }
-    }
-  }
-  const file = name;
-  const pre = backslashPre(input, file);
-  if (pre.stop) return { result: pre.stop, checks: pre.checks, lines: pre.lines };
-  if (parsed) {
-    const literal = literalPlan(text, name, parsed.program, input.platform, input.pathModule);
-    if (literal.kind === "edit" || literal.kind === "already") return { result: literal.result, checks: pre.checks, lines: pre.lines };
-    if (literal.kind === "manual") {
-      return {
-        result: { kind: "manual", why: `add "${PLUGIN}" to the "plugins" list of ${name}: ${literal.why}`, snippet: quoted, file },
-        checks: pre.checks,
-        lines: [...pre.lines, line("out", `      ${name} found: ${literal.why}, so the wizard does not edit it. Add this line to its "plugins" list:`), line("out", `        "${PLUGIN}"`)]
-      };
-    }
-  }
-  return fallbackPlan(input, text, file, pre);
-}
-function backslashPre(input, file) {
-  const { json, platform, pathModule } = input;
-  const pre = { lines: [], checks: [], stop: null };
-  const plugins = json?.text ? jsonPlugins(json.text) : null;
-  const entry = backslashPlugin(plugins, pathModule);
-  if (entry === void 0 || !json) return pre;
-  const spelled = JSON.stringify(specifierOf2(entry));
-  if (platform === "win32") {
-    pre.lines.push(line("out", `      ${json.name} lists the plugin as ${spelled}, written with "\\": that resolves on Windows, but EAS Build runs on Linux or macOS, where Expo cannot resolve it. Write it as "${PLUGIN}".`));
-    pre.checks.push(`Check ${json.name}: the plugin is written with "\\" (${spelled}), and EAS Build (Linux or macOS) needs "${PLUGIN}" with "/".`);
-    return pre;
-  }
-  pre.lines.push(
-    line(
-      "err",
-      `[espresso-notify] ${json.name} lists the plugin as ${spelled}, a path written with "\\". Expo cannot resolve that on macOS and Linux (EAS Build runs there), so the file was left alone. Write it as "${PLUGIN}" (with "/") yourself.`
-    )
-  );
-  pre.stop = { kind: "manual", why: `write the plugin as "${PLUGIN}" (with "/", not "\\") in the "plugins" list of ${json.name}: Expo cannot resolve ${spelled} on macOS and Linux, where EAS Build runs`, snippet: quoted, file };
-  return pre;
-}
-
 // src/expo/config-plugin.ts
+function expoPluginsToWrite(io, root) {
+  const found = (name2) => {
+    for (let dir = io.path.resolve(root); ; ) {
+      try {
+        if (io.fs.statSync(io.path.join(dir, "node_modules", name2, "app.plugin.js")).isFile()) return true;
+      } catch {
+      }
+      const up = io.path.dirname(dir);
+      if (up === dir) return false;
+      dir = up;
+    }
+  };
+  return EXPO_CONFIG_PLUGINS.filter(found);
+}
 var parseJson4 = (text) => JSON.parse(String(text).replace(/^﻿/, ""));
-var quoteAll = (names) => names.map((name) => `"${name}"`).join(", ");
+var quoteAll = (names) => names.map((name2) => `"${name2}"`).join(", ");
 var reasonOf3 = (error) => String(error?.code ?? error?.message ?? error);
 function strictUtf8(bytes) {
   const text = bytes.toString("utf8");
@@ -21189,13 +21985,13 @@ function planExpoConfig(input) {
   const manual13 = [];
   const checks = [];
   const folder = listDir(io, root);
-  const dynamic = findFile(folder, CODE_CONFIGS);
+  const dynamic = findFile(folder, CODE_CONFIGS2);
   const jsonConfig = findFile(folder, ["app.config.json", "app.json"]);
   const plan = { items, manual: manual13, checks, file: null, projectId: void 0, unreadable: "", dynamic, jsonConfig, nativeFolders: [] };
-  const leaveSets = (name) => {
-    for (const set of input.sets ?? []) manual13.push({ id: `expo-set-${set.path.join("-")}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${name}` });
+  const leaveSets = (name2) => {
+    for (const set of input.sets ?? []) manual13.push({ id: `expo-set-${set.path.join("-")}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${name2}` });
   };
-  const nativeFolders = ["ios", "android"].map((name) => findFolder(folder, name)).filter((name) => Boolean(name));
+  const nativeFolders = ["ios", "android"].map((name2) => findFolder(folder, name2)).filter((name2) => Boolean(name2));
   plan.nativeFolders = nativeFolders;
   const reportBackslash = (file, entry, alsoAdd = []) => {
     const spelled = JSON.stringify(specifierOf3(entry));
@@ -21210,7 +22006,7 @@ function planExpoConfig(input) {
       `[espresso-notify] ${file} lists the plugin as ${spelled}, a path written with "\\". Expo cannot resolve that on macOS and Linux (EAS Build runs there), so the file was left alone. Write it as "${PLUGIN}" (with "/") yourself.
 `
     );
-    const more = alsoAdd.length > 0 ? ` and add ${alsoAdd.map((name) => `"${name}"`).join(", ")} to the same list` : "";
+    const more = alsoAdd.length > 0 ? ` and add ${alsoAdd.map((name2) => `"${name2}"`).join(", ")} to the same list` : "";
     manual13.push({
       id: "expo-config",
       label: file,
@@ -21219,31 +22015,61 @@ function planExpoConfig(input) {
     return true;
   };
   if (dynamic) {
-    let bytes2 = null;
-    try {
-      bytes2 = io.fs.readFileSync(io.path.join(root, dynamic));
-    } catch {
-    }
-    let json2 = null;
-    if (jsonConfig) {
-      let text2 = null;
+    let bytes = null;
+    const within = resolveWithin(io, root, io.path.join(root, dynamic));
+    const refused = within.ok ? void 0 : within.reason === "symlink" ? "it is, or is inside, a symbolic link" : within.reason === "outside" ? "it is outside the app folder" : "the app folder cannot be read";
+    if (!refused) {
       try {
-        text2 = io.fs.readFileSync(io.path.join(root, jsonConfig)).toString("utf8");
+        bytes = io.fs.readFileSync(io.path.join(root, dynamic));
       } catch {
       }
-      json2 = { name: jsonConfig, text: text2 };
     }
-    const outcome = planCodeConfig({ name: dynamic, bytes: bytes2, json: json2, platform: io.platform, pathModule: io.path });
+    let json = null;
+    if (jsonConfig) {
+      let text = null;
+      try {
+        text = io.fs.readFileSync(io.path.join(root, jsonConfig)).toString("utf8");
+      } catch {
+      }
+      json = { name: jsonConfig, text };
+    }
+    const fromExpo = expoPluginsToWrite(io, root);
+    const all = input.sets ?? [];
+    const codeSets = all.filter((set) => set.target === "code");
+    const jsonSets = all.filter((set) => set.target !== "code");
+    const outcome = planCodeConfig({ name: dynamic, bytes, refused, json, platform: io.platform, pathModule: io.path, plugins: [PLUGIN, ...fromExpo], sets: codeSets });
     for (const line2 of outcome.lines) say(line2.stream, `${line2.text}
 `);
     checks.push(...outcome.checks);
-    plan.file = io.path.join(root, dynamic);
+    const codeFile = io.path.join(root, dynamic);
     if (outcome.result.kind === "edit") {
-      items.push({ id: "expo-config", file: plan.file, label: dynamic, result: outcome.result, done: `      Added "${PLUGIN}" to the plugins in ${dynamic}.`, would: `      Would add "${PLUGIN}" to the plugins in ${dynamic}.` });
+      const added = outcome.added ?? [];
+      const setsDone = codeSets.filter((set) => outcome.setsDone?.includes(set.label));
+      const done2 = [
+        ...added.length > 0 ? [`      Added ${quoteAll(added)} to the plugins in ${dynamic}.`] : [],
+        ...setsDone.map((set) => `      Set ${set.label} to "${set.value}" in ${dynamic}.`)
+      ];
+      const would = [
+        ...added.length > 0 ? [`      Would add ${quoteAll(added)} to the plugins in ${dynamic}.`] : [],
+        ...setsDone.map((set) => `      Would set ${set.label} to "${set.value}" in ${dynamic}.`)
+      ];
+      items.push({ id: "expo-config", file: codeFile, label: dynamic, result: outcome.result, done: done2.join("\n"), would: would.join("\n") });
     } else if (outcome.result.kind === "manual") {
       manual13.push({ id: "expo-config", label: dynamic, line: outcome.result.why });
     }
-    leaveSets(dynamic);
+    const codeLeft = outcome.result.kind === "manual" ? codeSets : codeSets.filter((set) => !outcome.setsDone?.includes(set.label));
+    for (const set of codeLeft) manual13.push({ id: `expo-set-${set.path.join("-")}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${dynamic}` });
+    if (jsonConfig && (outcome.route === "json" || jsonSets.length > 0)) {
+      const jsonPlan = planJsonConfig(input, { ...plan, items: [], manual: [] }, jsonConfig, jsonSets, fromExpo, reportBackslash, outcome.route === "json");
+      items.push(...jsonPlan.items);
+      manual13.push(...jsonPlan.manual);
+      plan.unreadable = jsonPlan.unreadable;
+      plan.projectId = jsonPlan.projectId;
+      plan.file = outcome.route === "json" ? jsonPlan.file : codeFile;
+    } else {
+      plan.file = codeFile;
+      for (const set of jsonSets) manual13.push({ id: `expo-set-${set.path.join("-")}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${dynamic}` });
+    }
     return plan;
   }
   if (!jsonConfig) {
@@ -21254,26 +22080,38 @@ function planExpoConfig(input) {
     leaveSets("the Expo config of the app");
     return plan;
   }
+  return planJsonConfig(input, plan, jsonConfig, input.sets ?? [], [], reportBackslash, true);
+}
+function planJsonConfig(input, plan, jsonConfig, sets, codeAdds, reportBackslash, withPlugins) {
+  const { io, root, expoAdded, say } = input;
+  const { items, manual: manual13 } = plan;
+  const leaveSets = (name2) => {
+    for (const set of sets) manual13.push({ id: `expo-set-${set.path.join("-")}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${name2}` });
+  };
   const configPath = io.path.join(root, jsonConfig);
   plan.file = configPath;
   let bytes;
   try {
     bytes = io.fs.readFileSync(configPath);
   } catch (error) {
-    say("err", `[espresso-notify] ${jsonConfig} could not be read (${reasonOf3(error)}). Add "${PLUGIN}" to "plugins" yourself.
+    if (withPlugins) {
+      say("err", `[espresso-notify] ${jsonConfig} could not be read (${reasonOf3(error)}). Add "${PLUGIN}" to "plugins" yourself.
 `);
-    manual13.push({ id: "expo-config", label: jsonConfig, line: `add "${PLUGIN}" to the "plugins" list of ${jsonConfig}` });
+      manual13.push({ id: "expo-config", label: jsonConfig, line: `add "${PLUGIN}" to the "plugins" list of ${jsonConfig}` });
+    }
     leaveSets(jsonConfig);
     return plan;
   }
   const text = strictUtf8(bytes);
-  const fromExpo = (expoAdded.get(jsonConfig) ?? []).filter((name) => !isEspressoPlugin(name, io.path));
+  const fromExpo = [.../* @__PURE__ */ new Set([...expoAdded.get(jsonConfig) ?? [], ...codeAdds])].filter((name2) => !isEspressoPlugin(name2, io.path));
   if (text === null) {
     const lines2 = [...fromExpo, PLUGIN];
     plan.unreadable = jsonConfig;
-    say("err", `[espresso-notify] ${jsonConfig} is not saved as UTF-8 text (a legacy code page or UTF-16, maybe), so it was left alone. Add ${quoteAll(lines2)} to "plugins" yourself.
+    if (withPlugins) {
+      say("err", `[espresso-notify] ${jsonConfig} is not saved as UTF-8 text (a legacy code page or UTF-16, maybe), so it was left alone. Add ${quoteAll(lines2)} to "plugins" yourself.
 `);
-    manual13.push({ id: "expo-config", label: jsonConfig, line: `add ${quoteAll(lines2)} to the "plugins" list of ${jsonConfig}` });
+      manual13.push({ id: "expo-config", label: jsonConfig, line: `add ${quoteAll(lines2)} to the "plugins" list of ${jsonConfig}` });
+    }
     leaveSets(jsonConfig);
     return plan;
   }
@@ -21285,9 +22123,11 @@ function planExpoConfig(input) {
     plan.unreadable = jsonConfig;
     const reason = relaxed ? `${jsonConfig} has comments or a trailing comma. Expo accepts that, but the wizard reads plain JSON only and would lose the comments if it rewrote the file,` : `${jsonConfig} is not valid JSON,`;
     const lines2 = [...fromExpo, PLUGIN];
-    say("err", `[espresso-notify] ${reason} so it was left alone. Add ${quoteAll(lines2)} to "plugins" yourself.
+    if (withPlugins) {
+      say("err", `[espresso-notify] ${reason} so it was left alone. Add ${quoteAll(lines2)} to "plugins" yourself.
 `);
-    manual13.push({ id: "expo-config", label: jsonConfig, line: `add ${quoteAll(lines2)} to the "plugins" list of ${jsonConfig}` });
+      manual13.push({ id: "expo-config", label: jsonConfig, line: `add ${quoteAll(lines2)} to the "plugins" list of ${jsonConfig}` });
+    }
     leaveSets(jsonConfig);
     return plan;
   }
@@ -21298,21 +22138,20 @@ function planExpoConfig(input) {
   plan.projectId = extra?.eas?.projectId;
   const expoIsNotAnObject = plain && root0.expo !== void 0 && root0.expo !== null && target === json;
   const listed = plain && !expoIsNotAnObject && Array.isArray(target.plugins) ? target.plugins : [];
-  const fromExpoToAdd = fromExpo.filter((name) => !listed.some((entry) => JSON.stringify(entry) === JSON.stringify(name)));
-  const lines = [...fromExpoToAdd, ...listed.some((entry) => isEspressoPlugin(entry, io.path)) ? [] : [PLUGIN]];
-  const backslashed = backslashPlugin2(listed, io.path);
+  const fromExpoToAdd = fromExpo.filter((name2) => !listed.some((entry) => JSON.stringify(entry) === JSON.stringify(name2)));
+  const lines = withPlugins ? [...fromExpoToAdd, ...listed.some((entry) => isEspressoPlugin(entry, io.path)) ? [] : [PLUGIN]] : [];
+  const backslashed = withPlugins ? backslashPlugin2(listed, io.path) : void 0;
   if (backslashed !== void 0 && reportBackslash(jsonConfig, backslashed, fromExpoToAdd)) {
     leaveSets(jsonConfig);
     return plan;
   }
-  const sets = input.sets ?? [];
   const setManual = (set) => ({ id: `expo-set-${set.path.join("-")}`, label: set.label, line: `set ${set.label} to "${set.value}" in ${jsonConfig}` });
-  if (lines.length === 0) {
+  if (lines.length === 0 && withPlugins) {
     if (backslashed === void 0 && sets.length === 0) say("out", `      ${jsonConfig} already lists the plugin: nothing to do.
 `);
   }
   const chain = new EditChain(text);
-  const done = [];
+  const done2 = [];
   const would = [];
   if (lines.length > 0) {
     const edit = addPluginsToJsonText(text, lines);
@@ -21324,7 +22163,7 @@ function planExpoConfig(input) {
       return plan;
     }
     chain.accept(edit.text, "plugins");
-    done.push(`      Added ${quoteAll(lines)} to expo.plugins in ${jsonConfig}.`);
+    done2.push(`      Added ${quoteAll(lines)} to expo.plugins in ${jsonConfig}.`);
     would.push(`      Would add ${quoteAll(lines)} to expo.plugins in ${jsonConfig}.`);
   }
   for (const set of sets) {
@@ -21337,7 +22176,7 @@ function planExpoConfig(input) {
       continue;
     }
     chain.accept(result.text, set.label);
-    done.push(`      Set ${set.label} to "${set.value}" in ${jsonConfig}.`);
+    done2.push(`      Set ${set.label} to "${set.value}" in ${jsonConfig}.`);
     would.push(`      Would set ${set.label} to "${set.value}" in ${jsonConfig}.`);
   }
   const splices = chain.splices(`list the plugin and set ${sets.length} value(s) in ${jsonConfig}`);
@@ -21351,7 +22190,7 @@ function planExpoConfig(input) {
       return plan;
     }
   }
-  items.push({ id: "expo-config", file: configPath, label: jsonConfig, result: { kind: "edit", splices }, done: done.join("\n"), would: would.join("\n") });
+  items.push({ id: "expo-config", file: configPath, label: jsonConfig, result: { kind: "edit", splices }, done: done2.join("\n"), would: would.join("\n") });
   return plan;
 }
 function whyNotWritable(io, file) {
@@ -21367,7 +22206,7 @@ function prebuildNotice(nativeFolders) {
   if (nativeFolders.length === 0) return [];
   const many = nativeFolders.length > 1;
   return [
-    `      The ${nativeFolders.map((name) => `${name}/`).join(" and ")} folder${many ? "s" : ""} already exist${many ? "" : "s"}: the plugin changes the native projects only when you run`,
+    `      The ${nativeFolders.map((name2) => `${name2}/`).join(" and ")} folder${many ? "s" : ""} already exist${many ? "" : "s"}: the plugin changes the native projects only when you run`,
     "      `npx expo prebuild`, so run it after this step. Do not add --clean if you keep changes of your own in those folders:",
     "      it builds them again from nothing."
   ];
@@ -21376,11 +22215,11 @@ function prebuildNotice(nativeFolders) {
 // src/expo/native-direct.ts
 var IGNORE_FILE = [".git", "ignore"].join("");
 function listedIn(gitignore, folder) {
-  const name = folder.toLowerCase();
+  const name2 = folder.toLowerCase();
   return gitignore.split(/\r?\n/).some((raw) => {
     const line2 = raw.trim().toLowerCase();
     if (line2 === "" || line2.startsWith("#") || line2.startsWith("!")) return false;
-    return [name, `/${name}`, `${name}/`, `/${name}/`, `${name}/*`, `/${name}/*`, `${name}/**`, `/${name}/**`].includes(line2);
+    return [name2, `/${name2}`, `${name2}/`, `/${name2}/`, `${name2}/*`, `/${name2}/*`, `${name2}/**`, `/${name2}/**`].includes(line2);
   });
 }
 function holdsProject(io, root, folder) {
@@ -21394,11 +22233,11 @@ async function planNativeDirect(input) {
   const none = { items: [], checks: [] };
   if (options.skipNative) return none;
   const gitignore = readText(io, io.path.join(root, IGNORE_FILE)) ?? "";
-  const folders = input.nativeFolders.filter((name) => !listedIn(gitignore, name) && holdsProject(io, root, name));
+  const folders = input.nativeFolders.filter((name2) => !listedIn(gitignore, name2) && holdsProject(io, root, name2));
   if (folders.length === 0) return none;
   let accepted = true;
   if (!probe && !options.dryRun && canAsk(io, options)) {
-    const names = folders.map((name) => `${name}/`).join(" and ");
+    const names = folders.map((name2) => `${name2}/`).join(" and ");
     const answer = await io.confirm(
       `${names} ${folders.length > 1 ? "are" : "is"} in your repository, so the plugin would change ${folders.length > 1 ? "them" : "it"} only at the next \`npx expo prebuild\`. Make the edits of the plugin in the files now (push capability, notification permission, Google services plugin)?`,
       { defaultYes: true }
@@ -21406,10 +22245,10 @@ async function planNativeDirect(input) {
     accepted = answer !== "no";
   }
   if (!accepted) {
-    return { items: [], checks: [`You chose not to edit ${folders.map((name) => `${name}/`).join(" and ")} directly. The plugin changes ${folders.length > 1 ? "them" : "it"} at the next \`npx expo prebuild\`; with \`--clean\` that command builds them again from nothing.`] };
+    return { items: [], checks: [`You chose not to edit ${folders.map((name2) => `${name2}/`).join(" and ")} directly. The plugin changes ${folders.length > 1 ? "them" : "it"} at the next \`npx expo prebuild\`; with \`--clean\` that command builds them again from nothing.`] };
   }
   const parts = [];
-  const lowered = folders.map((name) => name.toLowerCase());
+  const lowered = folders.map((name2) => name2.toLowerCase());
   if (lowered.includes("ios")) parts.push(...planIos(io, root, null, true).parts);
   if (lowered.includes("android")) parts.push(...planAndroid(io, root));
   const items = toItems(parts, ORDER);
@@ -21429,7 +22268,7 @@ async function planExpo(ctx) {
   const missing = missingPackages(allDependencies(detection.pkg));
   const folder = listDir(io, root);
   const jsonName = findFile(folder, ["app.config.json", "app.json"]);
-  const dynamic = findFile(folder, CODE_CONFIGS);
+  const dynamic = findFile(folder, CODE_CONFIGS2);
   let jsonText = null;
   if (jsonName) {
     try {
@@ -21438,8 +22277,18 @@ async function planExpo(ctx) {
       jsonText = null;
     }
   }
+  let codeText = null;
+  if (dynamic) {
+    try {
+      const bytes = io.fs.readFileSync(io.path.join(root, dynamic));
+      const text = bytes.toString("utf8");
+      if (bytes.length <= MAX_SOURCE_BYTES && Buffer.from(text, "utf8").equals(bytes)) codeText = text;
+    } catch {
+      codeText = null;
+    }
+  }
   const askable = canAsk(io, options) && !options.dryRun && !probe;
-  const identity = await planIdentity({ io, root, json: jsonName && jsonText !== null ? { name: jsonName, text: jsonText } : null, dynamic, ask: askable });
+  const identity = await planIdentity({ io, root, json: jsonName && jsonText !== null ? { name: jsonName, text: jsonText } : null, dynamic, code: codeText, ask: askable });
   for (const line2 of identity.lines) say("out", `${line2}
 `);
   if (identity.missing && canAsk(io, options) && !options.dryRun) plan.pending = true;
@@ -21560,10 +22409,8 @@ function clientBody(key, language) {
     ""
   ].join("\n");
 }
-function clientContent(key, language, dirNew) {
-  const body = clientBody(key, language);
-  return `${createdHeader("//", body, dirNew)}
-${body}`;
+function clientContent(key, language) {
+  return clientBody(key, language);
 }
 function componentBody() {
   return ["'use client';", "", `import './${CLIENT_BASE}';`, "", `export function ${COMPONENT_NAME}() {`, "  return null;", "}", ""].join("\n");
@@ -21606,12 +22453,12 @@ function clientFolder(io, root) {
     let dir = root;
     let ok = true;
     for (const part of candidate.split("/")) {
-      const name = findFolder(listDir(io, dir), part);
-      if (!name) {
+      const name2 = findFolder(listDir(io, dir), part);
+      if (!name2) {
         ok = false;
         break;
       }
-      dir = io.path.join(dir, name);
+      dir = io.path.join(dir, name2);
     }
     if (ok) return { folder: dir, dirNew: false };
   }
@@ -21625,18 +22472,18 @@ var manualClient = (rel5, file, key, language, reason) => ({
 });
 function planClientFile(io, root, input) {
   const { folder, dirNew } = clientFolder(io, root);
-  const present = dirNew ? void 0 : findFile(listDir(io, folder), [`${CLIENT_BASE}.ts`, `${CLIENT_BASE}.js`]);
-  const name = present ?? `${CLIENT_BASE}.${input.language}`;
-  const file = io.path.join(folder, name);
+  const present2 = dirNew ? void 0 : findFile(listDir(io, folder), [`${CLIENT_BASE}.ts`, `${CLIENT_BASE}.js`]);
+  const name2 = present2 ?? `${CLIENT_BASE}.${input.language}`;
+  const file = io.path.join(folder, name2);
   const base = { file, rel: slashed(io, root, file), dirNew, moduleFile: file };
-  const language = present ? present.endsWith(".ts") ? "ts" : "js" : input.language;
-  if (!present) {
-    const text2 = clientContent(input.key, input.language, dirNew);
+  const language = present2 ? present2.endsWith(".ts") ? "ts" : "js" : input.language;
+  if (!present2) {
+    const text2 = clientContent(input.key, input.language);
     return { ...base, create: true, result: { kind: "edit", splices: [{ start: 0, end: 0, text: text2, why: "create the module that holds the public key and the client" }] } };
   }
   const text = readInsideRoot(io, root, file);
   if (typeof text !== "string") return { ...base, create: false, result: manualClient(base.rel, file, input.key, language, "could not be read") };
-  const plan = existingKeyFile(base, text, input, (reason) => manualClient(base.rel, file, input.key, language, reason));
+  const plan = existingKeyFile(base, text, input, (reason) => manualClient(base.rel, file, input.key, language, reason), (key) => clientBody(key, language));
   return { ...plan, moduleFile: file };
 }
 function readInsideRoot(io, root, file) {
@@ -21648,9 +22495,7 @@ function planOwnedFile(io, root, file, body, why) {
   const folder = io.path.dirname(file);
   const dirNew = !isDir(io, folder);
   if (!isFile(io, file)) {
-    const text2 = `${createdHeader("//", body, dirNew)}
-${body}`;
-    return { file, rel: rel5, create: true, dirNew, result: { kind: "edit", splices: [{ start: 0, end: 0, text: text2, why }] } };
+    return { file, rel: rel5, create: true, dirNew, result: { kind: "edit", splices: [{ start: 0, end: 0, text: body, why }] } };
   }
   const manual13 = (reason) => ({
     file,
@@ -21661,22 +22506,13 @@ ${body}`;
   });
   const text = readInsideRoot(io, root, file);
   if (typeof text !== "string") return manual13("could not be read");
-  let header = null;
-  try {
-    header = parseCreatedHeader(text);
-  } catch (error) {
-    if (!(error instanceof MarkError)) throw error;
-    return manual13("has a header the wizard cannot read");
-  }
-  const already = { file, rel: rel5, create: false, dirNew: header?.dir === "new", result: { kind: "already", why: `${rel5} is already as the wizard writes it.` } };
-  if (header === null) return text === body ? already : manual13("exists and is not a file the wizard wrote");
-  const content = text.slice(header.end);
-  if (header.intact && markHash(content) === markHash(body)) return already;
-  return manual13("was edited after the wizard wrote it, or the wizard writes something else now");
+  const withoutHeader = applySplices(Buffer.from(text, "utf8"), stripMarkLines(text).splices).toString("utf8");
+  if (withoutHeader === body) return { file, rel: rel5, create: false, dirNew: false, result: { kind: "already", why: `${rel5} is already as the wizard writes it.` } };
+  return manual13("exists and is not a file the wizard wrote, or it was edited");
 }
 function planNextComponent(io, root, folder, language) {
-  const present = findFile(listDir(io, folder), [`${COMPONENT_NAME}.tsx`, `${COMPONENT_NAME}.jsx`]);
-  return planOwnedFile(io, root, io.path.join(folder, present ?? `${COMPONENT_NAME}.${componentExt(language)}`), componentBody(), "create the client component that loads the module");
+  const present2 = findFile(listDir(io, folder), [`${COMPONENT_NAME}.tsx`, `${COMPONENT_NAME}.jsx`]);
+  return planOwnedFile(io, root, io.path.join(folder, present2 ?? `${COMPONENT_NAME}.${componentExt(language)}`), componentBody(), "create the client component that loads the module");
 }
 function planNuxtPlugin(io, root, clientFile, language) {
   const appFolder = findFolder(listDir(io, root), "app");
@@ -21715,7 +22551,6 @@ function inspectWeb(io, root) {
 }
 
 // src/web/entry.ts
-var IMPORT_TAG3 = "web-import";
 var SCRIPT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
 function editsEntry(web) {
   switch (web.framework) {
@@ -21760,14 +22595,9 @@ function siblings(io, file) {
   const base = io.path.basename(file).replace(/\.[^.]+$/, "").toLowerCase();
   return listDir(io, dir).filter((entry) => !entry.directory && SCRIPT_EXTENSIONS.some((ext) => entry.name.toLowerCase() === `${base}${ext}`)).map((entry) => entry.name);
 }
-function importedByHand(program, text, path) {
+function alreadyImported(program, path) {
   const strip = (source) => source.replace(/\.(?:[cm]?[jt]sx?)$/, "");
-  const marked = (at) => {
-    const begin = text.lastIndexOf("@espresso-notify begin web-import", at);
-    const end = text.lastIndexOf("@espresso-notify end web-import", at);
-    return begin >= 0 && begin > end;
-  };
-  return program.body.some((node) => node.type === "ImportDeclaration" && strip(node.source.value) === strip(path) && !marked(node.start ?? 0));
+  return program.body.some((node) => node.type === "ImportDeclaration" && strip(node.source.value) === strip(path));
 }
 function planEntry(io, root, web, clientFile, language) {
   const guess = io.path.join(root, "src", "main");
@@ -21791,21 +22621,21 @@ function planEntry(io, root, web, clientFile, language) {
 function namedByHtml(io, root, file) {
   const html = readInside(io, root, "index.html");
   if (typeof html !== "string") return false;
-  const name = io.path.basename(file).toLowerCase();
-  return (html.match(/<script\b[^>]*>/gi) ?? []).some((tag) => /\btype\s*=\s*["']module["']/i.test(tag) && tag.toLowerCase().includes(`/${name}`));
+  const name2 = io.path.basename(file).toLowerCase();
+  return (html.match(/<script\b[^>]*>/gi) ?? []).some((tag) => /\btype\s*=\s*["']module["']/i.test(tag) && tag.toLowerCase().includes(`/${name2}`));
 }
 function planImportIn(source, path) {
   const { text, ast, rel: rel5, file } = source;
   const base = { file, rel: rel5, create: false, dirNew: false };
-  if (importedByHand(ast.program, text, path)) {
+  if (alreadyImported(ast.program, path)) {
     return { ...base, result: { kind: "already", why: `${rel5} already imports the client module.` } };
   }
   const anchor = importAnchor(text, ast.program);
   if (isUnsafe(anchor)) return manual11(file, rel5, anchor.why, path);
   const style = styleOf(text, ast.program);
-  const spec = { file: rel5, tag: IMPORT_TAG3, comment: "//", anchor, body: importLine2(path, style.quote, style.semi) };
-  const result = mergeBlock(text, spec);
-  if (result.kind === "manual") return { ...base, result: { ...result, why: `The client was not imported: ${result.why} Add this line after your last import in ${rel5}.`, snippet: importLine2(path, style.quote, style.semi) } };
+  const line2 = importLine2(path, style.quote, style.semi);
+  const result = insertSnippet(text, { file: rel5, anchor, body: line2, why: "import the client module" });
+  if (result.kind === "manual") return { ...base, result: { ...result, why: `The client was not imported: ${result.why} Add this line after your last import in ${rel5}.`, snippet: line2 } };
   return { ...base, result };
 }
 function planHooksClient(io, root, clientFile, language) {
@@ -21813,10 +22643,8 @@ function planHooksClient(io, root, clientFile, language) {
   const rel5 = `src/hooks.client.${language}`;
   if (!srcName) return manual11(null, rel5, "the app has no src folder", importPathFrom(io, io.path.join(root, "src", `hooks.client.${language}`), clientFile));
   const file = io.path.join(root, srcName, `hooks.client.${language}`);
-  const body = `${importLine2(importPathFrom(io, file, clientFile))}
+  const text = `${importLine2(importPathFrom(io, file, clientFile))}
 `;
-  const text = `${createdHeader("//", body, false)}
-${body}`;
   return { file, rel: rel5, create: true, dirNew: false, result: { kind: "edit", splices: [{ start: 0, end: 0, text, why: "create the client hook that loads the module" }] } };
 }
 
@@ -21829,17 +22657,17 @@ function astroFiles(io, root, folder) {
   if (!src) return [];
   const found = [];
   let visited = 0;
-  const walk2 = (rel5, depth) => {
+  const walk3 = (rel5, depth) => {
     if (depth > MAX_DEPTH2) return;
     for (const entry of listDir(io, io.path.join(root, ...rel5.split("/"))).sort((a, b) => a.name < b.name ? -1 : 1)) {
       visited += 1;
       if (visited > MAX_FILES || entry.name.startsWith(".")) continue;
-      if (entry.directory) walk2(`${rel5}/${entry.name}`, depth + 1);
+      if (entry.directory) walk3(`${rel5}/${entry.name}`, depth + 1);
       else if (/\.astro$/i.test(entry.name)) found.push(`${rel5}/${entry.name}`);
     }
   };
   const layoutDir = listDir(io, io.path.join(root, src)).find((entry) => entry.directory && entry.name.toLowerCase() === folder)?.name;
-  if (layoutDir) walk2(`${src}/${layoutDir}`, 0);
+  if (layoutDir) walk3(`${src}/${layoutDir}`, 0);
   return found;
 }
 function markupOf(text) {
@@ -21870,10 +22698,14 @@ function styleOfFrontmatter(text) {
 function islandFramework(io, root) {
   const pkg = readPackage(io, root);
   const deps = pkg ? allDependencies(pkg) : {};
-  return ["react", "preact", "vue", "svelte", "solid-js"].find((name) => deps[name] !== void 0) ?? "<framework>";
+  return ["react", "preact", "vue", "svelte", "solid-js"].find((name2) => deps[name2] !== void 0) ?? "<framework>";
 }
 function astroScript(body) {
-  return ["<script>", commentLine("//", `@espresso-notify begin ${IMPORT_TAG3} sha:${markHash(body)}`, INDENT), body, commentLine("//", `@espresso-notify end ${IMPORT_TAG3}`, INDENT), "</script>"].join("\n");
+  return ["<script>", body, "</script>"].join("\n");
+}
+function importsClient(text) {
+  const scripts = markupOf(text).match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  return scripts.some((script) => /\bimport\s+(?:[^'"]*\bfrom\s+)?(['"])(?:\.{1,2}\/(?:[^'"]*\/)?)?espresso-notify(?:\.[cm]?[jt]s)?\1/.test(script));
 }
 function planAstro(io, root, web, clientFile) {
   const candidates2 = astroCandidates(io, root);
@@ -21898,11 +22730,7 @@ ${sampleScript.split("\n").map((l) => `    ${l}`).join("\n")}
   const path = importPathFrom(io, file, clientFile);
   const body = `${INDENT}${importLine2(path, style.quote, style.semi)}`;
   const base = { file, rel: rel5, create: false, dirNew: false };
-  const spec = { file: rel5, tag: IMPORT_TAG3, comment: "//", anchor: null, body, indent: INDENT };
-  if (/@espresso-notify (?:begin|end) web-import/.test(text)) {
-    const result = mergeBlock(text, spec);
-    return { ...base, result: result.kind === "manual" ? { ...result, why: `The client was not added: ${result.why}`, snippet: astroScript(body) } : result };
-  }
+  if (importsClient(text)) return { ...base, result: { kind: "already", why: `${rel5} already loads the client module.` } };
   try {
     return { ...base, result: { kind: "edit", splices: [insertionAt(text, text.length, astroScript(body), "add the processed script that loads the client")] } };
   } catch {
@@ -21973,9 +22801,7 @@ function planReactEntry(io, root, web, clientFile, language) {
   const source = { file, rel: rel5, text: base, ast: (0, import_parser4.parse)(base, { sourceType: "module", plugins: ["typescript", "jsx"] }) };
   const merged = planImportIn(source, path);
   if (merged.result.kind !== "edit") return { ...merged, file, rel: rel5, create: true };
-  const body = applySplices(Buffer.from(base), merged.result.splices).toString("utf8");
-  const text = `${createdHeader("//", body, false)}
-${body}`;
+  const text = applySplices(Buffer.from(base), merged.result.splices).toString("utf8");
   return {
     file,
     rel: rel5,
@@ -21986,7 +22812,6 @@ ${body}`;
 }
 
 // src/web/next-app.ts
-var COMPONENT_TAG = "web-component";
 function walk(node, visit, parent = null) {
   visit(node, parent);
   for (const [key, value] of Object.entries(node)) {
@@ -22027,74 +22852,52 @@ function unitOf4(text, found, indent) {
   }
   return indent.includes("	") ? "	" : "  ";
 }
-var lineStartOf2 = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
-function writtenByHand(source) {
-  const { text, ast } = source;
-  const blocks = findBlocks(text).blocks.filter((b) => b.tag === COMPONENT_TAG || b.tag === IMPORT_TAG3);
-  const inside = (at) => blocks.some((b) => at >= b.start && at < b.end);
+var lineStartOf3 = (text, at) => text.lastIndexOf("\n", at - 1) + 1;
+function present(source) {
+  const { ast } = source;
   let element = false;
   walk(ast.program, (node) => {
-    if (node.type === "JSXOpeningElement" && node.name.type === "JSXIdentifier" && node.name.name === COMPONENT_NAME && !inside(node.start ?? 0)) element = true;
+    if (node.type === "JSXOpeningElement" && node.name.type === "JSXIdentifier" && node.name.name === COMPONENT_NAME) element = true;
   });
-  const imported = ast.program.body.some((node) => node.type === "ImportDeclaration" && node.specifiers.some((s) => s.local.name === COMPONENT_NAME) && !inside(node.start ?? 0));
+  const imported = ast.program.body.some((node) => node.type === "ImportDeclaration" && node.specifiers.some((s) => s.local.name === COMPONENT_NAME));
   return { element, imported };
 }
 function planLayoutIn(source, path) {
   const { text, ast, rel: rel5, file } = source;
   const style = styleOf(text, ast.program);
   const fail2 = (why) => manual12(file, rel5, why, path, style);
-  const marks = findBlocks(text);
-  const mark = (tag) => marks.blocks.find((b) => b.tag === tag);
-  const spoiled = (tag) => marks.malformed.some((p) => p.tag === tag);
-  if (spoiled(COMPONENT_TAG) || spoiled(IMPORT_TAG3)) return fail2("the marks of the wizard in this file are not well formed");
-  const hand = writtenByHand(source);
-  const component = mark(COMPONENT_TAG);
-  if (hand.element && !component) {
-    const note = hand.imported ? { kind: "already", why: `${rel5} already renders ${COMPONENT_NAME}.` } : { kind: "manual", why: `${rel5} renders ${COMPONENT_NAME} but does not import it from the module the wizard wrote.`, snippet: snippetOf(path, style.quote, style.semi), file };
+  const found = present(source);
+  if (found.element) {
+    const note = found.imported ? { kind: "already", why: `${rel5} already renders ${COMPONENT_NAME}.` } : { kind: "manual", why: `${rel5} renders ${COMPONENT_NAME} but does not import it from the module the wizard wrote.`, snippet: snippetOf(path, style.quote, style.semi), file };
     return { file, rel: rel5, result: note };
   }
-  const importBody = `import { ${COMPONENT_NAME} } from ${style.quote}${path}${style.quote}${style.semi}`;
   const results = [];
-  const importMark = mark(IMPORT_TAG3);
-  if (!hand.imported || importMark) {
-    const anchor = importMark ? 0 : importAnchor(text, ast.program);
+  if (!found.imported) {
+    const anchor = importAnchor(text, ast.program);
     if (isUnsafe(anchor)) return fail2(anchor.why);
-    results.push(mergeBlock(text, { file: rel5, tag: IMPORT_TAG3, comment: "//", anchor: typeof anchor === "number" ? anchor : null, body: importBody }));
+    results.push(insertSnippet(text, { file: rel5, anchor, body: `import { ${COMPONENT_NAME} } from ${style.quote}${path}${style.quote}${style.semi}`, why: `import ${COMPONENT_NAME}` }));
   }
-  if (component) {
-    const expected = markHash(component.body);
-    results.push(component.intact && expected === component.sha && /<EspressoNotify\b/.test(component.body) ? { kind: "already", why: `The block "${COMPONENT_TAG}" is already in ${rel5}.` } : { kind: "manual", why: `The block "${COMPONENT_TAG}" in ${rel5} was edited after the wizard wrote it.`, snippet: snippetOf(path, style.quote, style.semi), file: rel5 });
+  const body = onlyBody(source);
+  if (isUnsafe(body)) return fail2(body.why);
+  const opening = body.body.openingElement;
+  if (opening.selfClosing || !body.body.closingElement) return fail2("the <body> has no children to put the component before");
+  const start2 = body.body.start ?? 0;
+  const openEnd = opening.end ?? 0;
+  const indent = lineIndent(text, start2);
+  const childIndent = `${indent}${unitOf4(text, body, indent)}`;
+  if (restIsBlank(text, openEnd)) {
+    const anchor = nextLine(text, openEnd);
+    if (anchor === null) return fail2("the <body> ends on its first line");
+    const first = body.body.children.find((c) => !(c.type === "JSXText" && c.value.trim() === ""));
+    const firstIndent = first && first.start !== null && first.start !== void 0 && text.slice(lineStartOf3(text, first.start), first.start).trim() === "" ? lineIndent(text, first.start) : childIndent;
+    results.push(insertSnippet(text, { file: rel5, anchor, body: `${firstIndent}<${COMPONENT_NAME} />`, why: `render ${COMPONENT_NAME} first in <body>` }));
   } else {
-    const found = onlyBody(source);
-    if (isUnsafe(found)) return fail2(found.why);
-    const { body } = found;
-    const opening = body.openingElement;
-    if (opening.selfClosing || !body.closingElement) return fail2("the <body> has no children to put the component before");
-    const start2 = body.start ?? 0;
-    const openEnd = opening.end ?? 0;
-    const lineStart4 = lineStartOf2(text, start2);
-    const indent = lineIndent(text, start2);
-    const unit = unitOf4(text, found, indent);
-    const childIndent = `${indent}${unit}`;
-    if (restIsBlank(text, openEnd)) {
-      const anchor = nextLine(text, openEnd);
-      if (anchor === null) return fail2("the <body> ends on its first line");
-      const first = body.children.find((c) => !(c.type === "JSXText" && c.value.trim() === ""));
-      const firstIndent = first && first.start !== null && first.start !== void 0 && text.slice(lineStartOf2(text, first.start), first.start).trim() === "" ? lineIndent(text, first.start) : childIndent;
-      const spec = { file: rel5, tag: COMPONENT_TAG, comment: "{/*", anchor, body: `${firstIndent}<${COMPONENT_NAME} />`, indent: firstIndent };
-      results.push(mergeBlock(text, spec));
-    } else {
-      const closing2 = body.closingElement;
-      const end = closing2.end ?? 0;
-      const lineEnd = text.indexOf("\n", end) < 0 ? text.length : text.indexOf("\n", end);
-      const alone = text.slice(lineStart4, start2).trim() === "" && text.slice(end, lineEnd).trim() === "" && !text.slice(start2, end).includes("\n");
-      if (!alone) return fail2("the <body> shares its line with other code");
-      const inner = text.slice(openEnd, closing2.start ?? end).trim();
-      const lines = [`${indent}${text.slice(start2, openEnd)}`, `${childIndent}<${COMPONENT_NAME} />`, ...inner === "" ? [] : [`${childIndent}${inner}`], `${indent}</body>`];
-      const spec = { file: rel5, tag: COMPONENT_TAG, comment: "{/*", anchor: null, body: lines.join("\n"), indent };
-      const range2 = { start: lineStart4, end: nextLine(text, start2) ?? text.length };
-      results.push(replaceWithBlock(text, spec, range2));
-    }
+    const closing2 = body.body.closingElement;
+    const end = closing2.end ?? 0;
+    const lineEnd2 = text.indexOf("\n", end) < 0 ? text.length : text.indexOf("\n", end);
+    const alone = text.slice(lineStartOf3(text, start2), start2).trim() === "" && text.slice(end, lineEnd2).trim() === "" && !text.slice(start2, end).includes("\n");
+    if (!alone) return fail2("the <body> shares its line with other code");
+    results.push(insertSnippet(text, { file: rel5, anchor: openEnd, body: `<${COMPONENT_NAME} />`, inline: true, why: `render ${COMPONENT_NAME} first in <body>` }));
   }
   const stuck = results.find((r) => r.kind === "manual");
   if (stuck && stuck.kind === "manual") return fail2(stuck.why);
@@ -22290,7 +23093,7 @@ var manualWorker = (rel5, file, packageFile, why) => ({
   snippet: `copy ${packageFile ?? `${PACKAGE_NAME}/sw.js`} to ${rel5}`,
   file
 });
-function planWorker(io, root, web, packageWorker, packageFile = null) {
+function planWorker(io, root, web, packageWorker2, packageFile = null) {
   const notes = [];
   const checks = [];
   const base = { checks, notes, dirNew: false };
@@ -22314,7 +23117,7 @@ function planWorker(io, root, web, packageWorker, packageFile = null) {
   const scopeFolder = io.path.join(publicFolder, ...SW_SCOPE.split("/").filter(Boolean));
   const file = io.path.join(scopeFolder, SW_FILENAME);
   const rel5 = slashed2(io, root, file);
-  const packageText = packageWorker.toString("utf8");
+  const packageText = packageWorker2.toString("utf8");
   for (const entry of listDir(io, publicFolder)) {
     if (!entry.directory && OTHER_WORKERS.test(entry.name)) {
       checks.push(`${slashed2(io, root, io.path.join(publicFolder, entry.name))} is another service worker; the wizard left it as it is. It works beside Espresso Notify because the scope of Espresso Notify is the folder ${SW_SCOPE}.`);
@@ -22328,8 +23131,7 @@ function planWorker(io, root, web, packageWorker, packageFile = null) {
   }
   const dirNew = !isDir(io, scopeFolder);
   if (!isFile(io, file)) {
-    const text2 = `${createdHeader("//", packageText, dirNew)}
-${packageText}`;
+    const text2 = packageText;
     return {
       ...base,
       dirNew,
@@ -22364,8 +23166,6 @@ ${packageText}`;
   if (!header.intact || markHash(body) !== header.sha) {
     return { ...base, dirNew: header.dir === "new", file, rel: rel5, action: "manual", create: false, result: manualWorker(rel5, file, packageFile, "was edited after the wizard wrote it") };
   }
-  const renewed = `${createdHeader("//", packageText, header.dir === "new")}
-${packageText}`;
   return {
     ...base,
     dirNew: header.dir === "new",
@@ -22373,8 +23173,8 @@ ${packageText}`;
     rel: rel5,
     action: "update",
     create: false,
-    result: { kind: "edit", splices: [{ start: 0, end: current.length, text: renewed, why: "renew the service worker from the package" }] },
-    summary: workerSummary(rel5, renewed, "Replace", current.length)
+    result: { kind: "edit", splices: [{ start: 0, end: current.length, text: packageText, why: "renew the service worker from the package" }] },
+    summary: workerSummary(rel5, packageText, "Replace", current.length)
   };
 }
 
@@ -22394,12 +23194,12 @@ function workerItem(plan) {
   };
 }
 function planWorkerUpdate(io, root, web) {
-  const read = readPackageWorker(io, root);
-  if (!read.ok) {
-    const why = read.reason === "no-export" ? `The installed ${PACKAGE_NAME} has no \`./sw.js\` export, so it is too old for the wizard. ${UPDATE}` : read.reason === "not-installed" ? `${PACKAGE_NAME} is not in node_modules after the install. Install it with your package manager and run the wizard again.` : `The service worker of ${PACKAGE_NAME} could not be read from node_modules. Install the package again and run the wizard again.`;
+  const read2 = readPackageWorker(io, root);
+  if (!read2.ok) {
+    const why = read2.reason === "no-export" ? `The installed ${PACKAGE_NAME} has no \`./sw.js\` export, so it is too old for the wizard. ${UPDATE}` : read2.reason === "not-installed" ? `${PACKAGE_NAME} is not in node_modules after the install. Install it with your package manager and run the wizard again.` : `The service worker of ${PACKAGE_NAME} could not be read from node_modules. Install the package again and run the wizard again.`;
     return { stop: why, checks: [] };
   }
-  const plan = planWorker(io, root, web, read.bytes, read.file);
+  const plan = planWorker(io, root, web, read2.bytes, read2.file);
   if (plan.result.kind === "manual") return { manual: { id: WORKER_STEP_ID, label: plan.rel, line: plan.result.why }, checks: plan.checks, action: plan.action };
   return { item: workerItem(plan), checks: plan.checks, action: plan.action };
 }
@@ -22493,9 +23293,9 @@ var webUndoHandler = {
   async collect() {
     return [];
   },
-  async cleanup(io, root, done) {
+  async cleanup(io, root, done2) {
     const removed = [];
-    for (const folder of done.folders) {
+    for (const folder of done2.folders) {
       const parts = folder.split(/[\\/]/);
       if (parts.length <= SCOPE.length || parts.slice(-SCOPE.length).join("/") !== SCOPE.join("/")) continue;
       const parent = parts.slice(0, -1);
@@ -22672,20 +23472,358 @@ var webIntegration = {
   }
 };
 
+// src/js/owned.ts
+var import_parser5 = __toESM(require_lib());
+var SCRIPT = /\.(?:[cm]?[jt]sx?)$/i;
+var isRelative = (source) => source.startsWith("./") || source.startsWith("../");
+var baseOf2 = (source) => source.replace(SCRIPT, "").split("/").pop() ?? "";
+function walk2(node, visit, parent = null) {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const child of node) walk2(child, visit, parent);
+    return;
+  }
+  const n = node;
+  if (typeof n.type !== "string") return;
+  visit(n, parent);
+  for (const key of Object.keys(n)) {
+    if (key === "loc" || key.endsWith("Comments") || key === "extra") continue;
+    walk2(n[key], visit, n);
+  }
+}
+var importsName = (spec, name2) => spec.type === "ImportSpecifier" && spec.importKind !== "type" && spec.local.name === name2 && (spec.imported.type === "Identifier" ? spec.imported.name : spec.imported.value) === name2;
+function readScript(text, rel5) {
+  let program;
+  try {
+    program = (0, import_parser5.parse)(text, { sourceType: "unambiguous", plugins: /\.ts$/i.test(rel5) ? ["typescript"] : ["typescript", "jsx"], errorRecovery: false }).program;
+  } catch {
+    return null;
+  }
+  const uses = /* @__PURE__ */ new Map();
+  walk2(program.body, (node, parent) => {
+    if ((node.type === "Identifier" || node.type === "JSXIdentifier") && parent?.type !== "ImportSpecifier" && parent?.type !== "ImportDefaultSpecifier") {
+      const list = uses.get(node.name) ?? [];
+      list.push(node.start ?? 0);
+      uses.set(node.name, list);
+    }
+  });
+  const imports = program.body.filter((node) => node.type === "ImportDeclaration");
+  return { text, program, imports, uses, found: [] };
+}
+var unused = (script, name2) => (script.uses.get(name2) ?? []).every((at) => script.found.some((owned) => at >= owned.start && at < owned.end));
+function own(script, node, id, from) {
+  const lines = wholeLines(script.text, from ?? node.start ?? 0, node.end ?? 0);
+  if (lines) script.found.push({ id, class: "distinctive", ...lines, snippet: script.text.slice(lines.start, lines.end).trim() });
+}
+function ownedInScript(text, rel5) {
+  if (!/usePushNotifications|onBackgroundEvent|ESPRESSO_PUBLIC_KEY/.test(text)) return [];
+  const script = readScript(text, rel5);
+  if (!script) return [];
+  const kit = script.imports.find((node) => node.source.value === NOTIFY_KIT && node.specifiers.length === 1 && node.specifiers[0].type === "ImportDefaultSpecifier");
+  const kitLocal = kit?.specifiers[0].local.name;
+  walk2(script.program.body, (node) => {
+    if (node.type !== "ExpressionStatement" || node.expression.type !== "CallExpression") return;
+    const call = node.expression;
+    const [arg] = call.arguments;
+    if (call.callee.type === "Identifier" && call.callee.name === "usePushNotifications" && call.arguments.length === 1 && arg.type === "ObjectExpression" && arg.properties.length === 1) {
+      const prop = arg.properties[0];
+      if (prop.type === "ObjectProperty" && !prop.computed && prop.key.type === "Identifier" && prop.key.name === "projectId" && prop.value.type === "Identifier" && prop.value.name === KEY_NAME) own(script, node, "root-hook");
+      return;
+    }
+    const callee = call.callee;
+    if (kitLocal && callee.type === "MemberExpression" && !callee.computed && callee.object.type === "Identifier" && callee.object.name === kitLocal && callee.property.type === "Identifier" && callee.property.name === "onBackgroundEvent" && call.arguments.length === 1 && arg.type === "ArrowFunctionExpression" && arg.async && arg.params.length === 0 && arg.body.type === "BlockStatement" && text.slice(arg.body.start ?? 0, arg.body.end ?? 0) === "{}") {
+      const start2 = lineStartOf(text, node.start ?? 0);
+      const above = start2 > 0 ? lineStartOf(text, start2 - 1) : start2;
+      own(script, node, "bg-handler", start2 > 0 && text.slice(above, start2).trim() === COMMENT ? above : void 0);
+    }
+  });
+  for (const node of script.imports) {
+    const source = node.source.value;
+    if (source === HOOK_SOURCE && node.specifiers.length === 1 && importsName(node.specifiers[0], "usePushNotifications") && unused(script, "usePushNotifications")) own(script, node, "root-import");
+    else if (isRelative(source) && baseOf2(source) === CONFIG_FILE_BASE && node.specifiers.length === 1 && importsName(node.specifiers[0], KEY_NAME) && unused(script, KEY_NAME)) own(script, node, "root-import");
+    else if (node === kit && kitLocal && script.found.some((owned) => owned.id === "bg-handler") && unused(script, kitLocal)) own(script, node, "bg-handler-import");
+  }
+  return script.found;
+}
+function tracesInScript(text, rel5, owned) {
+  if (!/usePushNotifications|ESPRESSO_PUBLIC_KEY/.test(text)) return [];
+  const script = readScript(text, rel5);
+  if (!script) return [];
+  const covered = (at) => owned.some((o) => at >= o.start && at < o.end);
+  const lines = /* @__PURE__ */ new Set();
+  const mark = (node) => {
+    const at = node.start ?? 0;
+    if (!covered(at)) lines.add(text.slice(0, at).split("\n").length);
+  };
+  for (const node of script.imports) {
+    const source = node.source.value;
+    if (source === HOOK_SOURCE) mark(node);
+    else if (isRelative(source) && baseOf2(source) === CONFIG_FILE_BASE && node.specifiers.some((spec) => importsName(spec, KEY_NAME))) mark(node);
+  }
+  walk2(script.program.body, (node) => {
+    if (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "usePushNotifications") mark(node);
+  });
+  const all = text.split("\n");
+  return [...lines].sort((a, b) => a - b).map((line2) => ({ line: line2, text: (all[line2 - 1] ?? "").trim() }));
+}
+registerRecogniser({ name: "code-config", applies: (rel5) => /^app\.config\.[cm]?[jt]s$/i.test(rel5), find: ownedInCodeConfig });
+registerRecogniser({ name: "js", applies: (rel5) => SCRIPT.test(rel5) && !/^app\.config\.[cm]?[jt]s$/i.test(rel5) && !/^(?:ios|android)\//i.test(rel5), find: ownedInScript, traces: tracesInScript });
+registerCreated({
+  id: "key-file",
+  path: /^(?:src\/)?configs?\/espresso-notify\.(?:ts|js)$/i,
+  claims: (text) => keyOf(text) !== null,
+  matches: (text) => withoutKey(text) === withoutKey(configBody("pk_x")),
+  ownFolder: true
+});
+
+// src/web/owned.ts
+function ownedInWebScript(text, rel5) {
+  if (!text.includes(CLIENT_BASE) && !text.includes(COMPONENT_NAME)) return [];
+  const script = readScript(text, rel5);
+  if (!script) return [];
+  walk2(script.program.body, (node) => {
+    if (node.type !== "JSXElement") return;
+    const opening = node.openingElement;
+    if (!opening.selfClosing || opening.attributes.length > 0 || opening.name.type !== "JSXIdentifier" || opening.name.name !== COMPONENT_NAME) return;
+    const start2 = node.start ?? 0;
+    const end = node.end ?? 0;
+    const lines = wholeLines(text, start2, end);
+    if (lines) script.found.push({ id: "web-component", class: "distinctive", ...lines, snippet: `<${COMPONENT_NAME} />` });
+    else if (/<body\b[^<>]*>$/.test(text.slice(lineStartOf(text, start2), start2))) script.found.push({ id: "web-component", class: "distinctive", start: start2, end, snippet: `<${COMPONENT_NAME} />` });
+  });
+  for (const node of script.imports) {
+    const source = node.source.value;
+    if (!isRelative(source)) continue;
+    if (baseOf2(source) === CLIENT_BASE && node.specifiers.length === 0) own(script, node, "web-import");
+    else if (baseOf2(source) === COMPONENT_NAME && node.specifiers.length === 1 && importsName(node.specifiers[0], COMPONENT_NAME) && unused(script, COMPONENT_NAME)) own(script, node, "web-import");
+  }
+  return script.found;
+}
+function ownedInAstro(text) {
+  const found = [];
+  const pattern = /(^|\n)(<script>[ \t]*\r?\n[ \t]*import[ \t]+(['"])(\.{1,2}\/[^'"\n]*)\3;?[ \t]*\r?\n<\/script>[ \t]*(?:\r?\n|$))/g;
+  for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
+    if (baseOf2(m[4]) !== CLIENT_BASE) continue;
+    const start2 = m.index + m[1].length;
+    found.push({ id: "web-import", class: "distinctive", start: start2, end: start2 + m[2].length, snippet: m[2].trim() });
+  }
+  return found;
+}
+function tracesInWebScript(text, rel5, owned) {
+  if (!text.includes(CLIENT_BASE) && !text.includes(COMPONENT_NAME)) return [];
+  const script = readScript(text, rel5);
+  if (!script) return [];
+  const lines = /* @__PURE__ */ new Set();
+  const mark = (at) => {
+    if (!owned.some((o) => at >= o.start && at < o.end)) lines.add(text.slice(0, at).split("\n").length);
+  };
+  for (const node of script.imports) {
+    const source = node.source.value;
+    if (isRelative(source) && (baseOf2(source) === CLIENT_BASE || baseOf2(source) === COMPONENT_NAME)) mark(node.start ?? 0);
+  }
+  walk2(script.program.body, (node) => {
+    if (node.type === "JSXOpeningElement" && node.name.type === "JSXIdentifier" && node.name.name === COMPONENT_NAME) mark(node.start ?? 0);
+  });
+  const all = text.split("\n");
+  return [...lines].sort((a, b) => a - b).map((line2) => ({ line: line2, text: (all[line2 - 1] ?? "").trim() }));
+}
+var notNative = (rel5) => !/^(?:ios|android)\//i.test(rel5);
+registerRecogniser({ name: "web", applies: (rel5) => SCRIPT.test(rel5) && notNative(rel5) && !/^app\.config\.[cm]?[jt]s$/i.test(rel5), find: ownedInWebScript, traces: tracesInWebScript });
+registerRecogniser({ name: "astro", applies: (rel5) => /\.astro$/i.test(rel5), find: (text) => ownedInAstro(text) });
+function withImportAfterLastImport(base, line2) {
+  const lines = base.split("\n");
+  let last = -1;
+  lines.forEach((text, i) => {
+    if (/^import\b/.test(text)) last = i;
+  });
+  lines.splice(last + 1, 0, line2);
+  return lines.join("\n");
+}
+var clientImport = (text) => /^import '(\.{1,2}\/(?:[^'\n]*\/)?espresso-notify)';$/m.exec(text)?.[1] ?? null;
+var CLIENT_DIRS = "(?:src\\/lib|lib|src\\/utils|utils|src)";
+registerCreated({
+  id: "client-module",
+  path: new RegExp(`^${CLIENT_DIRS}\\/espresso-notify\\.(?:ts|js)$`, "i"),
+  claims: (text) => text.includes("@espresso-notify/web"),
+  matches: (text, rel5) => withoutKey(text) === withoutKey(clientBody("pk_x", /\.ts$/i.test(rel5) ? "ts" : "js")),
+  // `lib/` at the root is the folder the flow makes when the app has none of the five; the others were the app's.
+  ownFolder: (rel5) => /^lib\//i.test(rel5)
+});
+registerCreated({ id: "next-component", path: new RegExp(`^${CLIENT_DIRS}\\/EspressoNotify\\.(?:tsx|jsx)$`, "i"), matches: (text) => text === componentBody() });
+registerCreated({
+  id: "nuxt-plugin",
+  path: /^(?:app\/)?plugins\/espresso-notify\.client\.(?:ts|js)$/i,
+  matches: (text) => {
+    const path = clientImport(text);
+    return path !== null && text === pluginBody(path);
+  }
+});
+registerCreated({
+  id: "hooks-client",
+  path: /^src\/hooks\.client\.(?:ts|js)$/i,
+  shared: true,
+  matches: (text) => {
+    const path = clientImport(text);
+    return path !== null && text === `import '${path}';
+`;
+  }
+});
+registerCreated({
+  id: "entry-client",
+  path: /^app\/entry\.client\.(?:tsx|jsx)$/i,
+  shared: true,
+  matches: (text) => {
+    const path = clientImport(text);
+    return path !== null && [REMIX_ENTRY_CLIENT, REACT_ROUTER_ENTRY_CLIENT].some((base) => text === withImportAfterLastImport(base, `import '${path}';`));
+  }
+});
+function packageWorker(context) {
+  if (!context) return null;
+  const read2 = readPackageWorker(context.io, context.root);
+  return read2.ok ? read2.bytes : null;
+}
+registerCreated({
+  id: "worker",
+  path: /(?:^|\/)push\/espressonotify\/espresso-notify-sw\.js$/i,
+  claims: (text) => WORKER_MARKERS.every((marker) => text.includes(marker)),
+  matches: (text, _rel, context) => {
+    const bytes = packageWorker(context);
+    return bytes !== null && text === bytes.toString("utf8");
+  },
+  ownFolder: true
+});
+
+// src/bare/owned.ts
+function ownedInPodfile(text) {
+  let block = false;
+  const found = [];
+  for (const line2 of linesOf2(text)) {
+    if (/^=begin\b/.test(line2.text)) block = true;
+    else if (/^=end\b/.test(line2.text)) block = false;
+    else if (!block && line2.text.trim() === FRAMEWORKS_LINE) found.push(genericLine("podfile-frameworks", line2));
+  }
+  return found;
+}
+function ownedInAppDelegate(text, rel5) {
+  const swift = /\.swift$/i.test(rel5);
+  const k = swift ? SWIFT : OBJC;
+  const masked = linesOf2(mask(text, swift ? "swift" : "objc"));
+  const lines = linesOf2(text);
+  const code = (i) => i < masked.length && masked[i].text.trim() !== "";
+  const at = (i) => i >= 0 && i < lines.length ? lines[i].text.trim() : null;
+  const found = [];
+  const range2 = (from, to) => ({
+    id: "appdelegate-firebase",
+    class: "distinctive",
+    start: lines[from].start,
+    end: lines[to].end,
+    snippet: lines.slice(from, to + 1).map((l) => l.text.trim()).join("\n")
+  });
+  const taken = /* @__PURE__ */ new Set();
+  if (swift) {
+    const method = ["func application(", "_ application: UIApplication,", "willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil", ") -> Bool {", k.open, k.call, "}", "return true", "}"];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (!method.every((expected, j) => at(i + j) === expected && code(i + j))) continue;
+      let from = i;
+      if (at(i - 1) === "") from = i - 1;
+      if (from === i - 1 && at(i - 2) === "var window: UIWindow?" && code(i - 2) && at(i - 3) === "") from = i - 3;
+      found.push(range2(from, i + method.length - 1));
+      for (let j = from; j < i + method.length; j += 1) taken.add(j);
+    }
+  }
+  for (let i = 0; i < lines.length; i += 1) {
+    if (taken.has(i)) continue;
+    if (at(i) === k.open && code(i) && at(i + 1) === k.call && code(i + 1) && at(i + 2) === "}" && code(i + 2)) found.push(range2(i, i + 2));
+    else if (at(i) === k.import && code(i)) found.push(genericLine("appdelegate-import", lines[i]));
+  }
+  return found;
+}
+var elementLine = (text, element) => wholeLines(text, element.start, element.end);
+function ownedInInfoPlist(text) {
+  const top = readTopDict(text);
+  const entry = top?.entries.find((e) => e.key === BG_MODES_KEY);
+  if (!entry || entry.value.name !== "array") return [];
+  const string = entry.value.children.find((child) => child.name === "string" && child.text.trim() === BG_MODE);
+  if (!string) return [];
+  if (entry.value.children.length === 1) {
+    const from = elementLine(text, entry.keyElement);
+    const to = wholeLines(text, entry.value.start, entry.value.end);
+    const between = text.slice(entry.keyElement.end, entry.value.start);
+    const inner = text.slice(entry.value.openEnd, entry.value.closeStart ?? entry.value.end).split("\n").length === 3;
+    if (from && to && between.trim() === "" && inner) return [{ id: "plist-bg-modes", class: "generic", start: from.start, end: to.end, snippet: `<key>${BG_MODES_KEY}</key> with <string>${BG_MODE}</string>` }];
+  }
+  const line2 = elementLine(text, string);
+  return line2 ? [{ id: "plist-bg-modes", class: "generic", ...line2, snippet: `<string>${BG_MODE}</string>` }] : [];
+}
+function ownedInEntitlements(text) {
+  const top = readTopDict(text);
+  const entry = top?.entries.find((e) => e.key === APS_KEY);
+  if (!top || !entry || entry.value.name !== "string") return [];
+  const key = elementLine(text, entry.keyElement);
+  const value = elementLine(text, entry.value);
+  if (!key || !value || key.end !== value.start) return [];
+  const snippet = `<key>${APS_KEY}</key> with <string>${entry.value.text.trim()}</string>`;
+  if (top.entries.length === 1) {
+    const open = wholeLines(text, top.dict.start, top.dict.openEnd);
+    const close2 = wholeLines(text, top.close, top.dict.end);
+    if (open && close2 && open.end === key.start && value.end === close2.start) {
+      const indent = /^[ \t]*/.exec(text.slice(open.start))[0];
+      const closing2 = text.slice(close2.start, close2.end);
+      const eol = closing2.endsWith("\r\n") ? "\r\n" : closing2.endsWith("\n") ? "\n" : "";
+      return [{ id: "entitlements-aps", class: "generic", start: open.start, end: close2.end, text: `${indent}<dict/>${eol}`, snippet }];
+    }
+  }
+  return [{ id: "entitlements-aps", class: "generic", start: key.start, end: value.end, snippet }];
+}
+function ownedInGradleRoot(text) {
+  const code = linesOf2(scan2(text).code);
+  return linesOf2(text).flatMap((line2, i) => /^classpath\((["'])com\.google\.gms:google-services:[\w.-]+\1\)$/.test(line2.text.trim()) && code[i]?.text.trim() !== "" ? [genericLine("gradle-root", line2)] : []);
+}
+function ownedInGradleApp(text) {
+  const code = linesOf2(scan2(text).code);
+  const lines = linesOf2(text);
+  const found = [];
+  const applies = ["apply plugin: 'com.google.gms.google-services'", 'apply(plugin = "com.google.gms.google-services")'];
+  for (let i = 0; i + 2 < lines.length; i += 1) {
+    if (lines[i].text.trim() !== 'if (file("google-services.json").exists()) {' || code[i]?.text.trim() === "") continue;
+    if (!applies.includes(lines[i + 1].text.trim()) || lines[i + 2].text.trim() !== "}") continue;
+    found.push({ id: "gradle-app", class: "distinctive", start: lines[i].start, end: lines[i + 2].end, snippet: lines.slice(i, i + 3).map((l) => l.text.trim()).join("\n") });
+  }
+  return found;
+}
+function ownedInManifest(text) {
+  const root = parse3(text)?.find((element) => element.name === "manifest");
+  if (!root) return [];
+  return root.children.flatMap((child) => {
+    if (child.name !== "uses-permission" || !text.slice(child.start, child.openEnd).includes(PERMISSION)) return [];
+    const line2 = elementLine(text, child);
+    return line2 && text.slice(line2.start, line2.end).trim() === PERMISSION_LINE ? [{ id: "android-permission", class: "generic", ...line2, snippet: PERMISSION_LINE }] : [];
+  });
+}
+var name = (rel5) => rel5.split("/").pop() ?? rel5;
+registerRecogniser({ name: "podfile", applies: (rel5) => rel5 === "ios/Podfile", find: (text) => ownedInPodfile(text) });
+registerRecogniser({ name: "appdelegate", applies: (rel5) => /^ios\//i.test(rel5) && /^AppDelegate\.(?:swift|mm?)$/i.test(name(rel5)), find: ownedInAppDelegate });
+registerRecogniser({ name: "info-plist", applies: (rel5) => /^ios\//i.test(rel5) && name(rel5) === "Info.plist", find: (text) => ownedInInfoPlist(text) });
+registerRecogniser({ name: "entitlements", applies: (rel5) => /^ios\/.*\.entitlements$/i.test(rel5), find: (text) => ownedInEntitlements(text) });
+registerRecogniser({ name: "gradle-root", applies: (rel5) => /^android\/build\.gradle(?:\.kts)?$/i.test(rel5), find: (text) => ownedInGradleRoot(text) });
+registerRecogniser({ name: "gradle-app", applies: (rel5) => /^android\/[^/]+\/build\.gradle(?:\.kts)?$/i.test(rel5), find: (text) => ownedInGradleApp(text) });
+registerRecogniser({ name: "manifest", applies: (rel5) => /^android\/.*AndroidManifest\.xml$/i.test(rel5), find: (text) => ownedInManifest(text) });
+registerCreated({ id: "entitlements", path: /^ios\/[^/]+\/[^/]+\.entitlements$/i, shared: true, matches: (text) => text === entitlementsTemplate() });
+
 // src/integrations/index.ts
 var expo = { name: "expo", kind: "expo", detected: "Detected an Expo app.", plan: planExpo, inspect: inspectExpo };
 var reactNative = { name: "react-native", kind: "bare", detected: "Detected a React Native app (without Expo).", plan: planBare, inspect: inspectBare };
 var INTEGRATIONS = [expo, reactNative, webIntegration];
 var RESERVED_INTEGRATIONS = ["flutter", "ios", "android"];
 function chooseIntegration(options) {
-  const name = options.integration;
-  if (name === void 0) return { ok: true, integration: null };
-  const found = INTEGRATIONS.find((integration) => integration.name === name);
+  const name2 = options.integration;
+  if (name2 === void 0) return { ok: true, integration: null };
+  const found = INTEGRATIONS.find((integration) => integration.name === name2);
   if (found) return { ok: true, integration: found };
-  if (RESERVED_INTEGRATIONS.includes(name)) {
-    return { ok: false, code: 1, message: `The "${name}" setup does not exist yet. Today the wizard sets up: ${INTEGRATIONS.map((i) => i.name).join(", ")}.` };
+  if (RESERVED_INTEGRATIONS.includes(name2)) {
+    return { ok: false, code: 1, message: `The "${name2}" setup does not exist yet. Today the wizard sets up: ${INTEGRATIONS.map((i) => i.name).join(", ")}.` };
   }
-  return { ok: false, code: 1, message: `"${name}" is not a platform the wizard knows. Use \`-i ${INTEGRATIONS.map((i) => i.name).join("` or `-i ")}\`, or leave -i out to detect it.` };
+  return { ok: false, code: 1, message: `"${name2}" is not a platform the wizard knows. Use \`-i ${INTEGRATIONS.map((i) => i.name).join("` or `-i ")}\`, or leave -i out to detect it.` };
 }
 var integrationOfKind = (kind) => INTEGRATIONS.find((integration) => integration.kind === kind) ?? expo;
 
@@ -22748,7 +23886,8 @@ async function run(argv, terminal, deps = {}) {
   const integration = choice.integration ?? integrationOfKind(detection.kind);
   io.out(`${choice.integration ? `Setting up: ${integration.name}.` : typeof integration.detected === "function" ? integration.detected(detection) : integration.detected}
 `);
-  const planner = deps.planner ?? integration.plan;
+  const base = deps.planner ?? integration.plan;
+  const planner = async (context) => stripOldMarks(io, detection.root, await base(context));
   if (!options.dryRun) {
     const probe = await planner({ io, options, detection, key: PLACEHOLDER_KEY, probe: true, givenKey: givenKeyOf(io, options) });
     if (!probe.items.some((item) => item.result.kind === "edit") && (probe.installs ?? []).length === 0 && !probe.pending) return close(io, integration.inspect(io, detection.root), detection.kind, stepsOf(io, detection, probe, /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map()), probe.notes ?? [], probe.checks ?? []);
@@ -22818,13 +23957,13 @@ function reportInterrupted(io, written) {
 ` : "No file was changed.\n");
   io.out("Run the wizard with `--undo` to take back what it inserted.\n");
 }
-function stepsOf(io, detection, plan, done, why) {
+function stepsOf(io, detection, plan, done2, why) {
   const steps = [];
   const manualGroups = /* @__PURE__ */ new Set();
   for (const item of plan.items) if (item.result.kind === "manual" && item.group) manualGroups.add(item.group);
   for (const item of plan.items) {
     const label = item.label ?? relative2(io, detection.root, item.file);
-    const outcome = done.get(item.id);
+    const outcome = done2.get(item.id);
     if (item.result.kind === "manual") {
       steps.push({ id: item.id, label, status: "manual", line: item.result.why });
     } else if (item.result.kind === "already") {
@@ -22917,7 +24056,7 @@ ${options.dryRun ? "Would run" : "Will run"}: ${install.command}
   if ((writable.length > 0 || installs.length > 0) && ask) {
     const what = installs.length > 0 ? `Run ${installs.map((install) => install.command).join(" and ")} and write ${writable.length === 1 ? "this change" : `these ${writable.length} changes`}` : `Write ${writable.length === 1 ? "this change" : `these ${writable.length} changes`}`;
     const asked = await Promise.race([io.ask(`
-${what}? [Y = all, n = cancel, e = ask for each file] `), interrupt.first]);
+${what}? [Y = all, n = cancel, e = ask for each file] `, { keys: ["y", "n", "e"], enter: "y" }), interrupt.first]);
     if (asked === "interrupted") {
       reportInterrupted(io, []);
       return 1;

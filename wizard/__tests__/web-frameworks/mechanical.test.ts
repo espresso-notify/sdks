@@ -110,8 +110,11 @@ const HOSTILE: Record<string, (text: string) => string> = {
   'two begins': (text) => `// @espresso-notify begin web-import sha:000000000000\n// @espresso-notify begin web-import sha:000000000000\n${text}`,
   'a begin with no sha': () => '// @espresso-notify begin',
 };
-/** The shapes that must come back as a step by hand or a refusal, never as an edit. */
-const NEVER_AN_EDIT = ['invalid syntax', 'two mebibytes', 'binary', 'begin without end', 'wrong sha', 'two begins'];
+/**
+ * The shapes that must come back as a step by hand or a refusal, never as an edit. The comment lines of the wizard of 0.2.0
+ * (well formed or not) decide nothing any more: the plan reads the code only (WNM-06), and the run drops or reports them.
+ */
+const NEVER_AN_EDIT = ['invalid syntax', 'two mebibytes', 'binary'];
 
 describe('a file of any shape never makes a strategy throw (SWF-10.9)', () => {
   it.each(CASES.flatMap(({ template, file }) => Object.keys(HOSTILE).map((shape) => ({ template, file, shape }))))('$template, $file: $shape', ({ template, file, shape }) => {

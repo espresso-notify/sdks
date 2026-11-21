@@ -1,5 +1,6 @@
 /**
- * Gradle: React Native Firebase needs the `google-services` plugin. Two blocks of marks, written as a group (both or none):
+ * Gradle: React Native Firebase needs the `google-services` plugin. Two edits, written as a group (both or none), with no
+ * marker comment (a second run and `--undo` read the lines themselves, see `../owned.ts`):
  *
  *   `gradle-root`  `classpath("com.google.gms:google-services:<version>")` inside `buildscript { dependencies {` of the
  *                  `build.gradle` (or `build.gradle.kts`) of the `android` folder
@@ -12,8 +13,7 @@
  * whose anchor is not found gives a step for the person, and then no file of the group is written.
  */
 import { legacyDecision } from '../../engine/legacy-marks';
-import { mergeBlock } from '../../engine/markers';
-import { findBlocks } from '../../engine/marks';
+import { insertSnippet } from '../../engine/insert';
 import type { EditResult } from '../../engine/splice';
 import { GOOGLE_SERVICES_VERSION } from '../versions';
 
@@ -109,11 +109,6 @@ function manual(file: string, why: string, snippet: string): EditResult {
   return { kind: 'manual', why: `${file}: ${why}`, snippet, file };
 }
 
-const hasBlock = (text: string, tag: string): boolean => {
-  const { blocks, malformed } = findBlocks(text, '//');
-  return blocks.some((block) => block.tag === tag) || malformed.some((problem) => problem.tag === tag);
-};
-
 /** The edit for the Gradle file of the project (the `android` folder): the classpath of the plugin. */
 export function planGradleRoot(text: string, file: string): EditResult {
   const snippet = classpathLine();
@@ -121,7 +116,7 @@ export function planGradleRoot(text: string, file: string): EditResult {
   const legacy = legacyDecision(text, { label: file, comment: '//', names: ['google-services'], tags: [ROOT_TAG], snippet });
   if (legacy) return legacy;
   const { code, masked } = scan(text);
-  if (!hasBlock(text, ROOT_TAG) && /com\.google\.gms[:.]google-services/.test(code)) {
+  if (/com\.google\.gms[:.]google-services/.test(code)) {
     return { kind: 'already', why: `${file} already has the google-services plugin.` };
   }
   const lines = linesOf(masked);
@@ -134,7 +129,7 @@ export function planGradleRoot(text: string, file: string): EditResult {
   const next = lines[deps + 1];
   const inner = next && next.text.trim() !== '' && !next.text.trimStart().startsWith('}') ? indentOf(next.text) : `${indentOf(lines[deps].text)}${unitOf(text)}`;
   const anchor = next ? next.start : null;
-  const merged = mergeBlock(text, { file, tag: ROOT_TAG, comment: '//', anchor, body: `${inner}${snippet}`, indent: inner });
+  const merged = insertSnippet(text, { file, anchor, body: `${inner}${snippet}`, snippet, why: 'add the google-services classpath' });
   return merged.kind === 'manual' ? { ...merged, why: `${merged.why} ${step}`, snippet } : merged;
 }
 
@@ -147,13 +142,13 @@ export function planGradleApp(text: string, file: string): EditResult {
   const legacy = legacyDecision(text, { label: file, comment: '//', names: ['google-services'], tags: [APP_TAG], snippet });
   if (legacy) return legacy;
   const { code } = scan(text);
-  if (!hasBlock(text, APP_TAG) && /com\.google\.gms\.google-services/.test(code)) {
+  if (/com\.google\.gms\.google-services/.test(code)) {
     return { kind: 'already', why: `${file} already applies the google-services plugin.` };
   }
   if (!/com\.android\.application/.test(code)) {
     return manual(file, 'it is not an Android application module: there is no `com.android.application` plugin. If this is the app, ' + step, snippet);
   }
-  const merged = mergeBlock(text, { file, tag: APP_TAG, comment: '//', anchor: text.length, body: appLines(dialect, unit).join('\n') });
+  const merged = insertSnippet(text, { file, anchor: text.length, body: snippet, snippet, why: 'apply google-services when google-services.json is there' });
   return merged.kind === 'manual' ? { ...merged, why: `${merged.why} ${step}`, snippet } : merged;
 }
 

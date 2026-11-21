@@ -6,9 +6,9 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomBytes as nodeRandomBytes } from 'node:crypto';
 import { homedir, tmpdir } from 'node:os';
-import { createInterface } from 'node:readline';
 import type { EngineIo } from './engine/io';
 import { nodeEngineIo } from './engine/io';
+import { createPrompter, type KeyChoice } from './keypress';
 import type { UndoIo } from './engine/undo';
 
 export type Env = Record<string, string | undefined>;
@@ -54,8 +54,8 @@ export interface Io extends UndoIo {
   onInterrupt(handler: () => void): () => void;
   /** Calls `handler` synchronously when the process is about to exit; returns a function that stops listening. */
   onExit(handler: () => void): () => void;
-  /** Reads one line the person types (an empty string when the input is closed). Only called when a person can answer. */
-  ask(question: string): Promise<string>;
+  /** Reads one key for a `choice` in a terminal, else one line (`''` for Enter on a default or a closed input). Only called when a person can answer. */
+  ask(question: string, choice?: KeyChoice): Promise<string>;
 }
 
 /** The fields a caller (a test) may leave out. */
@@ -259,29 +259,41 @@ export function isCi(value: string | undefined): boolean {
 /** The real machine, with every field a test may replace. */
 export function nodeIo(overrides: IoOverrides = {}): Io {
   const engine: EngineIo = nodeEngineIo();
-  let lines: ReturnType<typeof createInterface> | undefined;
-  const queue: string[] = [];
-  const waiters: ((line: string) => void)[] = [];
-  let closed = false;
-  const ask = (question: string): Promise<string> => {
-    process.stdout.write(question);
-    if (!lines) {
-      lines = createInterface({ input: process.stdin });
-      // In a terminal Ctrl+C reaches readline, not the process: pass it on as the signal, or leave when nobody listens.
-      lines.on('SIGINT', () => {
-        if (process.listenerCount('SIGINT') > 0) process.emit('SIGINT');
-        else process.exit(130);
-      });
-      lines.on('line', (line) => (waiters.length ? waiters.shift()!(line) : queue.push(line)));
-      lines.on('close', () => {
-        closed = true;
-        while (waiters.length) waiters.shift()!('');
-      });
-    }
-    if (queue.length) return Promise.resolve(queue.shift()!);
-    if (closed) return Promise.resolve('');
-    return new Promise((resolve) => waiters.push(resolve));
-  };
+  // A choice answers on one key in a terminal; Ctrl+C there is a key, so it is passed on as the signal, or leaves with 130.
+  // The dropped question no longer holds the input, so a run whose listeners do not end it (the lock release) drains and
+  // ends with 130 instead of 0; a listener that ends the run with its own code (the login race exits 1) keeps that code.
+  const prompter = createPrompter({
+    get input() {
+      return process.stdin;
+    },
+    write: (text) => void process.stdout.write(text),
+    interrupt: () => {
+      if (process.listenerCount('SIGINT') === 0) return void process.exit(130);
+      if (process.exitCode === undefined) process.exitCode = 130;
+      process.emit('SIGINT');
+    },
+    trap: (restore) => {
+      // Raw mode must not outlive the run: put it back on exit and on a stop signal, and leave if nobody else listens.
+      // Count before `restore`, which removes this listener. Others listening (the lock release) end the run with 130 or 143
+      // once the dropped question no longer holds the input, unless one of them ends it with its own code.
+      const onSignal = (signal: 'SIGINT' | 'SIGTERM', code: number) => () => {
+        const alone = process.listenerCount(signal) === 1;
+        restore();
+        if (alone) process.exit(code);
+        else if (process.exitCode === undefined) process.exitCode = code;
+      };
+      const onTerm = onSignal('SIGTERM', 143);
+      const onInt = onSignal('SIGINT', 130);
+      process.on('exit', restore);
+      process.on('SIGTERM', onTerm);
+      process.on('SIGINT', onInt);
+      return () => {
+        process.off('exit', restore);
+        process.off('SIGTERM', onTerm);
+        process.off('SIGINT', onInt);
+      };
+    },
+  });
   const base: Io = {
     ...engine,
     cwd: process.cwd(),
@@ -316,14 +328,8 @@ export function nodeIo(overrides: IoOverrides = {}): Io {
     },
     fetch: (...args) => fetch(...args),
     randomBytes: (size) => nodeRandomBytes(size),
-    ask,
-    confirm: async (question, options) => {
-      const hint = options.allowAll ? (options.defaultYes ? '[Y/n/a]' : '[y/N/a]') : options.defaultYes ? '[Y/n]' : '[y/N]';
-      const answer = (await ask(`${question} ${hint} `)).trim().toLowerCase();
-      if (answer === '') return options.defaultYes ? 'yes' : 'no';
-      if (options.allowAll && (answer === 'a' || answer === 'all')) return 'all';
-      return answer === 'y' || answer === 'yes' ? 'yes' : 'no';
-    },
+    ask: prompter.ask,
+    confirm: prompter.confirm,
     openBrowser: async () => false,
   };
   const merged: Io = { ...base, ...overrides };

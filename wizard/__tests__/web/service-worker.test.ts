@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { applySplices } from '../../src/engine/splice';
-import { createdHeader, parseCreatedHeader } from '../../src/engine/marks';
+import { createdHeader } from '../helpers/v020';
 import { nodeEngineIo } from '../../src/engine/io';
 import { MAX_WORKER_BYTES, PACKAGE_EXPORT, planWorker, readPackageWorker, SW_FILENAME, SW_PATH, SW_SCOPE, type WorkerPlan } from '../../src/web/service-worker';
 import { memfs } from '../helpers/memfs';
@@ -50,21 +50,16 @@ describe('the worker of the package (SWW-02.3)', () => {
 });
 
 describe('creating the worker (SWW-02.2)', () => {
-  it('creates <public>/push/espressonotify/espresso-notify-sw.js: header on the first line, the body of the package, dir:new', () => {
+  it('creates <public>/push/espressonotify/espresso-notify-sw.js with exactly the bytes of the package, no header (WNM-03)', () => {
     const p = plan({ [`${ROOT}/public/robots.txt`]: 'x' });
     expect(p).toMatchObject({ action: 'create', create: true, dirNew: true, file: DEST, rel: 'public/push/espressonotify/espresso-notify-sw.js' });
-    const text = written(p);
-    expect(text.split('\n')[0]).toMatch(/^\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:new$/);
-    expect(text).toBe(`${createdHeader('//', WORKER, true)}\n${WORKER}`);
-    const header = parseCreatedHeader(text);
-    expect(header).toMatchObject({ dir: 'new', intact: true });
-    expect(text.slice(header!.end)).toBe(WORKER);
+    expect(written(p)).toBe(WORKER);
   });
 
-  it('records dir:existing when the folder was already there with other files, and creates only the worker', () => {
+  it('the same bytes when the folder was already there with other files, and only the worker is created', () => {
     const p = plan({ [`${ROOT}/public/push/espressonotify/other.txt`]: 'keep' });
     expect(p).toMatchObject({ action: 'create', dirNew: false });
-    expect(written(p).split('\n')[0]).toMatch(/dir:existing$/);
+    expect(written(p)).toBe(WORKER);
     expect(p.result.kind === 'edit' && p.result.splices).toHaveLength(1);
   });
 
@@ -74,14 +69,14 @@ describe('creating the worker (SWW-02.2)', () => {
     expect(p.file).toBe(`${ROOT}/push/espressonotify/${SW_FILENAME}`);
   });
 
-  it('uses / in the path shown and in the header, also with the separators of Windows', () => {
+  it('uses / in the path shown, also with the separators of Windows', () => {
     const root = 'C:\\work\\app';
     const files = Object.fromEntries(Object.entries(PKG('C:/work/app')).map(([k, v]) => [k.replace(/\//g, '\\'), v]));
     const io = { fs: memfs(files, path.win32), path: path.win32 };
     const p = planWorker(io, root, { publicDir: 'public', base: null }, Buffer.from(WORKER));
     expect(p.file).toBe(`${root}\\public\\push\\espressonotify\\${SW_FILENAME}`);
     expect(p.rel).toBe('public/push/espressonotify/espresso-notify-sw.js');
-    expect(written(p).split('\n')[0]).toMatch(/^\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:new$/);
+    expect(written(p)).toBe(WORKER);
   });
 
   it('a public folder the wizard could not read is a step by hand with the exact path', () => {
@@ -116,10 +111,10 @@ describe('renewing the worker (SWW-07)', () => {
   const OLD = "self.addEventListener('push', () => {});\n";
   const oldFile = `${createdHeader('//', OLD, true)}\n${OLD}`;
 
-  it('a copy the wizard wrote and nobody edited is replaced when the package has another worker, keeping dir from the header', () => {
+  it('a copy the wizard of 0.2.0 wrote and nobody edited is replaced by the bytes of the package, with no header', () => {
     const p = plan({ [DEST]: oldFile });
     expect(p).toMatchObject({ action: 'update', dirNew: true });
-    expect(written(p, oldFile)).toBe(`${createdHeader('//', WORKER, true)}\n${WORKER}`);
+    expect(written(p, oldFile)).toBe(WORKER);
     expect(p.summary).toContain(`${Buffer.byteLength(oldFile)} bytes -> `);
   });
 
@@ -162,10 +157,10 @@ describe('what the report shows (SWW-02.10)', () => {
     expect(p.summary).toContain('Create public/push/espressonotify/espresso-notify-sw.js (');
     expect(p.summary).toContain(`${Buffer.byteLength(text)} bytes`);
     const lines = (p.summary ?? '').split('\n');
-    expect(lines[1]).toMatch(/^ {2}\/\/ @espresso-notify created sha:/);
-    expect(lines[2]).toBe('  // worker line 0');
-    expect(lines[3]).toBe('  // worker line 1');
-    expect(p.summary).not.toContain('worker line 2');
+    expect(lines[1]).toBe('  // worker line 0');
+    expect(lines[2]).toBe('  // worker line 1');
+    expect(lines[3]).toBe('  // worker line 2');
+    expect(p.summary).not.toContain('worker line 3');
     expect(p.summary).not.toContain('worker line 59');
   });
 });
@@ -330,7 +325,7 @@ describe('the worker of a package that is not the package (SWS-04)', () => {
     });
   });
 
-  it('the real worker of the package (about 15 KB) is accepted, and the summary shows the header and two lines of it', () => {
+  it('the real worker of the package (about 15 KB) is accepted, and the summary shows its first three lines', () => {
     const real = readFileSync(path.resolve(__dirname, '..', '..', '..', 'sdk-web', 'dist', 'sw.js'));
     expect(real.length).toBeLessThan(MAX_WORKER_BYTES);
     const memory2 = { fs: memfs({}), path: path.posix };
@@ -341,7 +336,6 @@ describe('the worker of a package that is not the package (SWS-04)', () => {
     const p = planWorker(memory2, ROOT, WEB, found.ok ? found.bytes : Buffer.alloc(0), found.ok ? found.file : null);
     const lines = (p.summary ?? '').split('\n');
     expect(lines[0]).toMatch(/^Create public\/push\/espressonotify\/espresso-notify-sw.js \(\d+ bytes\); the first lines:$/);
-    expect(lines[1]).toMatch(/^  \/\/ @espresso-notify created sha:[0-9a-f]{12} dir:new$/);
-    expect(lines.slice(2, 4)).toEqual(['  "use strict";', '  const ACTION_ID = /^[A-Za-z0-9_-]{1,32}$/;']);
+    expect(lines.slice(1, 3)).toEqual(['  "use strict";', '  const ACTION_ID = /^[A-Za-z0-9_-]{1,32}$/;']);
   });
 });

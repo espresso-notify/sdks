@@ -1,13 +1,13 @@
 /**
  * The `Podfile`: React Native Firebase 26 needs dynamic frameworks on iOS, so the wizard puts
- * `use_frameworks! :linkage => :dynamic` in a block of marks (`podfile-frameworks`) inside the app target, right before
+ * `use_frameworks! :linkage => :dynamic` (one line, nothing that marks it) inside the app target, right before
  * `use_react_native!`. The template already holds a block that reads `ENV['USE_FRAMEWORKS']`; it does nothing unless the
  * variable is set and it is left as it is. A `use_frameworks!` that is dynamic (or bare, which is dynamic) counts as done;
  * anything else the wizard cannot read is a step for the person with the exact line. `offerPodInstall` runs `pod install`
  * on macOS, in the `ios` folder and without a shell.
  */
 import { legacyDecision } from '../../engine/legacy-marks';
-import { mergeBlock } from '../../engine/markers';
+import { insertSnippet } from '../../engine/insert';
 import type { EditResult } from '../../engine/splice';
 import type { ManualStep } from '../../plan';
 import { invoke, type Io } from '../../spawn';
@@ -111,7 +111,7 @@ export function planPodfile(text: string, file: string, firebaseMajor: number): 
   if (!anchor) return manual(file, `the app target does not call \`use_react_native!\`. ${MANUAL_STEP}`);
 
   const indent = /^[ \t]*/.exec(anchor.line.text)![0];
-  return mergeBlock(text, { file, tag: PODFILE_TAG, comment: '#', anchor: anchor.line.start, body: `${indent}${FRAMEWORKS_LINE}`, indent });
+  return insertSnippet(text, { file, anchor: anchor.line.start, body: `${indent}${FRAMEWORKS_LINE}`, snippet: FRAMEWORKS_LINE, why: 'use dynamic frameworks for React Native Firebase' });
 }
 
 // --- pod install --------------------------------------------------------------------------------------------------

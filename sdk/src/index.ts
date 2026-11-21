@@ -1647,8 +1647,8 @@ class PinningGuardTransport implements Transport {
  * `project.require_signing=true`, with the sole exception of the bootstrap
  * `POST /v1/devices/register`. A public-token GET (e.g. fetching notification
  * categories) therefore MUST be signed or the server returns 401
- * `signature_required`. Signing the register POST as well is harmless because
- * the server exempts that path from verification.
+ * `signature_required`. The register POST is signed too: the server checks that signature, and
+ * for the first register of a new device it uses the public key that the body carries.
  *
  * Signing fails closed: if the signer or its key is unavailable, the request is not sent
  * and the call throws `EspressoNotifySigningError` (`SIGNING_FAILED`); an event in the offline
@@ -4127,6 +4127,27 @@ const CUSTOM_EVENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 /** The names of the delivery lifecycle: they need a notification and are not business events. @internal */
 const RESERVED_EVENT_NAMES = new Set(['opened', 'clicked', 'received', 'dismissed', 'converted', 'app_opened']);
 
+/** A language tag as the server stores it: BCP-47 letters, digits and hyphens, at most 16 characters (`sanitizeDeviceField`). @internal */
+const EXPLICIT_LANGUAGE = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
+
+/**
+ * The tag `setLanguage` keeps: `_` read as `-`, spaces trimmed. `null`, `undefined` and an empty text mean no choice
+ * (undefined); anything that is not a language tag is a mistake of the app and throws.
+ * @internal
+ */
+function explicitLanguage(value: unknown): string | undefined {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new Error("❌ Validation Error: the language must be a BCP-47 text such as 'pt-BR', or null.");
+  }
+  const tag = value.trim().replace(/_/g, '-');
+  if (tag === '') return undefined;
+  if (tag.length > 16 || !EXPLICIT_LANGUAGE.test(tag)) {
+    throw new Error(`❌ Validation Error: '${value}' is not a language tag (a BCP-47 text of at most 16 characters, such as 'pt-BR').`);
+  }
+  return tag;
+}
+
 export class Devices {
   constructor(
     private readonly _request: RequestFn,
@@ -4149,6 +4170,24 @@ export class Devices {
     /** The way a fire-and-forget report leaves (`trackAppOpened`, and the reports with no queue): in the tick of the call. */
     private readonly _requestFast: RequestFn | null = null,
   ) {}
+
+  /**
+   * The language the app chose with `setLanguage`, normalized, or undefined while it chose none. It is the only value the
+   * top-level `language` of a registration ever carries: the language of the device goes in `metadata.locale`
+   * (`i18n/sdk-locale-contract.json`). Kept in memory; a registration that carries none leaves the server to fill the
+   * language from `metadata.locale`, which is the language of the device.
+   */
+  private _language: string | undefined;
+  /**
+   * The device fields of the last `register` of this client that the server accepted (token, platform, provider,
+   * device id, versions, metadata): from then on `setLanguage` sends the new choice at once, as the same registration.
+   * It never holds the user nor an identity token: the registration `setLanguage` sends carries the user the client
+   * holds now (`_externalId`), with the token kept for that user. Emptied by `unregister`, `forgetDevice` and
+   * `wipeLocalData`, so no registration follows a logout until the app calls `register` again.
+   */
+  private _lastRegister: Omit<PushUser, 'user'> | undefined;
+  /** The name of the user the client holds now (`_externalId`), from the `register` or `identify` that set it. */
+  private _userName: string | undefined;
 
   /**
    * The identity token of each user the app handed over or the provider renewed, by `externalId`. In memory only:
@@ -4233,6 +4272,8 @@ export class Devices {
   /** The user and the tokens the client holds, for `wipeLocalData`. @internal */
   _eraseIdentity(): void {
     this._externalId = undefined;
+    this._userName = undefined;
+    this._lastRegister = undefined;
     this._inApp?.identityChanged(null);
     this._forgetIdentityTokens();
   }
@@ -4305,6 +4346,10 @@ export class Devices {
    * Call this when your app starts or when the token changes.
    */
   async register(data: Partial<PushUser>) {
+    return this._registerDevice(data, true);
+  }
+
+  private async _registerDevice(data: Partial<PushUser>, requireName: boolean) {
     const pushToken = data.pushToken || this._getToken();
     const platform = data.platform || this._getPlatform();
 
@@ -4314,12 +4359,8 @@ export class Devices {
       );
     }
 
-    if (data.user) {
-      if (!data.user.name || !data.user.externalId) {
-        throw new Error(
-          "❌ Validation Error: Both 'name' and 'externalId' must be provided in the user object.",
-        );
-      }
+    if (data.user && (!data.user.externalId || (requireName && !data.user.name))) {
+      throw new Error("❌ Validation Error: Both 'name' and 'externalId' must be provided in the user object.");
     }
 
     // Auto-collect device metadata and merge with developer-provided values.
@@ -4331,10 +4372,11 @@ export class Devices {
 
     const resolvedProvider = data.provider || this._getProvider()
 
-    // The device language goes in the top-level `language` and in `metadata.locale` (the server keeps both in step).
+    // The language of the device, with its region, goes in `metadata.locale` and nowhere else. The top-level `language`
+    // is the explicit choice of the app (`setLanguage`): the language of the device never fills it.
     const metaLocale = finalMetadata?.locale;
-    const language = typeof metaLocale === 'string' && metaLocale ? metaLocale : readLocalization().locale;
-    const registerMetadata = language && !metaLocale ? { ...finalMetadata, locale: language } : finalMetadata;
+    const deviceLocale = typeof metaLocale === 'string' && metaLocale ? metaLocale : readLocalization().locale;
+    const registerMetadata = deviceLocale && !metaLocale ? { ...finalMetadata, locale: deviceLocale } : finalMetadata;
 
     const payload: Record<string, unknown> = {
       pushToken,
@@ -4343,7 +4385,7 @@ export class Devices {
       device_id: data.deviceId ?? (await this._installId()),
       app_version: data.appVersion ?? autoAppVersion,
       os_version: data.osVersion ?? autoOsVersion,
-      language,
+      language: this._language,
       metadata: registerMetadata,
       user: data.user
         ? {
@@ -4385,13 +4427,46 @@ export class Devices {
           body: JSON.stringify(data.user && identityToken ? { ...payload, identity_token: identityToken } : payload),
         }),
       );
-      if (data.user) this._externalId = data.user.externalId;
+      if (data.user) {
+        this._externalId = data.user.externalId;
+        this._userName = data.user.name;
+      }
+      // Only the device fields: the user and its identity token are never kept here (see `_lastRegister`).
+      const { user: _user, ...device } = data;
+      this._lastRegister = { ...device, pushToken, platform };
       this._inApp?.registered(result);
       if (data.user) this._inApp?.identityChanged(data.user.externalId);
       return result;
     } catch (error) {
       throw _operationError('register', error);
     }
+  }
+
+  /**
+   * Sets the language the app lets the person choose, such as `pt-BR` or `es`, and sends it to the server as the
+   * `language` of the device and of its user. It is the only way `language` is written: the SDK never fills it with the
+   * language of the device, which travels apart in `metadata.locale`.
+   *
+   * A device this client already registered sends the new choice at once (a new registration with the same data); before
+   * that, the choice goes with the next `register`. Passing `null` (or an empty text) forgets the choice in the SDK: later registrations carry no
+   * `language`, and the server fills it from `metadata.locale`. The choice is kept in memory, so call it again after the
+   * app starts, before `register`, when the app keeps the choice of the person.
+   *
+   * @param language A BCP-47 tag of at most 16 characters (letters, digits and `-`; `_` is read as `-`), or `null`.
+   * @param pushToken The push token to register again; defaults to the one of the last registration of this client.
+   *
+   * @example
+   * await push.devices.setLanguage('pt-BR')
+   */
+  async setLanguage(language: string | null, pushToken?: string): Promise<void> {
+    const next = explicitLanguage(language);
+    const changed = next !== this._language;
+    this._language = next;
+    if (!changed || !next || !this._lastRegister) return;
+    // The identity is the one the client holds now, never the one of the earlier register, and `identify` takes no name,
+    // so it goes without one when there is none (`requireName` false); the token is the one `_withIdentityToken` keeps.
+    const user = this._externalId ? { externalId: this._externalId, name: this._userName as string } : undefined;
+    await this._registerDevice({ ...this._lastRegister, ...(pushToken ? { pushToken } : {}), user }, false);
   }
 
   /**
@@ -4444,6 +4519,7 @@ export class Devices {
       );
       const previous = this._externalId;
       this._externalId = user.externalId;
+      this._userName = user.name ?? (previous === user.externalId ? this._userName : undefined);
       this._inApp?.identityChanged(user.externalId);
       if (previous !== user.externalId) await this._recordIdentityChange(previous ?? '', user.externalId, token);
       return result;
@@ -4499,6 +4575,9 @@ export class Devices {
       throw _operationError('unregister', error);
     } finally {
       this._forgetIdentityTokens(); // the logout: the token of the user goes, whatever the answer was
+      // and so does the record of the registration: no later `setLanguage` registers the device in the name of anyone.
+      this._userName = undefined;
+      this._lastRegister = undefined;
     }
   }
 
@@ -4726,6 +4805,8 @@ export class Devices {
       throw _operationError('forgetDevice', error);
     }
     this._externalId = undefined;
+    this._userName = undefined;
+    this._lastRegister = undefined;
     this._forgetIdentityTokens();
     await this._wipeLocal?.();
   }

@@ -1,12 +1,13 @@
 /**
  * The file of the service worker (SWW-02): the worker comes from the package the app installed (`@espresso-notify/web/sw.js`),
  * never from a copy inside the wizard, and goes to `<public folder>/push/espressonotify/espresso-notify-sw.js`, the place the
- * client registers it from. A file the person has is never overwritten: the same bytes are "already done", a copy the wizard
- * wrote and nobody edited is renewed, anything else is a step by hand with the path of the worker of the package.
+ * client registers it from. The copy holds exactly the bytes of the package, with no header. A file the person has is never
+ * overwritten: the same bytes are "already done", a copy the wizard of 0.2.0 wrote (its header intact) is renewed, anything
+ * else is a step by hand with the path of the worker of the package (nothing proves a copy with other bytes is the wizard's).
  */
 import { isDir, isFile, listDir, readText, type FsIo } from '../detect/fsutil';
 import { resolveWithin } from '../engine/contain';
-import { createdHeader, markHash, MarkError, parseCreatedHeader } from '../engine/marks';
+import { markHash, MarkError, parseCreatedHeader } from '../engine/marks';
 import type { EditResult } from '../engine/splice';
 import type { WebDetection } from './detect';
 
@@ -81,7 +82,7 @@ export interface WorkerPlan {
   result: EditResult;
   /** The file does not exist yet (the plan is against an empty file). */
   create: boolean;
-  /** The folder of the worker does not exist yet (the header says `dir:new`). */
+  /** The folder of the worker does not exist yet. */
   dirNew: boolean;
   /** What the report shows in place of the diff: the path, the size in bytes and the first three lines. Never the whole worker. */
   summary?: string;
@@ -159,7 +160,7 @@ export function planWorker(io: FsIo, root: string, web: Pick<WebDetection, 'publ
   const dirNew = !isDir(io, scopeFolder);
 
   if (!isFile(io, file)) {
-    const text = `${createdHeader('//', packageText, dirNew)}\n${packageText}`;
+    const text = packageText;
     return {
       ...base,
       dirNew,
@@ -191,12 +192,12 @@ export function planWorker(io: FsIo, root: string, web: Pick<WebDetection, 'publ
     return { ...base, dirNew: false, file, rel, action: 'manual', create: false, result: manualWorker(rel, file, packageFile, 'exists and is not the worker of the package') };
   }
   const body = text.slice(header.end);
+  // A copy of the wizard of 0.2.0: the run drops the header line when the bytes are the package's.
   if (body === packageText) return { ...base, dirNew: header.dir === 'new', file, rel, action: 'already', create: false, result: { kind: 'already', why: `${rel} is the worker of the package.` } };
   if (!header.intact || markHash(body) !== header.sha) {
     return { ...base, dirNew: header.dir === 'new', file, rel, action: 'manual', create: false, result: manualWorker(rel, file, packageFile, 'was edited after the wizard wrote it') };
   }
-  // A copy the wizard wrote and nobody edited, and the package has a newer worker: renew it, keeping what the header says about the folder.
-  const renewed = `${createdHeader('//', packageText, header.dir === 'new')}\n${packageText}`;
+  // A copy the wizard of 0.2.0 wrote and nobody edited, and the package has a newer worker: renew it, with no header.
   return {
     ...base,
     dirNew: header.dir === 'new',
@@ -204,7 +205,7 @@ export function planWorker(io: FsIo, root: string, web: Pick<WebDetection, 'publ
     rel,
     action: 'update',
     create: false,
-    result: { kind: 'edit', splices: [{ start: 0, end: current.length, text: renewed, why: 'renew the service worker from the package' }] },
-    summary: workerSummary(rel, renewed, 'Replace', current.length),
+    result: { kind: 'edit', splices: [{ start: 0, end: current.length, text: packageText, why: 'renew the service worker from the package' }] },
+    summary: workerSummary(rel, packageText, 'Replace', current.length),
   };
 }

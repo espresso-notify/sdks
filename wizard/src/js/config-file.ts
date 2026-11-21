@@ -1,11 +1,12 @@
 /**
  * The file that holds the public key of the project (`config/espresso-notify.ts`). The wizard puts the key in this one file
- * of the app, never in `.env` or `app.json`. The file is created with the header that says the wizard made it; when the key
- * changes, only the literal of the key and the `sha` of the header change; a file the wizard did not write is never touched.
+ * of the app, never in `.env` or `app.json`. The file holds only its template, with no header line: it is the wizard's when its
+ * text is that template, whatever key is in it. When the key changes, only the literal of the key changes; a file the wizard
+ * did not write (or that was edited) is never touched.
  */
 import { findFile, findFolder } from '../engine/json-insert';
-import { createdHeader, markHash, parseCreatedHeader, MarkError } from '../engine/marks';
-import { byteOffset, type EditResult } from '../engine/splice';
+import { stripMarkLines } from '../engine/marks';
+import { applySplices, byteOffset, type EditResult } from '../engine/splice';
 import { listDir, type FsIo } from '../detect/fsutil';
 import { KEY_NAME } from './root-component';
 
@@ -19,7 +20,7 @@ export interface ConfigPlan {
   rel: string;
   /** The file does not exist yet: the plan is against an empty file and the folder is created. */
   create: boolean;
-  /** The folder of the file does not exist yet (the header says `dir:new`). */
+  /** The folder of the file does not exist yet. */
   dirNew: boolean;
   result: EditResult;
   /** Only in the probe, and only when a key was given by `--key` or the variable: the file holds another public key. */
@@ -39,7 +40,13 @@ export interface ConfigInput {
   givenKey?: string;
 }
 
-/** The text after the header: the key in one constant, and the reminder that it is public. */
+const KEY_LITERAL = /^(export const ESPRESSO_PUBLIC_KEY = ')(pk_[A-Za-z0-9_.-]+)(';)$/m;
+/** `text` with the public key of its literal replaced, so two copies of a template with different keys compare equal. */
+export const withoutKey = (text: string): string => text.replace(KEY_LITERAL, '$1KEY$3');
+/** The public key in the literal of a key file the wizard writes. */
+export const keyOf = (text: string): string | null => KEY_LITERAL.exec(text)?.[2] ?? null;
+
+/** The whole file: the key in one constant, and the reminder that it is public. */
 export function configBody(key: string): string {
   return [
     '// The public key of your Espresso Notify project. It is public: it ships inside the app.',
@@ -49,10 +56,9 @@ export function configBody(key: string): string {
   ].join('\n');
 }
 
-/** The whole file the wizard writes. */
-export function configContent(key: string, dirNew: boolean): string {
-  const body = configBody(key);
-  return `${createdHeader('//', body, dirNew)}\n${body}`;
+/** The whole file the wizard writes: its template, and nothing that marks it. */
+export function configContent(key: string): string {
+  return configBody(key);
 }
 
 const rel = (io: FsIo, root: string, file: string): string => io.path.relative(root, file).split(io.path.sep).join('/');
@@ -85,7 +91,7 @@ export function planConfigFile(io: FsIo, root: string, input: ConfigInput): Conf
   const base = { file, rel: rel(io, root, file), dirNew };
 
   if (!present) {
-    const text = configContent(input.key, dirNew);
+    const text = configContent(input.key);
     return { ...base, create: true, result: { kind: 'edit', splices: [{ start: 0, end: 0, text, why: 'create the file that holds the public key' }] } };
   }
 
@@ -100,45 +106,32 @@ export function planConfigFile(io: FsIo, root: string, input: ConfigInput): Conf
 
 /**
  * What to do with a file that already exists and holds `export const ESPRESSO_PUBLIC_KEY = '...'`: it is "already done" when it
- * holds this key (or, in the probe, any key); when the wizard wrote it and nobody edited it, only the literal and the `sha` of the
- * header change; anything else is a step by hand (`manualFor` words the reason). Shared by the flows that keep the key in a file.
+ * holds this key (or, in the probe, any key); when it is the wizard's template with another key (a header of 0.2.0 aside, which
+ * the run drops), only the literal of the key changes; anything else is a step by hand (`manualFor` words the reason). Shared
+ * by the flows that keep the key in a file; `template` is the text the flow writes for a key.
  */
 export function existingKeyFile(
   base: { file: string; rel: string; dirNew: boolean },
   text: string,
   input: Pick<ConfigInput, 'key' | 'probe' | 'givenKey'>,
   manualFor: (reason: string) => EditResult,
+  template: (key: string) => string = configBody,
 ): ConfigPlan {
   const literal = new RegExp(`^(export const ${KEY_NAME} = )(['"])(pk_[A-Za-z0-9_.-]+)\\2(;?)[ \\t]*\\r?$`, 'm').exec(text);
   if (literal && (literal[3] === input.key || input.probe)) {
     const differs = Boolean(input.probe && input.givenKey && literal[3] !== input.givenKey);
     return { ...base, create: false, result: { kind: 'already', why: `${base.rel} already holds the key of this project.` }, ...(differs ? { differs } : {}) };
   }
-  let header = null;
-  try {
-    header = parseCreatedHeader(text);
-  } catch (error) {
-    if (!(error instanceof MarkError)) throw error;
-  }
-  if (!literal || !header || !header.intact || literal.index < header.end) {
+  const withoutHeader = applySplices(Buffer.from(text, 'utf8'), stripMarkLines(text).splices).toString('utf8');
+  if (!literal || withoutKey(withoutHeader) !== withoutKey(template('pk_x'))) {
     return { ...base, create: false, result: manualFor('is not a file the wizard wrote, or it was edited') };
   }
-  // The key changes: the literal and the sha of the header, nothing else.
+  // The key changes: the literal, nothing else.
   const keyAt = literal.index + literal[1].length + 1;
-  const afterBody = text.slice(header.end);
-  const oldKeyAt = keyAt - header.end;
-  const newBody = afterBody.slice(0, oldKeyAt) + input.key + afterBody.slice(oldKeyAt + literal[3].length);
-  const shaAt = text.indexOf(`sha:${header.sha}`, header.start) + 4;
   return {
     ...base,
     create: false,
-    result: {
-      kind: 'edit',
-      splices: [
-        { start: byteOffset(text, shaAt), end: byteOffset(text, shaAt + 12), text: markHash(newBody), why: 'update the hash of the header' },
-        { start: byteOffset(text, keyAt), end: byteOffset(text, keyAt + literal[3].length), text: input.key, why: 'use the key of this project' },
-      ],
-    },
+    result: { kind: 'edit', splices: [{ start: byteOffset(text, keyAt), end: byteOffset(text, keyAt + literal[3].length), text: input.key, why: 'use the key of this project' }] },
   };
 }
 

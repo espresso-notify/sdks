@@ -2,8 +2,9 @@
 // SWW-03.4, .6, .10 and SWW-05.1: `<EspressoNotify />` as the first child of the <body> of the layout of the Next.js App Router, and the way back.
 import path from 'node:path';
 import ts from 'typescript';
-import { findBlocks } from '../../src/engine/marks';
-import { removeBlocks } from '../../src/engine/markers';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../src/engine/marks';
+import { undoBlocks } from '../helpers/entry-plan';
 import { applySplices } from '../../src/engine/splice';
 import { clientBody, componentBody } from '../../src/web/client-module';
 import { planNextLayout, type NextLayoutPlan } from '../../src/web/next-app';
@@ -18,36 +19,28 @@ const apply = (original: string, p: NextLayoutPlan): string => {
   if (p.result.kind !== 'edit') throw new Error(`not an edit: ${p.result.kind} ${p.result.kind === 'manual' ? p.result.why : ''}`);
   return applySplices(Buffer.from(original), p.result.splices).toString('utf8');
 };
-const undone = (text: string): string => {
-  const { blocks } = findBlocks(text);
-  return applySplices(Buffer.from(text), removeBlocks(text, blocks).splices).toString('utf8');
-};
+const undone = (text: string): string => undoBlocks(text, 'app/layout.tsx');
 const LAYOUT = (body: string, head = "import type { Metadata } from 'next';\nimport './globals.css';\n"): string =>
   `${head}\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang="en">\n${body}\n    </html>\n  );\n}\n`;
 const MULTI = LAYOUT('      <body className="antialiased">\n        {children}\n      </body>');
 
 describe('the component goes in as the first child of the <body> (SWW-03.4)', () => {
-  it('a body on several lines: three lines after the opening tag, at the indent of the children, and the import after the last import', () => {
+  it('a body on several lines: one line after the opening tag, at the indent of the children, and the import after the last import, with no marker comment', () => {
     const files = webApp('next-app', ROOT, { 'app/layout.tsx': MULTI });
     const next = apply(MULTI, plan(files));
-    expect(next).toContain(
-      [
-        "import './globals.css';",
-        '// @espresso-notify begin web-import sha:' + /sha:([0-9a-f]{12})/.exec(next)![1],
-        "import { EspressoNotify } from '../lib/EspressoNotify';",
-        '// @espresso-notify end web-import',
-      ].join('\n'),
-    );
-    expect(next).toMatch(/<body className="antialiased">\n {8}\{\/\* @espresso-notify begin web-component sha:[0-9a-f]{12} \*\/\}\n {8}<EspressoNotify \/>\n {8}\{\/\* @espresso-notify end web-component \*\/\}\n {8}\{children\}\n/);
+    expect(next).toContain(["import './globals.css';", "import { EspressoNotify } from '../lib/EspressoNotify';"].join('\n'));
+    expect(next).toMatch(/<body className="antialiased">\n {8}<EspressoNotify \/>\n {8}\{children\}\n/);
+    expect(MARK_TEXT.test(next)).toBe(false);
     expect(undone(next)).toBe(MULTI);
   });
 
-  it('the fixture of create-next-app (<body>{children}</body> on one line): the line becomes the same body over several lines, kept in the mark', () => {
+  it('the fixture of create-next-app (<body>{children}</body> on one line): the component goes inline right after the opening tag', () => {
     const files = webApp('next-app', ROOT);
     const original = files[`${ROOT}/app/layout.tsx`];
     const next = apply(original, plan(files));
-    expect(next).toMatch(/\n {6}\{\/\* @espresso-notify begin web-component sha:[0-9a-f]{12} was:[0-9a-f]+ \*\/\}\n {6}<body>\n {8}<EspressoNotify \/>\n {8}\{children\}\n {6}<\/body>\n {6}\{\/\* @espresso-notify end web-component \*\/\}\n {4}<\/html>/);
+    expect(next).toContain('\n      <body><EspressoNotify />{children}</body>\n');
     expect((next.match(/<EspressoNotify \/>/g) ?? []).length).toBe(1);
+    expect(MARK_TEXT.test(next)).toBe(false);
     expect(undone(next)).toBe(original);
   });
 
@@ -84,18 +77,27 @@ describe('the component goes in as the first child of the <body> (SWW-03.4)', ()
   it('the indent of a file with 4 spaces or tabs is the one of the file', () => {
     const four = LAYOUT('        <body>\n            {children}\n        </body>').replace(/^ {4}<html/m, '    <html');
     const next4 = apply(four, plan(webApp('next-app', ROOT, { 'app/layout.tsx': four })));
-    expect(next4).toMatch(/<body>\n {12}\{\/\* @espresso-notify begin web-component/);
+    expect(next4).toMatch(/<body>\n {12}<EspressoNotify \/>\n/);
     const oneLine = '\t\t<body>{children}</body>';
     const tabs = LAYOUT(oneLine).replace(/^ {4}<html/m, '\t<html').replace(/\n {4}<\/html>/, '\n\t</html>');
     const nextTabs = apply(tabs, plan(webApp('next-app', ROOT, { 'app/layout.tsx': tabs })));
-    expect(nextTabs).toMatch(/\n\t\t<body>\n\t\t\t<EspressoNotify \/>\n\t\t\t\{children\}\n\t\t<\/body>/);
+    expect(nextTabs).toContain('\n\t\t<body><EspressoNotify />{children}</body>\n');
     expect(undone(nextTabs)).toBe(tabs);
   });
 
-  it('a component written by hand counts as done, and the way back leaves it', () => {
+  it('a component written by hand counts as done (WNM-05); it is the element of the component the wizard creates, so the way back takes it out with that component (WNM-09)', () => {
     const mine = LAYOUT('      <body>\n        <EspressoNotify />\n        {children}\n      </body>', "import { EspressoNotify } from '../lib/EspressoNotify';\n");
     expect(plan(webApp('next-app', ROOT, { 'app/layout.tsx': mine })).result.kind).toBe('already');
-    expect(undone(mine)).toBe(mine);
+    expect(undone(mine)).toBe(LAYOUT('      <body>\n        {children}\n      </body>', ''));
+  });
+
+  it('a layout of 0.2.0 (component and import between marks, the one-line body rewritten) reads as done; only the mark lines go (WNM-15)', () => {
+    const imp = "import { EspressoNotify } from '../lib/EspressoNotify';";
+    const block = '      <body>\n        <EspressoNotify />\n        {children}\n      </body>';
+    const was = Buffer.from('      <body>{children}</body>\n').toString('hex');
+    const old = LAYOUT(`      {/* @espresso-notify begin web-component sha:${markHash(block)} was:${was} */}\n${block}\n      {/* @espresso-notify end web-component */}`, `import type { Metadata } from 'next';\n// @espresso-notify begin web-import sha:${markHash(imp)}\n${imp}\n// @espresso-notify end web-import\n`);
+    expect(plan(webApp('next-app', ROOT, { 'app/layout.tsx': old })).result.kind).toBe('already');
+    expect(applySplices(Buffer.from(old), stripMarkLines(old).splices).toString('utf8')).toBe(LAYOUT(block, `import type { Metadata } from 'next';\n${imp}\n`));
   });
 });
 
@@ -138,14 +140,11 @@ describe('a <body> that is not safe to edit: no byte, the exact lines and a step
     expect(p.file).toBeNull();
   });
 
-  it('marks of the wizard that are not well formed', () => {
-    expectManual(`${MULTI}// @espresso-notify begin web-component sha:000000000000\n`, /marks/);
-  });
-
-  it('a block the person edited is not touched', () => {
+  it('a component the person changed is not touched by a run, and the way back leaves it (WNM-12)', () => {
     const files = webApp('next-app', ROOT, { 'app/layout.tsx': MULTI });
-    const next = apply(MULTI, plan(files)).replace('<EspressoNotify />', '<EspressoNotify  debug />');
-    expect(plan({ ...files, [`${ROOT}/app/layout.tsx`]: next }).result.kind).toBe('manual');
+    const next = apply(MULTI, plan(files)).replace('<EspressoNotify />', '<EspressoNotify debug />');
+    expect(plan({ ...files, [`${ROOT}/app/layout.tsx`]: next }).result.kind).toBe('already');
+    expect(undone(next)).toContain('<EspressoNotify debug />');
   });
 });
 

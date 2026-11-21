@@ -4,15 +4,16 @@ import { tmpdir } from 'os';
 import path from 'path';
 import { nodeEngineIo, type EngineFs, type EngineIo } from '../../src/engine/io';
 import {
-  commentLine,
-  createdHeader,
   findBlocks,
   markHash,
   MarkError,
   MAX_SCAN_FILES,
   parseCreatedHeader,
   scanMarks,
+  stripMarkLines,
 } from '../../src/engine/marks';
+import { applySplices } from '../../src/engine/splice';
+import { commentLine, createdHeader } from '../helpers/v020';
 
 // feature: platform.installer
 describe('markHash (SW2-06.1)', () => {
@@ -295,5 +296,51 @@ describe('the JSX mark between the children of an element (SWW-03.4)', () => {
     const text = `{/* @espresso-notify begin web-component sha:${markHash('<A />\n')}\n<A />\n{/* @espresso-notify end web-component */}\n`;
     expect(findBlocks(text).blocks).toEqual([]);
     expect(findBlocks(text).malformed.length).toBeGreaterThan(0);
+  });
+});
+
+describe('stripMarkLines (WNM-15, WNM-16)', () => {
+  const strip = (text: string): string => applySplices(Buffer.from(text, 'utf8'), stripMarkLines(text).splices).toString('utf8');
+  const hook = '  usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });';
+
+  it('drops the two marks of an intact block and keeps the body byte for byte', () => {
+    const text = `function App() {\n  // @espresso-notify begin root-hook sha:${markHash(hook)}\n${hook}\n  // @espresso-notify end root-hook\n  return null;\n}\n`;
+    expect(strip(text)).toBe(`function App() {\n${hook}\n  return null;\n}\n`);
+  });
+
+  it('drops the marks of a block the person edited and keeps the edited code', () => {
+    const text = `// @espresso-notify begin root-import sha:000000000000\nimport x from 'y'; // edited\n// @espresso-notify end root-import\n`;
+    expect(strip(text)).toBe("import x from 'y'; // edited\n");
+  });
+
+  it('drops the header of a created file and leaves the template', () => {
+    const body = "export const ESPRESSO_PUBLIC_KEY = 'pk_live_x';\n";
+    const text = `${createdHeader('//', body, true)}\n${body}`;
+    expect(strip(text)).toBe(body);
+  });
+
+  it('reads the JSX and the XML comment styles, and the was: block keeps its body', () => {
+    const jsx = `<body>\n  {/* @espresso-notify begin web-component sha:${markHash('  <A />')} */}\n  <A />\n  {/* @espresso-notify end web-component */}\n</body>\n`;
+    expect(strip(jsx)).toBe('<body>\n  <A />\n</body>\n');
+    const was = Buffer.from('\t<dict/>\n').toString('hex');
+    const xml = `<plist>\n\t<!-- @espresso-notify begin entitlements-aps sha:${markHash('\t<dict>\n\t</dict>')} was:${was} -->\n\t<dict>\n\t</dict>\n\t<!-- @espresso-notify end entitlements-aps -->\n</plist>\n`;
+    expect(strip(xml)).toBe('<plist>\n\t<dict>\n\t</dict>\n</plist>\n');
+  });
+
+  it('takes the break before a last mark line that has none, as 0.2.0 added both', () => {
+    const body = "apply plugin: 'x'";
+    const text = `android {}\n// @espresso-notify begin gradle-app sha:${markHash(body)}\n${body}\n// @espresso-notify end gradle-app`;
+    expect(strip(text)).toBe(`android {}\n${body}`);
+  });
+
+  it('keeps a line that starts a mark but is not well formed, and reports it', () => {
+    const text = 'a\n// @espresso-notify begin root-hook sha:nothex\nb\n';
+    const result = stripMarkLines(text);
+    expect(result.bad).toEqual([2]);
+    expect(result.splices).toEqual([]);
+  });
+
+  it('does nothing to a text without marks', () => {
+    expect(stripMarkLines('const a = 1;\n')).toEqual({ splices: [], bad: [] });
   });
 });

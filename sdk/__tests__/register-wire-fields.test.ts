@@ -4,10 +4,13 @@
  * feature: registration.sdk-marker
  * feature: registration.device-id
  * feature: metadata.language
+ * feature: metadata.override-locale
  *
  * sdk-parity T62 (PAR-78, PAR-80): the register body of the React Native SDK always names the SDK (`sdk`), carries a
- * `device_id` (the install id kept as `espresso.deviceId`, unless the app passes its own) and the device language, both
- * as top-level `language` and as `metadata.locale`, with request signing on and off.
+ * `device_id` (the install id kept as `espresso.deviceId`, unless the app passes its own) and the device language as
+ * `metadata.locale`, with request signing on and off. i18n-11-languages T48 (I18N-50): the top-level `language` is the
+ * explicit choice of the app (`setLanguage`) and never the language of the device; the contract test is in
+ * sdk-locale-contract.test.ts.
  */
 
 // A module, not a script: two test files that declare the same names in the global scope collide (TS2451).
@@ -65,7 +68,7 @@ const registerBody = () => JSON.parse(registerCall()[1].body);
 const PT = { getLocales: () => [{ languageTag: 'pt-BR' }, { languageTag: 'en-US' }], getCalendars: () => [{ timeZone: 'America/Sao_Paulo' }] };
 
 describe('register wire fields (PAR-78, PAR-80)', () => {
-  it('without an app deviceId and without signing: sdk marker, the stored install id and the language twice', async () => {
+  it('without an app deviceId and without signing: sdk marker, the stored install id and the device language as metadata.locale only', async () => {
     const { client, kv } = boot({ localization: PT });
     await client.devices.register({ pushToken: 'tok', platform: 'ios' });
     const body = registerBody();
@@ -73,7 +76,7 @@ describe('register wire fields (PAR-78, PAR-80)', () => {
     expect(stored).toMatch(/^[0-9a-f]{32}$/);
     expect(body.sdk).toBe('react-native');
     expect(body.device_id).toBe(stored);
-    expect(body.language).toBe('pt-BR');
+    expect(body).not.toHaveProperty('language');
     expect(body.metadata.locale).toBe('pt-BR');
   });
 
@@ -86,17 +89,17 @@ describe('register wire fields (PAR-78, PAR-80)', () => {
     expect(ids[0]).toBe(ids[1]);
   });
 
-  it('with an app deviceId and without signing: the app value is sent, the marker and the language still are', async () => {
+  it('with an app deviceId and without signing: the app value is sent, the marker and the device language still are', async () => {
     const { client } = boot({ localization: PT });
     await client.devices.register({ pushToken: 'tok', platform: 'android', deviceId: 'app-chosen-id' });
     const body = registerBody();
     expect(body.device_id).toBe('app-chosen-id');
     expect(body.sdk).toBe('react-native');
-    expect(body.language).toBe('pt-BR');
+    expect(body).not.toHaveProperty('language');
     expect(body.metadata.locale).toBe('pt-BR');
   });
 
-  it('with signing on: the install id is the signing id and the marker and the language are sent', async () => {
+  it('with signing on: the install id is the signing id and the marker and the device language are sent', async () => {
     const { client, kv } = boot({ localization: PT, signing: true });
     await client.devices.register({ pushToken: 'tok', platform: 'ios' });
     const [, init] = registerCall();
@@ -105,7 +108,7 @@ describe('register wire fields (PAR-78, PAR-80)', () => {
     expect(body.device_id).toBe(stored);
     expect(init.headers['X-KM-Device-Id']).toBe(stored);
     expect(body.sdk).toBe('react-native');
-    expect(body.language).toBe('pt-BR');
+    expect(body).not.toHaveProperty('language');
     expect(body.metadata.locale).toBe('pt-BR');
   });
 
@@ -123,11 +126,78 @@ describe('register wire fields (PAR-78, PAR-80)', () => {
     expect(body.metadata?.locale).toBeUndefined();
   });
 
-  it('a metadata.locale the app sets is the language too', async () => {
+  it('a metadata.locale the app sets travels as it is and is not the explicit language', async () => {
     const { client } = boot({ localization: PT });
     await client.devices.register({ pushToken: 'tok', platform: 'ios', metadata: { locale: 'es-MX' } });
     const body = registerBody();
+    expect(body).not.toHaveProperty('language');
+    expect(body.metadata.locale).toBe('es-MX');
+  });
+});
+
+describe('setLanguage: the explicit language of the app (I18N-50)', () => {
+  const registers = () => mockFetch.mock.calls.filter(([u]: [string]) => u.includes('/v1/devices/register')).map(([, o]: any) => JSON.parse(o.body));
+
+  it('a choice made before the register goes in the top-level language, and the device language stays in metadata.locale', async () => {
+    const { client } = boot({ localization: PT });
+    await client.devices.setLanguage('es-MX');
+    await client.devices.register({ pushToken: 'tok', platform: 'ios' });
+    const body = registerBody();
     expect(body.language).toBe('es-MX');
+    expect(body.metadata.locale).toBe('pt-BR');
+  });
+
+  it('before any register it makes no request: the choice waits for the register', async () => {
+    const { client } = boot({ localization: PT });
+    await client.devices.setLanguage('es');
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('after a register it sends the new choice at once, and only when the choice changes', async () => {
+    const { client } = boot({ localization: PT });
+    await client.devices.register({ pushToken: 'tok', platform: 'ios' });
+    expect(registers()).toHaveLength(1);
+    expect(registers()[0]).not.toHaveProperty('language');
+
+    await client.devices.setLanguage('en');
+    expect(registers()).toHaveLength(2);
+    expect(registers()[1].language).toBe('en');
+    expect(registers()[1].pushToken).toBe('tok');
+    expect(registers()[1].metadata.locale).toBe('pt-BR');
+
+    await client.devices.setLanguage('en');
+    expect(registers()).toHaveLength(2);
+  });
+
+  it('keeps sending the choice on the next registers, and forgets it with null', async () => {
+    const { client } = boot({ localization: PT });
+    await client.devices.setLanguage('fr');
+    await client.devices.register({ pushToken: 'tok', platform: 'ios' });
+    await client.devices.register({ pushToken: 'tok', platform: 'ios' });
+    expect(registers().map((b: any) => b.language)).toEqual(['fr', 'fr']);
+
+    await client.devices.setLanguage(null);
+    expect(registers()).toHaveLength(2);
+    await client.devices.register({ pushToken: 'tok', platform: 'ios' });
+    expect(registers()[2]).not.toHaveProperty('language');
+  });
+
+  it('writes the tag in its BCP-47 form and refuses what is not a language tag', async () => {
+    const { client } = boot({ localization: PT });
+    await client.devices.setLanguage(' pt_BR ');
+    await client.devices.register({ pushToken: 'tok', platform: 'ios' });
+    expect(registerBody().language).toBe('pt-BR');
+    for (const bad of ['pt BR', '1234', 'português', 'a'.repeat(17), 'pt-', 42 as unknown as string]) {
+      await expect(client.devices.setLanguage(bad)).rejects.toThrow(/Validation Error/);
+    }
+  });
+
+  it('an app metadata.locale never becomes the explicit language', async () => {
+    const { client } = boot({ localization: PT });
+    await client.devices.setLanguage('en');
+    await client.devices.register({ pushToken: 'tok', platform: 'ios', metadata: { locale: 'es-MX' } });
+    const body = registerBody();
+    expect(body.language).toBe('en');
     expect(body.metadata.locale).toBe('es-MX');
   });
 });

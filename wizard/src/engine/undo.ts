@@ -1,13 +1,18 @@
 /**
- * `--undo`: puts back what the wizard inserted, reading nothing but the marks it left in the files. It scans the app
- * folder, removes every block whose hash still matches, deletes the files the wizard created when their hash still matches
- * (and the folder it created, if it is empty), takes its plugin element out of the JSON config, shows each change as a
- * diff, asks, and checks every result before it is written. Something the person edited is never removed without a yes.
+ * `--undo`: puts back what the wizard inserted, found from the code itself (this version writes no marker comment). It scans
+ * the app folder with the recognisers each flow registers: the snippets only the wizard writes (they name `@espresso-notify/*`,
+ * `usePushNotifications`, `ESPRESSO_PUBLIC_KEY`, or are its guarded forms) are shown as a diff and removed after the yes, or
+ * with `--yes`; the lines a person also writes by hand are shown and asked apart with default no (with `--yes` they stay and
+ * are listed); the files it created are deleted when they hold exactly its template; its plugin element comes out of the JSON
+ * config. What looks like the wizard's code in another form is listed as a line to remove by hand. The blocks and headers of
+ * 0.2.0 (and 0.1.0) are still read and removed as those versions did. Every result is checked before it is written.
  */
 import { parse } from '@babel/parser';
 import type { EngineIo } from './io';
 import { findFile, PLUGIN, removePluginFromJsonText } from './json-insert';
-import { findBlocks, MarkError, scanMarks, type Block, type MarkedFile, type Problem } from './marks';
+import { createdFile } from './created';
+import { findBlocks, MarkError, MAX_SCAN_FILE_BYTES, MAX_SCAN_FILES, SCAN_EXTENSIONS, SCAN_SKIP_FOLDERS, scanMarks, type Block, type MarkedFile, type Problem } from './marks';
+import { recognise, removal, tracesIn } from './owned';
 import { LEGACY_COPIES_FOLDER } from './legacy-marks';
 import { removeBlocks } from './markers';
 import { safeTerminal, shellPath } from './shell-path';
@@ -225,8 +230,67 @@ function fromMarks(io: UndoIo, root: string, marked: MarkedFile): UndoFile {
   return item;
 }
 
-/** The plugin element in `app.json` or `app.config.json`. With no other mark in the project nothing proves the person did not write it. */
-function fromJson(io: UndoIo, root: string, entries: { name: string; directory: boolean }[], otherMarks: boolean): UndoFile[] {
+/**
+ * The edits of the wizard found from the code itself, in the files no other collector took: the files it created (their exact
+ * template), and the lines it added (the recognisers each flow registers). A distinctive edit is removed on yes or with
+ * `--yes`; a generic line is asked with default no, and left (and listed) without an answer. A link is never followed.
+ */
+function fromCode(io: UndoIo, root: string, taken: ReadonlySet<string>): UndoFile[] {
+  const files: UndoFile[] = [];
+  const skip = new Set(SCAN_SKIP_FOLDERS.map((name) => name.toLowerCase()));
+  const extensions = new Set(SCAN_EXTENSIONS);
+  let visited = 0;
+  const inspect = (file: string): void => {
+    if (taken.has(io.path.resolve(file))) return;
+    const rel = io.path.relative(root, file).split(io.path.sep).join('/');
+    let text: string;
+    try {
+      if (io.fs.statSync(file).size > MAX_SCAN_FILE_BYTES) return;
+      text = decoder().decode(io.fs.readFileSync(file));
+    } catch {
+      return;
+    }
+    const created = createdFile(rel, text, { io, root });
+    if (created) {
+      files.push({ file, rel, auto: [], asks: [], manual: [], check: 'none', remove: { proven: created.proven, folder: created.folder !== null } });
+      return;
+    }
+    const owned = recognise(rel, text);
+    const traces = tracesIn(rel, text, owned);
+    if (owned.length === 0 && traces.length === 0) return;
+    const item: UndoFile = { file, rel, auto: removal(text, owned.filter((o) => o.class === 'distinctive')), asks: [], manual: [], check: kindOf(file) };
+    for (const trace of traces) {
+      item.manual.push({ why: `${rel}, line ${trace.line}: this is not written the way the wizard writes it, so it was left as it is; remove it by hand if you no longer want it`, snippet: trace.text });
+    }
+    for (const line of owned.filter((o) => o.class === 'generic')) {
+      item.asks.push({ splices: removal(text, [line]), why: `${rel}: nothing proves the wizard added \`${line.snippet}\` (people write it by hand too)`, snippet: line.snippet });
+    }
+    files.push(item);
+  };
+  const walk = (folder: string): void => {
+    let entries: ReturnType<typeof io.fs.readdirSync>;
+    try {
+      entries = io.fs.readdirSync(folder, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of [...entries].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+      visited += 1;
+      if (visited > MAX_SCAN_FILES) return;
+      const full = io.path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (!skip.has(entry.name.toLowerCase())) walk(full);
+      } else if (entry.isFile() && (entry.name === 'Podfile' || extensions.has(io.path.extname(entry.name).toLowerCase()))) {
+        inspect(full);
+      }
+    }
+  };
+  walk(root);
+  return files;
+}
+
+/** The plugin element in `app.json` or `app.config.json`: only the wizard's setup names it, so it is removed after the yes or with `--yes`. */
+function fromJson(io: UndoIo, root: string, entries: { name: string; directory: boolean }[]): UndoFile[] {
   const files: UndoFile[] = [];
   for (const wanted of ['app.config.json', 'app.json']) {
     const name = findFile(entries, [wanted]);
@@ -237,8 +301,7 @@ function fromJson(io: UndoIo, root: string, entries: { name: string; directory: 
     const result = removePluginFromJsonText(read.text, name);
     const item: UndoFile = { file, rel: name, auto: [], asks: [], manual: [], check: 'json' };
     if (result.kind === 'edit') {
-      if (otherMarks) item.auto = result.splices;
-      else item.asks.push({ splices: result.splices, why: `${name}: the plugin line is the only trace of the wizard, and it may have been written by hand`, snippet: JSON.stringify(PLUGIN) });
+      item.auto = result.splices;
     } else if (result.kind === 'manual') {
       item.manual.push({ why: result.why, snippet: result.snippet });
     } else {
@@ -344,17 +407,18 @@ export async function undo(io: UndoIo, args: UndoArgs): Promise<number> {
 
   const files: UndoFile[] = marked.map((entry) => fromMarks(io, root, entry));
   for (const handler of handlers) files.push(...(await handler.collect(io, root)));
+  files.push(...fromCode(io, root, new Set(files.map((item) => io.path.resolve(item.file)))));
   let entries: { name: string; directory: boolean }[] = [];
   try {
     entries = io.fs.readdirSync(root, { withFileTypes: true }).map((entry) => ({ name: entry.name, directory: entry.isDirectory() }));
   } catch {
     // the scan already reported a folder that cannot be read
   }
-  files.push(...fromJson(io, root, entries, files.length > 0));
+  files.push(...fromJson(io, root, entries));
   files.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
 
   if (files.length === 0) {
-    out(`There is nothing to undo: the wizard left no marks under ${root}.\n`);
+    out(`There is nothing to undo: nothing the wizard adds was found under ${root}.\n`);
     out('If you changed files since, `git status` lists them and `git checkout -- <files>` puts a file back as of the last commit.\n');
     return 1;
   }
@@ -404,11 +468,20 @@ export async function undo(io: UndoIo, args: UndoArgs): Promise<number> {
           const folder = io.path.dirname(item.file);
           const inside = io.path.relative(root, folder);
           if (inside !== '' && !inside.startsWith('..') && !io.path.isAbsolute(inside)) {
+            // only a folder left empty: one that still lists anything of the person is not even tried
+            let holds = 0;
             try {
-              io.fs.rmdirSync(folder);
-              folders.push(inside);
+              holds = io.fs.readdirSync(folder, { withFileTypes: true }).length;
             } catch {
-              // not empty: the folder holds something else
+              // cannot be listed: rmdir says whether it is empty
+            }
+            if (holds === 0) {
+              try {
+                io.fs.rmdirSync(folder);
+                folders.push(inside);
+              } catch {
+                // not empty: the folder holds something else
+              }
             }
           }
         }

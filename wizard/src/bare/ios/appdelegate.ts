@@ -9,11 +9,12 @@
  * statement of `didFinishLaunchingWithOptions`. Swift with a body of one expression and no `return` (0.88): a new method
  * `application(_:willFinishLaunchingWithOptions:)` carries the guard, so no line that exists changes; when the class has no `window`
  * property, `var window: UIWindow?` goes in the same block (React Native Firebase reads it at launch). Objective-C++ (0.76):
- * the guard is the first statement of the method. The import goes in its own block next to the other imports. A file
- * that is not one of these gets a step for the person with the lines to add, and no bytes.
+ * the guard is the first statement of the method. The import goes next to the other imports. Nothing marks the lines: the
+ * configure call and the import in the code are what a second run and `--undo` read. A file that is not one of these gets a
+ * step for the person with the lines to add, and no bytes.
  */
 import { legacyDecision } from '../../engine/legacy-marks';
-import { mergeBlock } from '../../engine/markers';
+import { insertSnippet } from '../../engine/insert';
 import type { EditResult, Splice } from '../../engine/splice';
 
 export const IMPORT_TAG = 'appdelegate-import';
@@ -24,7 +25,7 @@ export type Language = 'swift' | 'objc';
 /** The language of an app delegate by the name of the file. */
 export const languageOf = (file: string): Language | null => (/\.swift$/i.test(file) ? 'swift' : /\.(mm|m)$/i.test(file) ? 'objc' : null);
 
-const SWIFT = {
+export const SWIFT = {
   import: 'import FirebaseCore',
   hasImport: /^[ \t]*(?:@testable[ \t]+)?import[ \t]+Firebase(?:Core)?[ \t]*$/m,
   anyImport: /^[ \t]*(?:@testable[ \t]+)?import[ \t]+\w/,
@@ -32,7 +33,7 @@ const SWIFT = {
   open: 'if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {',
   call: 'FirebaseApp.configure()',
 };
-const OBJC = {
+export const OBJC = {
   import: '#import <Firebase.h>',
   hasImport: /^[ \t]*(?:#[ \t]*(?:import|include)[ \t]*[<"]Firebase(?:\.h|Core\/)|@import[ \t]+Firebase)/m,
   anyImport: /^[ \t]*(?:#[ \t]*(?:import|include)[ \t]|@import[ \t])/,
@@ -198,7 +199,7 @@ export function planAppDelegate(text: string, file: string): EditResult {
       offset += lines[i].length + 1;
     }
     if (last < 0 || last > text.length) return manual(file, language, 'the file has no import to put the Firebase import next to');
-    importPart = mergeBlock(text, { file, tag: IMPORT_TAG, comment: '//', anchor: last, body: k.import });
+    importPart = insertSnippet(text, { file, anchor: last, body: k.import, why: 'import Firebase' });
   }
 
   if (language === 'swift' && bodyLines.length === 1 && !/^\s*return\b/.test(bodyLines[0].text)) {
@@ -206,7 +207,7 @@ export function planAppDelegate(text: string, file: string): EditResult {
     const after = lineEndAfter(text, close);
     if (!/^[ \t]*\r?\n?$/.test(text.slice(close + 1, after))) return manual(file, language, 'the method `didFinishLaunchingWithOptions` shares its last line with other code');
     // The template of 0.88 has scenes and no `window` property; React Native Firebase messaging reads `delegate.window` at launch and the
-    // app closes without it. The property goes in the same block, so --undo takes it out with the rest.
+    // app closes without it. The property goes in with the method, so --undo takes it out with the rest.
     const hasWindow = /\b(?:var|let)\s+window\b/.test(masked);
     const method = [
       '',
@@ -219,11 +220,11 @@ export function planAppDelegate(text: string, file: string): EditResult {
       `${signatureIndent}${unit}return true`,
       `${signatureIndent}}`,
     ].join('\n');
-    const block = mergeBlock(text, { file, tag: CONFIGURE_TAG, comment: '//', anchor: after, body: method, indent: signatureIndent });
+    const block = insertSnippet(text, { file, anchor: after, body: method, why: 'start Firebase, guarded, before launch' });
     return together(file, language, [importPart, block]);
   }
   if (language === 'swift' && !hasReturn) return manual(file, language, 'the body of `didFinishLaunchingWithOptions` is not in a form the wizard knows');
 
-  const block = mergeBlock(text, { file, tag: CONFIGURE_TAG, comment: '//', anchor: first.start, body: guard(bodyIndent), indent: bodyIndent });
+  const block = insertSnippet(text, { file, anchor: first.start, body: guard(bodyIndent), why: 'start Firebase, guarded, at launch' });
   return together(file, language, [importPart, block]);
 }

@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'os';
 import path from 'path';
 import { nodeEngineIo } from '../../src/engine/io';
-import { parseCreatedHeader } from '../../src/engine/marks';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { createdHeader } from '../helpers/v020';
+import '../../src/js/owned';
 import { applySplices, diffFromSplices } from '../../src/engine/splice';
 import { undo, type UndoIo } from '../../src/engine/undo';
 import { configBody, planConfigFile } from '../../src/js/config-file';
@@ -59,25 +61,24 @@ describe('the file that holds the public key (SW2-03.9 to .11, .17)', () => {
   });
 
   describe('the file that is created', () => {
-    it('is one new file in the same plan as its new folder, with dir:new in the header, and nothing else is created', () => {
+    it('is one new file in the same plan as its new folder, holding only its template (no header), and nothing else is created', () => {
       const p = plan({ 'package.json': '{}', 'tsconfig.json': '{}' }, 'App.tsx');
       expect(p.create).toBe(true);
       expect(p.dirNew).toBe(true);
       expect(p.file).toBe(`${ROOT}/config/espresso-notify.ts`);
       const text = written(p);
-      const header = parseCreatedHeader(text);
-      expect(header).toMatchObject({ dir: 'new', intact: true });
-      expect(text.split('\n')[0]).toMatch(/^\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:new$/);
+      expect(text).toBe(configBody(KEY));
+      expect(MARK_TEXT.test(text)).toBe(false);
       const diff = diffFromSplices(p.rel, Buffer.alloc(0), p.result.kind === 'edit' ? p.result.splices : []);
       expect(diff).toContain('+export const ESPRESSO_PUBLIC_KEY = \'pk_live_xxxxxxxxxxxx\';');
       expect(diff.split('\n').filter((l) => l.startsWith('-') && !l.startsWith('---'))).toEqual([]);
     });
 
-    it('says dir:existing when the folder was already there', () => {
+    it('holds the same template when the folder was already there', () => {
       const p = plan({ 'package.json': '{}', 'config/other.ts': '' }, 'App.tsx');
       expect(p.create).toBe(true);
       expect(p.dirNew).toBe(false);
-      expect(written(p).split('\n')[0]).toMatch(/dir:existing$/);
+      expect(written(p)).toBe(configBody(KEY));
     });
 
     it('says the key is public and the secret one never goes into the app, and keeps it out of .env and app.json', () => {
@@ -99,26 +100,25 @@ describe('the file that holds the public key (SW2-03.9 to .11, .17)', () => {
       expect(p.create).toBe(false);
     });
 
-    it('with another key: the diff shows only the line of the literal and the line of the sha, and the header stays intact', () => {
+    it('with another key: the diff shows only the line of the literal (WNM-07)', () => {
       const old = made(OTHER);
       const p = plan({ 'package.json': '{}', 'config/espresso-notify.js': old }, 'App.tsx');
       expect(p.result.kind).toBe('edit');
       if (p.result.kind !== 'edit') return;
       const diff = diffFromSplices(p.rel, Buffer.from(old), p.result.splices);
       const changed = diff.split('\n').filter((l) => /^[-+]/.test(l) && !/^(---|\+\+\+)/.test(l));
-      expect(changed).toHaveLength(4);
-      const minus = changed.filter((l) => l.startsWith('-'));
-      const plus = changed.filter((l) => l.startsWith('+'));
-      expect(minus[0]).toMatch(/^-\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:existing$/);
-      expect(minus[1]).toBe(`-export const ESPRESSO_PUBLIC_KEY = '${OTHER}';`);
-      expect(plus[0]).toMatch(/^\+\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:existing$/);
-      expect(plus[0]).not.toBe(minus[0].replace('-', '+'));
-      expect(plus[1]).toBe(`+export const ESPRESSO_PUBLIC_KEY = '${KEY}';`);
-      const out = applySplices(Buffer.from(old), p.result.splices).toString('utf8');
-      expect(out).toContain(`'${KEY}'`);
-      expect(out).not.toContain(OTHER);
-      expect(parseCreatedHeader(out)).toMatchObject({ intact: true, dir: 'existing' });
-      expect(out.split('\n').slice(1, 3)).toEqual(old.split('\n').slice(1, 3));
+      expect(changed).toEqual([`-export const ESPRESSO_PUBLIC_KEY = '${OTHER}';`, `+export const ESPRESSO_PUBLIC_KEY = '${KEY}';`]);
+      expect(applySplices(Buffer.from(old), p.result.splices).toString('utf8')).toBe(configBody(KEY));
+    });
+
+    it('a file of 0.2.0 (with its header) is still the wizard\'s: same key is done, another key changes only the literal (WNM-15)', () => {
+      const body = configBody(OTHER);
+      const old = `${createdHeader('//', body, true)}\n${body}`;
+      expect(plan({ 'package.json': '{}', 'config/espresso-notify.js': `${createdHeader('//', configBody(KEY), true)}\n${configBody(KEY)}` }, 'App.tsx').result.kind).toBe('already');
+      const p = plan({ 'package.json': '{}', 'config/espresso-notify.js': old }, 'App.tsx');
+      if (p.result.kind !== 'edit') throw new Error(p.result.kind);
+      expect(p.result.splices).toHaveLength(1);
+      expect(applySplices(Buffer.from(old), p.result.splices).toString('utf8')).toBe(old.replace(OTHER, KEY));
     });
 
     it('with content the wizard does not write, or edited after it wrote it, is not overwritten: a snippet and a manual step', () => {
@@ -127,7 +127,7 @@ describe('the file that holds the public key (SW2-03.9 to .11, .17)', () => {
         expect(p.result.kind).toBe('manual');
         if (p.result.kind !== 'manual') return;
         expect(p.result.snippet).toContain(`export const ESPRESSO_PUBLIC_KEY = '${KEY}';`);
-        expect(p.result.snippet).not.toContain('@espresso-notify created');
+        expect(MARK_TEXT.test(p.result.snippet)).toBe(false);
         expect(p.result.file).toBe(p.file);
       }
     });
@@ -154,7 +154,7 @@ describe('the file that holds the public key (SW2-03.9 to .11, .17)', () => {
       return file;
     }
 
-    it('deletes the file when its hash matches and the folder when the header says dir:new and it is empty', async () => {
+    it('deletes the file when it is the template (any key) and its config folder when that is left empty (WNM-11)', async () => {
       const file = install(false);
       const r = io();
       expect(await undo(r.io, { yes: true, dryRun: false })).toBe(0);
@@ -162,7 +162,7 @@ describe('the file that holds the public key (SW2-03.9 to .11, .17)', () => {
       expect(existsSync(path.join(dir, 'config'))).toBe(false);
     });
 
-    it('never removes a folder that already existed', async () => {
+    it('never removes a folder that holds anything else', async () => {
       const file = install(true);
       writeFileSync(path.join(dir, 'config', 'x.ts'), 'export {};\n');
       expect(await undo(io().io, { yes: true, dryRun: false })).toBe(0);

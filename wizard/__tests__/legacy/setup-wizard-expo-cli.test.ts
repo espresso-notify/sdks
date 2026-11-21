@@ -15,6 +15,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync,
 import { tmpdir } from 'os';
 import { delimiter, join, resolve } from 'path';
 import { isEspressoPlugin } from '../../src/engine/json-insert';
+import { EXPO_CONFIG_PLUGINS } from '../../src/expo/install';
 import { run } from '../../src/run';
 import { nodeIo } from '../../src/spawn';
 import { IDENTITY, KEY, PLUGIN, normalize } from './harness';
@@ -102,6 +103,13 @@ const COMMENTED = '{\n  // my app\n  "expo": {\n    "name": "A", // the name\n  
 const HARD =
   '﻿{\r\n\t"expo": {\r\n\t\t"name": "Caf\\u00e9",\r\n\t\t"version": 1.0,\r\n\t\t"big": 12345678901234567890,\r\n\t\t"slug": "x",\r\n\t\t"slug": "y"\r\n\t}\r\n}\r\n';
 
+/**
+ * The plugins of `EXPO_CONFIG_PLUGINS` whose package has an `app.plugin.js` under the modules folder of the CLI under test, in the
+ * order of that list: what the wizard (and Expo) writes for this install. Derived, never hard-coded, so the result does not
+ * depend on which Expo packages the example app or `sdk/` happens to have installed (expo-secure-store is in the example lock only).
+ */
+const pluginsFor = (modules: string): string[] => EXPO_CONFIG_PLUGINS.filter((name) => existsSync(join(modules, name, 'app.plugin.js')));
+
 const packagesOf = (dir: string) => Object.keys(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies);
 const EVERY_PACKAGE = [PLUGIN, 'expo-notifications', 'expo-constants', 'expo-device', 'expo-application', 'expo-localization', 'expo-secure-store'];
 
@@ -136,22 +144,20 @@ suite('the wizard on top of the real `npx expo install` (offline, fake npm)', ()
       expect(existsSync(join(dir, 'app.json'))).toBe(false);
     });
 
-    it('app.config.ts: expo exits 1 after installing; the wizard goes on and ends with the manual step, exit 2', async () => {
+    it('app.config.ts: expo exits 1 after installing; the wizard counts the install as done and writes the plugins itself, exit 0, no manual step (WAC-15, WAC-17)', async () => {
       const config = 'export default ({ config }) => ({ ...config, name: "A", slug: "a", plugins: [] });\n';
       const dir = project(modules, { 'app.config.ts': config });
       const r = await runWizard(dir);
 
       expect(packagesOf(dir)).toEqual(expect.arrayContaining(EVERY_PACKAGE));
-      expect(r.err).toMatch(/exited with code 1, but every package is in package.json/);
-      expect(r.err).not.toMatch(/did not finish/);
-      expect(r.exit).toBe(2);
-      expect(r.out).toContain(`"${PLUGIN}"`);
-      expect(r.manual).toHaveLength(1);
-      expect(r.out).not.toContain('Nothing to change');
-      expect(readFileSync(join(dir, 'app.config.ts'), 'utf8')).toBe(config);
+      expect(r.err).not.toMatch(/exited with code|did not finish/);
+      expect(r.out).toMatch(/Expo does not write plugins into a config written as code \(app\.config\.ts\).*step 3 adds them/);
+      expect(r.exit).toBe(0);
+      expect(r.manual).toHaveLength(0);
+      expect(readFileSync(join(dir, 'app.config.ts'), 'utf8')).toBe(`export default ({ config }) => ({ ...config, name: "A", slug: "a", plugins: [${[PLUGIN, ...pluginsFor(modules)].map((name) => `"${name}"`).join(', ')}] });\n`);
     });
 
-    it('app.config.ts that spreads config next to an app.json that lists the plugin: exit 0, no manual step, and a request to check the file, never a success line (SSF-02.16)', async () => {
+    it('app.config.ts that spreads config next to an app.json that lists the plugin: the plugins Expo would add go into app.json, the code is untouched, exit 0, no manual step (WAC-06)', async () => {
       const config = 'export default ({ config }) => ({ ...config, name: "A", slug: "a" });\n';
       const dir = project(modules, { 'app.config.ts': config, 'app.json': withIdentity({ name: 'A', slug: 'a', plugins: [PLUGIN] }) });
       const r = await runWizard(dir);
@@ -159,20 +165,22 @@ suite('the wizard on top of the real `npx expo install` (offline, fake npm)', ()
       expect(packagesOf(dir)).toEqual(expect.arrayContaining(EVERY_PACKAGE));
       expect(r.exit).toBe(0);
       expect(r.out).not.toContain('manual step');
-      expect(r.out).toContain('Check that app.config.ts keeps');
-      expect(r.out).not.toMatch(/already set up|Nothing to change|^Done\.$/m);
+      expect(r.out).not.toContain('Check that app.config.ts');
+      expect(JSON.parse(readFileSync(join(dir, 'app.json'), 'utf8')).expo.plugins).toEqual([PLUGIN, ...pluginsFor(modules)]);
       expect(readFileSync(join(dir, 'app.config.ts'), 'utf8')).toBe(config);
     });
 
-    it('app.config.ts that already lists the plugin: the second run ends with exit 0', async () => {
+    it('app.config.ts that already lists the plugin: the first run adds what Expo would add, the second run changes nothing, exit 0', async () => {
       const dir = project(modules, { 'app.config.ts': `export default ({ config }) => ({ ...config, plugins: ["${PLUGIN}"] });\n` });
-      await runWizard(dir);
+      const first = await runWizard(dir);
+      const written = readFileSync(join(dir, 'app.config.ts'), 'utf8');
       const second = await runWizard(dir);
 
+      expect(first.exit).toBe(0);
+      expect(written).toBe(`export default ({ config }) => ({ ...config, plugins: [${[PLUGIN, ...pluginsFor(modules)].map((name) => `"${name}"`).join(', ')}] });\n`);
       expect(second.exit).toBe(0);
       expect(second.out).not.toContain('manual step');
-      expect(second.out).not.toMatch(/already set up|Nothing to change|^Done\.$/m);
-      expect(second.out).toContain('Check that app.config.ts lists');
+      expect(readFileSync(join(dir, 'app.config.ts'), 'utf8')).toBe(written);
     });
 
     describe('Expo rewrites the JSON config while it installs (SSF-02.17)', () => {
@@ -182,6 +190,12 @@ suite('the wizard on top of the real `npx expo install` (offline, fake npm)', ()
         await runWizard(dir);
         return JSON.parse(readFileSync(join(dir, name), 'utf8')).expo.plugins;
       }
+
+      it('every plugin this Expo CLI adds for the Expo packages is in EXPO_CONFIG_PLUGINS, the list the wizard writes into a code config (WAC-08)', async () => {
+        const added = (await pluginsOnAPlainConfig('app.json')).filter((name) => !wizard.isEspressoPlugin(name));
+        expect(added.length).toBeGreaterThan(0);
+        for (const name of added) expect(EXPO_CONFIG_PLUGINS).toContain(name);
+      });
 
       it.each(['app.json', 'app.config.json'])('%s with comments stays byte for byte, the manual step lists every plugin, exit 2, never Done', async (name) => {
         const expected = await pluginsOnAPlainConfig(name);

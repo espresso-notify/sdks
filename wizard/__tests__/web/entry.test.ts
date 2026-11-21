@@ -2,8 +2,9 @@
 // SWW-03.3, .5, .6, .10 and SWW-05.1: the `import` of the client module in the entry point of each framework, and the way back.
 import path from 'node:path';
 import { readPackage } from '../../src/detect/fsutil';
-import { findBlocks } from '../../src/engine/marks';
-import { removeBlocks } from '../../src/engine/markers';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../src/engine/marks';
+import { undoBlocks } from '../helpers/entry-plan';
 import { applySplices } from '../../src/engine/splice';
 import { detectWeb, type WebDetection } from '../../src/web/detect';
 import { clientFolder, planClientFile, type Language } from '../../src/web/client-module';
@@ -32,10 +33,7 @@ const apply = (original: string, plan: EntryPlan): string => {
   if (plan.result.kind !== 'edit') throw new Error(`not an edit: ${plan.result.kind}`);
   return applySplices(Buffer.from(original), plan.result.splices).toString('utf8');
 };
-const undone = (text: string): string => {
-  const { blocks } = findBlocks(text);
-  return applySplices(Buffer.from(text), removeBlocks(text, blocks).splices).toString('utf8');
-};
+const undone = (text: string): string => undoBlocks(text);
 
 const CASES: { template: WebTemplate; file: string; line: string; after: string }[] = [
   { template: 'vite-react-ts', file: 'src/main.tsx', line: "import './espresso-notify'", after: "import App from './App.tsx'" },
@@ -46,7 +44,7 @@ const CASES: { template: WebTemplate; file: string; line: string; after: string 
   { template: 'remix', file: 'app/entry.client.tsx', line: "import '../lib/espresso-notify'", after: "import { hydrateRoot } from 'react-dom/client'" },
 ];
 
-describe('the import goes after the last import, in a block marked web-import (SWW-03.3, .5)', () => {
+describe('the import goes after the last import, with no marker comment (SWW-03.3, .5, WNM-01, WNM-02)', () => {
   it.each(CASES)('$template: $file', ({ template, file, line, after }) => {
     const files = webApp(template, ROOT);
     const { entry } = entryOf(files);
@@ -55,9 +53,8 @@ describe('the import goes after the last import, in a block marked web-import (S
     const next = apply(original, entry);
     const lines = next.split('\n');
     const at = lines.findIndex((l) => l.startsWith(after));
-    expect(lines[at + 1]).toMatch(/^\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}$/);
-    expect(lines[at + 2]).toMatch(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
-    expect(lines[at + 3]).toBe('// @espresso-notify end web-import');
+    expect(lines[at + 1]).toMatch(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    expect(MARK_TEXT.test(next)).toBe(false);
     // the rest of the file is as the person wrote it
     expect(undone(next)).toBe(original);
   });
@@ -76,8 +73,7 @@ describe('the import goes after the last import, in a block marked web-import (S
     files[`${ROOT}/src/main.tsx`] = original;
     const next = apply(original, entryOf(files).entry);
     expect(next.startsWith('﻿')).toBe(true);
-    expect(next).toContain('import App from "./App"\r\n// @espresso-notify begin web-import');
-    expect(next).toContain('import "./espresso-notify"\r\n// @espresso-notify end web-import\r\n');
+    expect(next).toContain('import App from "./App"\r\nimport "./espresso-notify"\r\n');
     expect(next.replace(/\r\n/g, '')).not.toContain('\n');
     expect(undone(next)).toBe(original);
   });
@@ -107,7 +103,7 @@ describe('the import goes after the last import, in a block marked web-import (S
     const files = webApp('vite-vanilla', ROOT);
     files[`${ROOT}/src/main.js`] = "'use strict';\nrun();\n";
     const next = apply(files[`${ROOT}/src/main.js`], entryOf(files).entry);
-    expect(next.split('\n').slice(0, 2)).toEqual(["'use strict';", expect.stringMatching(/begin web-import/)]);
+    expect(next.split('\n').slice(0, 2)).toEqual(["'use strict';", "import './espresso-notify';"]);
   });
 });
 
@@ -116,9 +112,7 @@ describe('SvelteKit and the frameworks that have no entry to edit (SWW-03.5, .6)
     const { entry, client } = entryOf(webApp('sveltekit', ROOT));
     expect(entry).toMatchObject({ create: true, rel: 'src/hooks.client.ts', file: `${ROOT}/src/hooks.client.ts` });
     const text = apply('', entry);
-    expect(text.split('\n')[0]).toMatch(/^\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:existing$/);
-    expect(text.split('\n')[1]).toBe(`import '../lib/espresso-notify';`.replace('../lib', client.moduleFile.includes('/src/lib/') ? './lib' : '../lib'));
-    expect(text.split('\n')).toHaveLength(3);
+    expect(text).toBe(`${`import '../lib/espresso-notify';`.replace('../lib', client.moduleFile.includes('/src/lib/') ? './lib' : '../lib')}\n`);
   });
 
   it('SvelteKit with `export const init` receives only the import after its imports', () => {
@@ -127,7 +121,7 @@ describe('SvelteKit and the frameworks that have no entry to edit (SWW-03.5, .6)
     const { entry } = entryOf(files);
     expect(entry.create).toBe(false);
     const next = apply(hooks, entry);
-    expect(next.startsWith("import type { ClientInit } from '@sveltejs/kit';\n// @espresso-notify begin web-import")).toBe(true);
+    expect(next.startsWith("import type { ClientInit } from '@sveltejs/kit';\nimport ")).toBe(true);
     expect(next.endsWith(hooks.slice(hooks.indexOf('\n\nexport'))) ).toBe(true);
     expect(undone(next)).toBe(hooks);
   });
@@ -218,11 +212,14 @@ describe('an entry that is not safe to edit gives no byte, the exact line and th
     expect(manual(files).why).toContain('shares its line');
   });
 
-  it('marks of web-import that are not well formed', () => {
+  it('an entry of 0.2.0 (the import between marks) reads as done; only its mark lines go (WNM-15)', () => {
     const files = base();
-    files[`${ROOT}/src/main.tsx`] = "import a from 'a';\n// @espresso-notify begin web-import sha:000000000000\nimport './x';\n";
+    const line = "import './espresso-notify';";
+    const text = `import a from 'a';\n// @espresso-notify begin web-import sha:${markHash(line)}\n${line}\n// @espresso-notify end web-import\n`;
+    files[`${ROOT}/src/main.tsx`] = text;
     const s = setup(files);
-    expect(planEntry(s.io, ROOT, s.web, s.client.moduleFile, s.language).result.kind).toBe('manual');
+    expect(planEntry(s.io, ROOT, s.web, s.client.moduleFile, s.language).result.kind).toBe('already');
+    expect(applySplices(Buffer.from(text), stripMarkLines(text).splices).toString('utf8')).toBe(`import a from 'a';\n${line}\n`);
   });
 
   it('an app with no entry file at all', () => {
@@ -235,14 +232,14 @@ describe('an entry that is not safe to edit gives no byte, the exact line and th
   });
 });
 
-describe('what the person wrote is never removed (SWW-05.1)', () => {
-  it('an import written by hand counts as done, and the way back does not take it out', () => {
+describe('an import the person wrote (SWW-05.1, WNM-05)', () => {
+  it('counts as done; it names the module the wizard creates, so the way back takes it out with the module (WNM-09)', () => {
     const files = webApp('vite-react-ts', ROOT);
     const mine = "import './App.tsx'\nimport './espresso-notify.ts'\n\nrender();\n";
     files[`${ROOT}/src/main.tsx`] = mine;
     const { entry } = entryOf(files);
     expect(entry.result.kind).toBe('already');
-    expect(undone(mine)).toBe(mine);
+    expect(undone(mine)).toBe("import './App.tsx'\n\nrender();\n");
   });
 
   it('the folder of the module is the one of the rule, so the import path follows it', () => {

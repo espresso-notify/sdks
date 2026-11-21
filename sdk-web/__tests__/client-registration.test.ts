@@ -135,9 +135,16 @@ describe("subscribe", () => {
 
   it("does not remember a post that failed: the next page load sends it again", async () => {
     jest.spyOn(Math, "random").mockReturnValue(0); // the six tries wait 0 ms
+    // With the dice fixed at 0 the quick-sort of the source-map reader that maps the stack of an error never splits; a stack of no frames needs no mapping.
+    const frames = Error.stackTraceLimit;
+    Error.stackTraceLimit = 0;
     fetchMock = fakeFetch({ [SUBSCRIBE]: { status: 400, body: { error: "invalid endpoint" } } });
     global.fetch = fetchMock as unknown as typeof fetch;
-    await expect(loadPage().subscribe()).rejects.toThrow("invalid endpoint");
+    try {
+      await expect(loadPage().subscribe()).rejects.toThrow("invalid endpoint");
+    } finally {
+      Error.stackTraceLimit = frames;
+    }
     expect(local.data.size).toBe(0);
 
     fetchMock = fakeFetch({ [SUBSCRIBE]: { status: 200 } });

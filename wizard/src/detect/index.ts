@@ -71,7 +71,7 @@ export function findLanguage(io: FsIo, root: string): { language: 'ts' | 'js'; r
 async function chooseOne(io: DetectIo, question: string, choices: string[]): Promise<number | null> {
   choices.forEach((choice, index) => io.out(`  ${index + 1}) ${choice}\n`));
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const answer = (await io.ask(`${question} [1-${choices.length}] `)).trim();
+    const answer = (await io.ask(`${question} [1-${choices.length}] `, choices.length <= 9 ? { keys: choices.map((_, i) => String(i + 1)), enter: '' } : undefined)).trim();
     if (answer === '') return null;
     const n = Number(answer);
     if (Number.isInteger(n) && n >= 1 && n <= choices.length) return n - 1;

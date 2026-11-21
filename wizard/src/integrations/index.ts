@@ -14,6 +14,10 @@ import type { FsIo } from '../detect/fsutil';
 import { inspectExpo } from '../expo/closing-facts';
 import { planExpo } from '../expo';
 import { webIntegration } from '../web';
+// What each platform writes, recognised from the code, for a second run and for `--undo` (no marker comment is written).
+import '../js/owned';
+import '../web/owned';
+import '../bare/owned';
 
 export type IntegrationName = 'expo' | 'react-native' | 'web';
 

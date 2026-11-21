@@ -101,7 +101,7 @@ describe('start and address (SW2-01.1, .2, .22, SW2-09.2)', () => {
     const body = r.calls[0].body;
     expect(Object.keys(body).sort()).toEqual(['challenge', 'client']);
     expect(Object.keys(body.client as object).sort()).toEqual(['name', 'os', 'version']);
-    expect(body.client).toEqual({ name: '@espresso-notify/wizard', version: '0.2.0', os: 'darwin' });
+    expect(body.client).toEqual({ name: '@espresso-notify/wizard', version: '0.2.1', os: 'darwin' });
     expect(body.challenge).toBe(challengeOf(newVerifier(() => Buffer.alloc(32, 7))));
     expect(JSON.stringify(body)).not.toMatch(/\/(Users|home|work)|node_modules|package/);
   });

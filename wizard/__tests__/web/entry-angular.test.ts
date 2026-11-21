@@ -8,15 +8,12 @@ const planOf = (template: Parameters<typeof setupApp>[0], extra: Parameters<type
   return { ...app, entry: planEntry(app.io, ROOT, app.web, app.client.moduleFile, app.language) };
 };
 
-const BLOCK = [/^\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}$/, /^import '\.\/espresso-notify';?$/, '// @espresso-notify end web-import'];
-
 const expectBlockAfter = (text: string, after: string) => {
   const lines = text.split('\n');
   const at = lines.findIndex((l) => l.startsWith(after));
   expect(at).toBeGreaterThanOrEqual(0);
-  expect(lines[at + 1]).toMatch(BLOCK[0]);
-  expect(lines[at + 2]).toMatch(BLOCK[1]);
-  expect(lines[at + 3]).toBe(BLOCK[2]);
+  expect(lines[at + 1]).toMatch(/^import '\.\/espresso-notify';?$/);
+  expect(text).not.toMatch(/@espresso-notify (?:begin|end|created)/);
 };
 
 describe('SWF-04.1: both bootstrap modes receive the same block after the last import', () => {

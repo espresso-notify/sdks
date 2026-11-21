@@ -10,9 +10,9 @@ const sdkPkg = JSON.parse(readFileSync(path.join(root, '..', 'sdk', 'package.jso
 
 // feature: platform.installer
 describe('package.json of the wizard (SW2-12.1)', () => {
-  it('is the scoped package at version 0.2.0 under Apache-2.0', () => {
+  it('is the scoped package at version 0.2.1 under Apache-2.0', () => {
     expect(pkg.name).toBe('@espresso-notify/wizard');
-    expect(pkg.version).toBe('0.2.0');
+    expect(pkg.version).toBe('0.2.1');
     expect(pkg.license).toBe('Apache-2.0');
   });
 

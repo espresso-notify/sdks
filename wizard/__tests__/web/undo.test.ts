@@ -31,6 +31,13 @@ const deps: RunDeps = {
   }),
 };
 
+/**
+ * The entry.client of the Remix fixture is the default of the framework byte for byte. With no marker comment nothing tells it
+ * from the file the wizard creates when an app has none (the same default plus the import), so --undo deletes it; the app does
+ * not change, because Remix uses that same default when the file is absent.
+ */
+const withoutDefaultEntry = (template: string, tree: Record<string, string>): Record<string, string> =>
+  template === 'remix' ? Object.fromEntries(Object.entries(tree).filter(([file]) => !file.endsWith('/app/entry.client.tsx'))) : tree;
 const snapshot = (r: Rig): Record<string, string> => Object.fromEntries([...r.fs.files].map(([file, bytes]) => [file, bytes.toString('utf8')]));
 const sameTree = (after: Record<string, string>, before: Record<string, string>): void => {
   expect(Object.keys(after).sort()).toEqual(Object.keys(before).sort());
@@ -52,7 +59,7 @@ describe('apply and undo give the tree back, byte for byte (SWW-05.1)', () => {
     expect(Object.keys(after).length).toBeGreaterThanOrEqual(Object.keys(before).length);
     const code = await runUndo(r);
     expect([0, 1]).toContain(code);
-    sameTree(snapshot(r), before);
+    sameTree(snapshot(r), withoutDefaultEntry(template, before));
   });
 
   it.each(VARIANT_NAMES)('the entry file in the variant %s', async (variant) => {
@@ -73,10 +80,10 @@ describe('apply and undo give the tree back, byte for byte (SWW-05.1)', () => {
     expect(r.fs.files.has(`${ROOT}/public/favicon.svg`)).toBe(true);
   });
 
-  it('a folder of the worker that was there before (dir:existing) is never removed', async () => {
+  it('a folder of the worker that holds a file of the person is never removed', async () => {
     const files = webApp('vite-react-ts', ROOT, { 'public/push/espressonotify/readme.txt': 'mine\n' });
     const { r, before } = await applied(files);
-    expect(r.fs.files.get(`${ROOT}/public/push/espressonotify/espresso-notify-sw.js`)!.toString()).toContain('dir:existing');
+    expect(r.fs.files.get(`${ROOT}/public/push/espressonotify/espresso-notify-sw.js`)!.toString()).not.toMatch(/@espresso-notify created/);
     expect(await runUndo(r)).toBe(0);
     expect(r.fs.writes.filter((w) => w.startsWith('rmdir'))).toEqual([]);
     sameTree(snapshot(r), before);
@@ -113,14 +120,36 @@ describe('a file the person edited (SWW-05.2)', () => {
     expect(r.fs.files.has(mine)).toBe(true);
   });
 
-  it('an import written by hand is never removed', async () => {
+  it('an import of the client module counts as the wizard\'s (it names the module the wizard deletes), so --undo takes it out with the module (WNM-09)', async () => {
     const files = webApp('vite-react-ts', ROOT);
     files[`${ROOT}/src/main.tsx`] = files[`${ROOT}/src/main.tsx`].replace("import App from './App.tsx'", "import App from './App.tsx'\nimport './espresso-notify'");
     const { r, after } = await applied(files);
     expect(after[`${ROOT}/src/main.tsx`]).toContain("import './espresso-notify'");
     expect(after[`${ROOT}/src/main.tsx`]).not.toContain('@espresso-notify begin');
     await runUndo(r);
-    expect(r.fs.files.get(`${ROOT}/src/main.tsx`)!.toString()).toContain("import './espresso-notify'");
+    expect(r.fs.files.get(`${ROOT}/src/main.tsx`)!.toString()).not.toContain("import './espresso-notify'");
+  });
+});
+
+describe('confirmation and what does not match (owner answer B, WNM-08, WNM-12)', () => {
+  it('at a terminal it shows each removal and asks before it writes; yes to each gives the tree back', async () => {
+    const { r, before } = await applied(webApp('vite-react-ts', ROOT), true);
+    const asked = r.asked.length;
+    for (let i = 0; i < 10; i += 1) r.confirms.push('yes');
+    expect(await undo(r.io, { yes: false, dryRun: false })).toBe(0);
+    expect(r.asked.length).toBeGreaterThan(asked);
+    expect(r.out.join('')).toContain("-import './espresso-notify'");
+    sameTree(snapshot(r), before);
+  });
+
+  it('an import of the client module in another form is never removed, even with --yes: it is listed as a line to remove by hand', async () => {
+    const { r } = await applied(webApp('vite-react-ts', ROOT));
+    const main = `${ROOT}/src/main.tsx`;
+    const text = r.fs.files.get(main)!.toString().replace("import './espresso-notify'", "import { espresso } from './espresso-notify'");
+    r.fs.files.set(main, Buffer.from(text));
+    expect(await runUndo(r)).toBe(2);
+    expect(r.fs.files.get(main)!.toString()).toBe(text);
+    expect(r.out.join('')).toContain("remove this line by hand: import { espresso } from './espresso-notify'");
   });
 });
 

@@ -1,6 +1,8 @@
 // feature: platform.installer
 // SWF-07.1 to .4, .6: the processed script of the Astro layout, once per page and never in an island.
-import { findBlocks } from '../../src/engine/marks';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../src/engine/marks';
+import { undoBlocks } from '../helpers/entry-plan';
 import { applySplices } from '../../src/engine/splice';
 import { astroCandidates, planAstro } from '../../src/web/astro-layout';
 import type { EntryPlan } from '../../src/web/entry';
@@ -11,7 +13,7 @@ const planOf = (template: Parameters<typeof setupApp>[0], extra: Parameters<type
   return { ...app, entry: planAstro(app.io, ROOT, app.web, app.client.moduleFile) as EntryPlan };
 };
 
-const SCRIPT = /<script>\n {2}\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}\n {2}import '\.\.\/(?:lib\/)?espresso-notify';\n {2}\/\/ @espresso-notify end web-import\n<\/script>\n$/;
+const SCRIPT = /<script>\n {2}import '\.\.\/(?:lib\/)?espresso-notify';\n<\/script>\n$/;
 
 describe('SWF-07.1, .2: one layout, or the only page with <html', () => {
   it('astro-layout: the script goes at the end of the layout, with the import relative to it', () => {
@@ -34,17 +36,23 @@ describe('SWF-07.1, .2: one layout, or the only page with <html', () => {
     const original = files[`${ROOT}/src/pages/index.astro`];
     const next = applyPlan(original, entry);
     expect(next.startsWith(original)).toBe(true);
-    expect(next).toMatch(/<script>\n {2}\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}\n {2}import '\.\.\/(?:lib\/)?espresso-notify';/);
+    expect(next).toMatch(/<script>\n {2}import '\.\.\/(?:lib\/)?espresso-notify';\n<\/script>/);
+    expect(MARK_TEXT.test(next)).toBe(false);
   });
 
-  it('applying again says already, and the block comes out by its marks', () => {
+  it('applying again says already, and the script is recognised from the code and comes out', () => {
     const first = planOf('astro-layout');
     const original = first.files[`${ROOT}/src/layouts/Layout.astro`];
     const next = applyPlan(original, first.entry);
     expect(planOf('astro-layout', { 'src/layouts/Layout.astro': next }).entry.result.kind).toBe('already');
-    const { blocks } = findBlocks(next, '//');
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]).toMatchObject({ tag: 'web-import', intact: true });
+    expect(undoBlocks(next, 'src/layouts/Layout.astro')).toBe(original);
+  });
+
+  it('a layout of 0.2.0 (the import between marks in the script) reads as done; only the mark lines go (WNM-15)', () => {
+    const line = "  import '../lib/espresso-notify';";
+    const old = `<html><body><slot /></body></html>\n<script>\n  // @espresso-notify begin web-import sha:${markHash(line)}\n${line}\n  // @espresso-notify end web-import\n</script>\n`;
+    expect(planOf('astro-layout', { 'src/layouts/Layout.astro': old }).entry.result.kind).toBe('already');
+    expect(applySplices(Buffer.from(old), stripMarkLines(old).splices).toString('utf8')).toBe(`<html><body><slot /></body></html>\n<script>\n${line}\n</script>\n`);
   });
 
   it('a file with CRLF, a BOM and no final line break keeps its bytes before the script', () => {
@@ -70,7 +78,7 @@ describe('SWF-07.3: more than one candidate is a step by hand', () => {
     expect(entry.result.kind).toBe('manual');
     expect(entry.result).toMatchObject({
       why: expect.stringContaining('src/layouts/A.astro, src/layouts/B.astro'),
-      snippet: expect.stringMatching(/^<script>\n {2}\/\/ @espresso-notify begin web-import[\s\S]*<\/script>$/),
+      snippet: expect.stringMatching(/^<script>\n {2}import [\s\S]*<\/script>$/),
     });
     expect((entry.result as { why: string }).why).toContain('client:only="react"');
     expect(fs.writes).toEqual([]);

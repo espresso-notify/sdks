@@ -3,6 +3,7 @@ import { planPodfile } from '../../src/bare/ios/podfile';
 import { applySplices } from '../../src/engine/splice';
 import { safeTerminal, shellPath } from '../../src/engine/shell-path';
 import { undo } from '../../src/engine/undo';
+import '../helpers/owned';
 import { rig } from '../helpers/io';
 import { rnFixture } from '../helpers/rn';
 
@@ -62,36 +63,34 @@ describe('what reaches the terminal (SW2-07)', () => {
 });
 
 describe('the summary of --undo prints a command only for names that can be written safely (SW2-07)', () => {
+  // A root component the wizard set up: its edits are recognised from the code wherever the file is.
   const edited = (name: string, platform = 'linux') => {
-    const before = rnFixture('0.87.1', 'ios/Podfile');
-    const result = planPodfile(before, 'ios/Podfile', 26);
-    if (result.kind !== 'edit') throw new Error('expected an edit');
-    const text = applySplices(Buffer.from(before), result.splices).toString('utf8');
+    const text = "import { usePushNotifications } from '@espresso-notify/react-native/hooks';\nimport { ESPRESSO_PUBLIC_KEY } from './config/espresso-notify';\n\nexport default function App() {\n  usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });\n  return null;\n}\n";
     const r = rig({ files: { '/work/app/package.json': '{}', [`/work/app/${name}`]: text }, tty: true, cwd: '/work/app', platform });
     r.confirms.push('yes');
     return r;
   };
 
   it('a plain name is in the git checkout line', async () => {
-    const r = edited('ios/Podfile');
+    const r = edited('src/App.tsx');
     r.fs.files.set('/work/app/.git/HEAD', Buffer.from('ref'));
     await undo(r.io, { yes: false, dryRun: false });
-    expect(r.out.join('')).toContain('`git checkout -- ios/Podfile`');
+    expect(r.out.join('')).toContain('`git checkout -- src/App.tsx`');
   });
 
   it('a name with a space is quoted for the shell of the platform', async () => {
-    const r = edited('my ios/Podfile');
+    const r = edited('my src/App.tsx');
     r.fs.files.set('/work/app/.git/HEAD', Buffer.from('ref'));
     await undo(r.io, { yes: false, dryRun: false });
-    expect(r.out.join('')).toContain("`git checkout -- 'my ios/Podfile'`");
-    const w = edited('my ios/Podfile', 'win32');
+    expect(r.out.join('')).toContain("`git checkout -- 'my src/App.tsx'`");
+    const w = edited('my src/App.tsx', 'win32');
     w.fs.files.set('/work/app/.git/HEAD', Buffer.from('ref'));
     await undo(w.io, { yes: false, dryRun: false });
-    expect(w.out.join('')).toContain('`git checkout -- "my ios/Podfile"`');
+    expect(w.out.join('')).toContain('`git checkout -- "my src/App.tsx"`');
   });
 
   it('a name that no command can hold gives a plain note, not a command', async () => {
-    const r = edited('ios*/Podfile');
+    const r = edited('src*/App.tsx');
     r.fs.files.set('/work/app/.git/HEAD', Buffer.from('ref'));
     await undo(r.io, { yes: false, dryRun: false });
     const said = r.out.join('');

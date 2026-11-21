@@ -1,7 +1,9 @@
 // feature: platform.installer
 // SWF-06.3 to .7: the import in app/entry.client of Remix 2 and React Router 7, edited when it exists and created when it does not.
 import { parse } from '@babel/parser';
-import { parseCreatedHeader } from '../../src/engine/marks';
+import { createdFile } from '../../src/engine/created';
+import { MARK_TEXT } from '../../src/engine/insert';
+import { withImportAfterLastImport } from '../../src/web/owned';
 import { createdEntryClient, planReactEntry, REACT_ROUTER_ENTRY_CLIENT, REMIX_ENTRY_CLIENT } from '../../src/web/react-entry';
 import { applyPlan, ROOT, setupApp, undoBlocks } from '../helpers/entry-plan';
 import { webFixture } from '../helpers/web';
@@ -43,8 +45,8 @@ const REACT_ROUTER_DOC = [
   '',
 ].join('\n');
 
-/** The created file without its header line and without the block. */
-const stripped = (text: string): string => text.split('\n').slice(1).join('\n').replace(/\/\/ @espresso-notify begin web-import[^\n]*\n[^\n]*\n\/\/ @espresso-notify end web-import\n/, '');
+/** The created file without the import of the client. */
+const stripped = (text: string): string => text.replace(/^import '\.\.\/lib\/espresso-notify';\n/m, '');
 
 describe('SWF-06.3, .4: an entry.client that exists gets the block after its last import', () => {
   it('Remix 2', () => {
@@ -54,9 +56,8 @@ describe('SWF-06.3, .4: an entry.client that exists gets the block after its las
     const next = applyPlan(original, entry);
     const lines = next.split('\n');
     const at = lines.findIndex((l) => l.startsWith("import { hydrateRoot } from 'react-dom/client'"));
-    expect(lines[at + 1]).toMatch(/^\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}$/);
-    expect(lines[at + 2]).toBe("import '../lib/espresso-notify';");
-    expect(lines[at + 3]).toBe('// @espresso-notify end web-import');
+    expect(lines[at + 1]).toBe("import '../lib/espresso-notify';");
+    expect(next).not.toMatch(/@espresso-notify (?:begin|end)/);
     expect(undoBlocks(next)).toBe(original);
     expect(fs.writes).toEqual([]);
   });
@@ -65,7 +66,7 @@ describe('SWF-06.3, .4: an entry.client that exists gets the block after its las
     const { entry, files } = planOf('react-router-fw', { 'app/entry.client.tsx': REACT_ROUTER_DOC });
     expect(entry).toMatchObject({ rel: 'app/entry.client.tsx', create: false });
     const next = applyPlan(REACT_ROUTER_DOC, entry);
-    expect(next).toContain("import { HydratedRouter } from 'react-router/dom';\n// @espresso-notify begin web-import");
+    expect(next).toContain("import { HydratedRouter } from 'react-router/dom';\nimport '../lib/espresso-notify';\n");
     expect(undoBlocks(next)).toBe(REACT_ROUTER_DOC);
     expect(files[`${ROOT}/app/root.tsx`]).toBeDefined();
   });
@@ -86,10 +87,8 @@ describe('SWF-06.5: an entry.client that does not exist is created with the docu
     expect(web.framework).toBe(framework);
     expect(entry).toMatchObject({ file: `${ROOT}/app/entry.client.tsx`, rel: 'app/entry.client.tsx', create: true, dirNew: false });
     const text = applyPlan('', entry);
-    const lines = text.split('\n');
-    expect(lines[0]).toMatch(/^\/\/ @espresso-notify created sha:[0-9a-f]{12} dir:existing$/);
-    expect(parseCreatedHeader(text)).toMatchObject({ dir: 'existing', intact: true });
-    expect(text).toMatch(/\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}\nimport '\.\.\/lib\/espresso-notify';\n\/\/ @espresso-notify end web-import\n/);
+    expect(text).toBe(withImportAfterLastImport(doc, "import '../lib/espresso-notify';"));
+    expect(MARK_TEXT.test(text)).toBe(false);
     expect(stripped(text)).toBe(doc);
     expect(createdEntryClient(framework)).toBe(doc);
     // valid TSX, and the one file written is the entry
@@ -107,13 +106,14 @@ describe('SWF-06.5: an entry.client that does not exist is created with the docu
     expect(entry).toMatchObject({ rel: 'app/entry.client.jsx', create: true });
   });
 
-  it('the file it made is "already" on the next run, and the way back leaves the default content', () => {
+  it('the file it made is "already" on the next run, and the way back knows it as the wizard\'s by its exact content (WNM-11)', () => {
     const first = planOf('react-router-fw');
     const text = applyPlan('', first.entry);
     const again = planOf('react-router-fw', { 'app/entry.client.tsx': text });
     expect(again.web.entry).toBe('app/entry.client.tsx');
     expect(again.entry.result.kind).toBe('already');
-    expect(undoBlocks(text).split('\n').slice(1).join('\n')).toBe(REACT_ROUTER_DOC);
+    expect(createdFile('app/entry.client.tsx', text)).toMatchObject({ id: 'entry-client', proven: true });
+    expect(undoBlocks(text, 'app/entry.client.tsx')).toBe(REACT_ROUTER_DOC);
   });
 
   it('an app with no app folder is a step by hand', () => {

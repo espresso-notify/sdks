@@ -78,9 +78,8 @@ async function clearAppBadge() {
     catch (_b) { }
 }
 async function handlePush(payload) {
-    var _a;
     try {
-        const title = text(payload === null || payload === void 0 ? void 0 : payload.title) || ((_a = self.location) === null || _a === void 0 ? void 0 : _a.hostname) || "Notification";
+        const title = text(payload === null || payload === void 0 ? void 0 : payload.title) || (await fallbackTitle());
         const options = {
             body: text(payload === null || payload === void 0 ? void 0 : payload.body),
             icon: text(payload === null || payload === void 0 ? void 0 : payload.icon) || FALLBACK_ICON,
@@ -96,7 +95,7 @@ async function handlePush(payload) {
         addPresentation(options, payload);
         await self.registration.showNotification(title, options);
     }
-    catch (_b) { }
+    catch (_a) { }
     await setAppBadge(payload === null || payload === void 0 ? void 0 : payload.badgeCount);
     if (!payload)
         return;
@@ -109,7 +108,7 @@ async function handlePush(payload) {
             catch (_a) { }
         });
     }
-    catch (_c) { }
+    catch (_b) { }
 }
 self.addEventListener("push", (event) => {
     const pushEvent = event;
@@ -401,3 +400,13 @@ function handleSubscriptionChange(event) {
 self.addEventListener("pushsubscriptionchange", (event) => {
     event.waitUntil(handleSubscriptionChange(event));
 });
+async function fallbackTitle() {
+    var _a;
+    try {
+        const configured = text((await readState()).fallbackTitle).trim();
+        if (configured)
+            return configured.slice(0, 120);
+    }
+    catch (_b) { }
+    return ((_a = self.location) === null || _a === void 0 ? void 0 : _a.hostname) || "";
+}

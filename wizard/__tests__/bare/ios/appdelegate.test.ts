@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { languageOf, mask, planAppDelegate } from '../../../src/bare/ios/appdelegate';
 import { nodeEngineIo } from '../../../src/engine/io';
-import { findBlocks } from '../../../src/engine/marks';
-import { removeBlocks } from '../../../src/engine/markers';
+import { MARK_TEXT } from '../../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../../src/engine/marks';
+import { ownedIn, undoOwned } from '../../helpers/owned';
 import { applySplices, diffFromSplices, type EditResult } from '../../../src/engine/splice';
 import { undo, type UndoIo } from '../../../src/engine/undo';
 import { RN_APP, addedLines, onlyAddsLines, rnFixture, type RnVersion } from '../../helpers/rn';
@@ -39,24 +40,20 @@ describe('form A: a Swift block body that ends with return true (0.79.7, 0.80.3,
     it('imports FirebaseCore after the last import and starts Firebase, guarded, as the first statement of didFinishLaunchingWithOptions', () => {
       const after = edit(planAppDelegate(before, swiftFile), before);
       const added = addedLines(before, after);
-      expect(added).toHaveLength(8);
-      expect(added[0]).toMatch(/^\/\/ @espresso-notify begin appdelegate-import sha:[0-9a-f]{12}$/);
-      expect(added.slice(1, 3)).toEqual(['import FirebaseCore', '// @espresso-notify end appdelegate-import']);
-      expect(added[3]).toMatch(/^ {4}\/\/ @espresso-notify begin appdelegate-firebase sha:[0-9a-f]{12}$/);
-      expect(added.slice(4)).toEqual([GUARD.slice(0), '      FirebaseApp.configure()', '    }', '    // @espresso-notify end appdelegate-firebase']);
+      expect(added).toEqual(['import FirebaseCore', GUARD, '      FirebaseApp.configure()', '    }']);
+      expect(MARK_TEXT.test(after)).toBe(false);
       const lines = after.split('\n');
-      expect(lines[lines.indexOf('import ReactAppDependencyProvider') + 1]).toContain('begin appdelegate-import');
-      const end = lines.findIndex((line) => line.includes('end appdelegate-firebase'));
-      expect(lines[end + 1]).toBe('    let delegate = ReactNativeDelegate()');
-      expect(lines[end - 4]).toMatch(/begin appdelegate-firebase/);
-      expect(lines[end - 5]).toContain(') -> Bool {');
+      expect(lines[lines.indexOf('import ReactAppDependencyProvider') + 1]).toBe('import FirebaseCore');
+      const start = lines.indexOf(GUARD);
+      expect(lines[start + 3]).toBe('    let delegate = ReactNativeDelegate()');
+      expect(lines[start - 1]).toContain(') -> Bool {');
     });
 
     it('the diff has only added lines', () => {
       const result = planAppDelegate(before, swiftFile);
       if (result.kind !== 'edit') throw new Error('expected an edit');
       const changed = diffFromSplices(swiftFile, Buffer.from(before), result.splices).split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-      expect(changed).toHaveLength(8);
+      expect(changed).toHaveLength(4);
       expect(changed.every((l) => l.startsWith('+'))).toBe(true);
       expect(onlyAddsLines(before, edit(result, before))).toBe(true);
     });
@@ -80,9 +77,8 @@ describe('form B: a Swift body of one expression with no return (0.88.0) (SW2-05
     expect(onlyAddsLines(before, after)).toBe(true);
     expect(after).toContain(') -> Bool {\n    true\n  }');
     const lines = after.split('\n');
-    const begin = lines.findIndex((line) => line.includes('begin appdelegate-firebase'));
-    expect(lines.slice(begin, begin + 14)).toEqual([
-      expect.stringMatching(/^ {2}\/\/ @espresso-notify begin appdelegate-firebase sha:[0-9a-f]{12}$/),
+    const begin = lines.indexOf('  var window: UIWindow?') - 1;
+    expect(lines.slice(begin, begin + 12)).toEqual([
       '',
       '  var window: UIWindow?',
       '',
@@ -95,10 +91,9 @@ describe('form B: a Swift body of one expression with no return (0.88.0) (SW2-05
       '    }',
       '    return true',
       '  }',
-      '  // @espresso-notify end appdelegate-firebase',
     ]);
-    expect(lines[lines.indexOf('import UIKit') + 1]).toContain('begin appdelegate-import');
-    expect(lines[lines.length - 3]).toBe('  // @espresso-notify end appdelegate-firebase');
+    expect(lines[lines.indexOf('import UIKit') + 1]).toBe('import FirebaseCore');
+    expect(MARK_TEXT.test(after)).toBe(false);
   });
 
   it('a second run is "already"', () => {
@@ -113,11 +108,11 @@ describe('form B: a Swift body of one expression with no return (0.88.0) (SW2-05
     expect(after).toContain('willFinishLaunchingWithOptions');
   });
 
-  it('--undo takes out the window property with the rest of the block', () => {
+  it('--undo takes out the window property with the rest of the method (one distinctive edit) and the import (generic)', () => {
     const after = edit(planAppDelegate(before, swiftFile), before);
     expect(after).toContain('var window: UIWindow?');
-    const { blocks } = findBlocks(after, '//');
-    expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(before))).toBe(true);
+    expect(ownedIn(swiftFile, after).map((o) => `${o.id}:${o.class}`).sort()).toEqual(['appdelegate-firebase:distinctive', 'appdelegate-import:generic']);
+    expect(undoOwned(after, swiftFile)).toBe(before);
   });
 
   (onMac ? it : it.skip)('on macOS swiftc -parse reads the result', () => {
@@ -131,21 +126,17 @@ describe('Objective-C++ (0.76.9) (SW2-05.6)', () => {
   it('imports Firebase after the last #import and starts it, guarded, before the first statement of the method', () => {
     const after = edit(planAppDelegate(before, mmFile), before);
     const added = addedLines(before, after);
-    expect(added.map((line) => line.replace(/ sha:[0-9a-f]{12}/, ''))).toEqual([
-      '// @espresso-notify begin appdelegate-import',
+    expect(added).toEqual([
       '#import <Firebase.h>',
-      '// @espresso-notify end appdelegate-import',
-      '  // @espresso-notify begin appdelegate-firebase',
       '  if ([[NSBundle mainBundle] pathForResource:@"GoogleService-Info" ofType:@"plist"]) {',
       '    [FIRApp configure];',
       '  }',
-      '  // @espresso-notify end appdelegate-firebase',
     ]);
     const lines = after.split('\n');
-    expect(lines[lines.indexOf('#import <React/RCTBundleURLProvider.h>') + 1]).toContain('begin appdelegate-import');
-    const end = lines.findIndex((line) => line.includes('end appdelegate-firebase'));
+    expect(lines[lines.indexOf('#import <React/RCTBundleURLProvider.h>') + 1]).toBe('#import <Firebase.h>');
+    const end = lines.indexOf('    [FIRApp configure];') + 1;
     expect(lines[end + 1]).toBe('  self.moduleName = @"HelloWorld";');
-    expect(lines[end - 5]).toBe('{');
+    expect(lines[end - 3]).toBe('{');
     expect(onlyAddsLines(before, after)).toBe(true);
   });
 
@@ -157,8 +148,8 @@ describe('Objective-C++ (0.76.9) (SW2-05.6)', () => {
     for (const present of ['#import <Firebase.h>', '#import "Firebase.h"', '#import <FirebaseCore/FirebaseCore.h>', '@import Firebase;']) {
       const text = before.replace('#import "AppDelegate.h"', `#import "AppDelegate.h"\n${present}`);
       const after = edit(planAppDelegate(text, mmFile), text);
-      expect(after).not.toContain('begin appdelegate-import');
-      expect(after).toContain('begin appdelegate-firebase');
+      expect(after.match(/^#import <Firebase\.h>$/gm)?.length ?? 0).toBe(present === '#import <Firebase.h>' ? 1 : 0);
+      expect(after).toContain('[FIRApp configure];');
     }
   });
 });
@@ -181,23 +172,21 @@ describe('what the file already has, and what it is not (SW2-05.6, .8)', () => {
     expect(planAppDelegate(text, swiftFile).kind).toBe('edit');
   });
 
-  it('a block of the wizard that the person changed is not touched: a changed guard still counts as the call', () => {
+  it('a guard the person changed is not touched: it still counts as the call', () => {
     const after = edit(planAppDelegate(swift, swiftFile), swift).replace('FirebaseApp.configure()', 'FirebaseApp.configure() // mine');
     expect(planAppDelegate(after, swiftFile)).toEqual({ kind: 'already', why: expect.any(String) });
   });
 
-  it('an import block the person changed is a step for the person, and nothing is rewritten', () => {
-    const after = edit(planAppDelegate(swift, swiftFile), swift);
-    const { blocks } = findBlocks(after, '//');
-    const withoutGuard = applySplices(Buffer.from(after), removeBlocks(after, blocks.filter((block) => block.tag === 'appdelegate-firebase')).splices).toString('utf8');
-    const changed = withoutGuard.replace('import FirebaseCore', 'import SomethingElse');
-    const again = planAppDelegate(changed, swiftFile);
-    expect(again.kind).toBe('manual');
-    if (again.kind === 'manual') {
-      expect(again.why).toContain('was edited after the wizard wrote it');
-      expect(again.snippet).toContain('FirebaseApp.configure()');
-    }
-    expect('splices' in again).toBe(false);
+  it('an app delegate of 0.2.0 (both blocks in marks) reads as done; only the mark lines go (WNM-15)', () => {
+    const plain = edit(planAppDelegate(swift, swiftFile), swift);
+    const imp = 'import FirebaseCore';
+    const guard = [GUARD, '      FirebaseApp.configure()', '    }'].join('\n');
+    const old = plain
+      .replace(`${imp}\n`, `// @espresso-notify begin appdelegate-import sha:${markHash(imp)}\n${imp}\n// @espresso-notify end appdelegate-import\n`)
+      .replace(`${guard}\n`, `    // @espresso-notify begin appdelegate-firebase sha:${markHash(guard)}\n${guard}\n    // @espresso-notify end appdelegate-firebase\n`);
+    expect(old).not.toBe(plain);
+    expect(planAppDelegate(old, swiftFile).kind).toBe('already');
+    expect(applySplices(Buffer.from(old), stripMarkLines(old).splices).toString('utf8')).toBe(plain);
   });
 
   it.each([
@@ -254,13 +243,11 @@ describe.each([
 ] as const)('undo and variants on %s', (version, file) => {
   const before = rnFixture(version, `ios/${RN_APP}/${path.basename(file)}`);
 
-  it.each(['plain', ...VARIANT_NAMES] as const)('variant %s: removeBlocks gives back the bytes of the app delegate', (name) => {
+  it.each(['plain', ...VARIANT_NAMES] as const)('variant %s: the edits, recognised from the code, come out and give back the bytes of the app delegate', (name) => {
     const text = variantOf(before, name);
     const after = edit(planAppDelegate(text, file), text);
-    const { blocks, malformed } = findBlocks(after, '//');
-    expect(malformed).toEqual([]);
-    expect(blocks.map((block) => block.tag).sort()).toEqual(['appdelegate-firebase', 'appdelegate-import']);
-    expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(text))).toBe(true);
+    expect(ownedIn(file, after).map((o) => o.id).sort()).toEqual(['appdelegate-firebase', 'appdelegate-import']);
+    expect(Buffer.from(undoOwned(after, file)).equals(Buffer.from(text))).toBe(true);
     if (name === 'crlf') expect(after.replace(/\r\n/g, '')).not.toContain('\n');
     expect(planAppDelegate(after, file).kind).toBe('already');
   });
@@ -272,13 +259,20 @@ describe.each([
     });
     afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-    it('the file is back byte for byte', async () => {
+    it('the file is back byte for byte on a yes to the import question; with --yes only the guard goes (the import is generic)', async () => {
       const target = path.join(dir, file);
       mkdirSync(path.dirname(target), { recursive: true });
-      writeFileSync(target, edit(planAppDelegate(before, file), before));
-      const io: UndoIo = { ...nodeEngineIo(), cwd: dir, isTTY: false, out: () => undefined, err: () => undefined, confirm: async () => 'no' };
-      expect(await undo(io, { yes: true, dryRun: false })).toBe(0);
+      const after = edit(planAppDelegate(before, file), before);
+      writeFileSync(target, after);
+      const io: UndoIo = { ...nodeEngineIo(), cwd: dir, isTTY: true, out: () => undefined, err: () => undefined, confirm: async () => 'yes' };
+      expect(await undo(io, { yes: false, dryRun: false })).toBe(0);
       expect(readFileSync(target, 'utf8')).toBe(before);
+      writeFileSync(target, after);
+      const quiet: UndoIo = { ...io, isTTY: false, confirm: async () => 'no' };
+      expect(await undo(quiet, { yes: true, dryRun: false })).toBe(2);
+      const left = readFileSync(target, 'utf8');
+      expect(left).not.toContain('configure');
+      expect(left).toContain(file.endsWith('.mm') ? '#import <Firebase.h>' : 'import FirebaseCore');
     });
   });
 });

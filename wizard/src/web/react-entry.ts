@@ -1,13 +1,12 @@
 /**
  * The browser entry of Remix 2 and of React Router 7 in framework mode (SWF-06): `app/entry.client.tsx`, which runs in the
  * browser only (the server has `entry.server`, which is never touched). The file is optional in both frameworks. When it is
- * there the `import` goes in a `web-import` block after its last `import`; when it is not, the wizard creates it with the
- * content the framework documents as its default, with the header of a file the wizard wrote and the block, so that the
- * hydration the app had does not change and `--undo` deletes the file it made.
+ * there the `import` goes after its last `import`; when it is not, the wizard creates it with the content the framework
+ * documents as its default plus that `import`, and nothing that marks it, so that the hydration the app had does not change
+ * and `--undo` deletes the file it made (recognised by that exact content).
  */
 import { parse } from '@babel/parser';
 import { allDependencies, isFile, listDir, readPackage, type FsIo } from '../detect/fsutil';
-import { createdHeader } from '../engine/marks';
 import { applySplices } from '../engine/splice';
 import { isUnsafe, type Source } from '../js/root-component';
 import type { Language } from './client-module';
@@ -48,7 +47,7 @@ startTransition(() => {
 
 const SDK_IMPORT = /(?:^|\n)\s*import\s+(?:[^'"\n]*\bfrom\s+)?['"]@espresso-notify\/web(?:\/[^'"]*)?['"]/;
 
-/** The `entry.client` the wizard writes for a framework that has none: its documented default, then the block. */
+/** The documented default `entry.client` of a framework; the wizard adds its import after the last import. */
 export function createdEntryClient(framework: 'remix' | 'react-router'): string {
   return framework === 'remix' ? REMIX_ENTRY_CLIENT : REACT_ROUTER_ENTRY_CLIENT;
 }
@@ -87,8 +86,7 @@ export function planReactEntry(io: FsIo, root: string, web: Pick<WebDetection, '
   const source: Source = { file, rel, text: base, ast: parse(base, { sourceType: 'module', plugins: ['typescript', 'jsx'] }) };
   const merged = planImportIn(source, path);
   if (merged.result.kind !== 'edit') return { ...merged, file, rel, create: true };
-  const body = applySplices(Buffer.from(base), merged.result.splices).toString('utf8');
-  const text = `${createdHeader('//', body, false)}\n${body}`;
+  const text = applySplices(Buffer.from(base), merged.result.splices).toString('utf8');
   return {
     file,
     rel,

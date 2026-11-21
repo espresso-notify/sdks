@@ -1161,6 +1161,23 @@ export declare class Devices {
     /** The way a fire-and-forget report leaves (`trackAppOpened`, and the reports with no queue): in the tick of the call. */
     _requestFast?: RequestFn | null);
     /**
+     * The language the app chose with `setLanguage`, normalized, or undefined while it chose none. It is the only value the
+     * top-level `language` of a registration ever carries: the language of the device goes in `metadata.locale`
+     * (`i18n/sdk-locale-contract.json`). Kept in memory; a registration that carries none leaves the server to fill the
+     * language from `metadata.locale`, which is the language of the device.
+     */
+    private _language;
+    /**
+     * The device fields of the last `register` of this client that the server accepted (token, platform, provider,
+     * device id, versions, metadata): from then on `setLanguage` sends the new choice at once, as the same registration.
+     * It never holds the user nor an identity token: the registration `setLanguage` sends carries the user the client
+     * holds now (`_externalId`), with the token kept for that user. Emptied by `unregister`, `forgetDevice` and
+     * `wipeLocalData`, so no registration follows a logout until the app calls `register` again.
+     */
+    private _lastRegister;
+    /** The name of the user the client holds now (`_externalId`), from the `register` or `identify` that set it. */
+    private _userName;
+    /**
      * The identity token of each user the app handed over or the provider renewed, by `externalId`. In memory only:
      * never written to a store, the offline queue or a log. Emptied by `unregister` and `forgetDevice`.
      */
@@ -1223,6 +1240,24 @@ export declare class Devices {
      * Call this when your app starts or when the token changes.
      */
     register(data: Partial<PushUser>): Promise<unknown>;
+    private _registerDevice;
+    /**
+     * Sets the language the app lets the person choose, such as `pt-BR` or `es`, and sends it to the server as the
+     * `language` of the device and of its user. It is the only way `language` is written: the SDK never fills it with the
+     * language of the device, which travels apart in `metadata.locale`.
+     *
+     * A device this client already registered sends the new choice at once (a new registration with the same data); before
+     * that, the choice goes with the next `register`. Passing `null` (or an empty text) forgets the choice in the SDK: later registrations carry no
+     * `language`, and the server fills it from `metadata.locale`. The choice is kept in memory, so call it again after the
+     * app starts, before `register`, when the app keeps the choice of the person.
+     *
+     * @param language A BCP-47 tag of at most 16 characters (letters, digits and `-`; `_` is read as `-`), or `null`.
+     * @param pushToken The push token to register again; defaults to the one of the last registration of this client.
+     *
+     * @example
+     * await push.devices.setLanguage('pt-BR')
+     */
+    setLanguage(language: string | null, pushToken?: string): Promise<void>;
     /**
      * Identifies a user for the current device.
      * Call this after the user logs in.

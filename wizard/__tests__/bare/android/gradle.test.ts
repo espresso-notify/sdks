@@ -4,12 +4,13 @@ import path from 'node:path';
 import { appLines, classpathLine, planGradle, planGradleApp, planGradleRoot, scan } from '../../../src/bare/android/gradle';
 import { GOOGLE_SERVICES_VERSION } from '../../../src/bare/versions';
 import { nodeEngineIo } from '../../../src/engine/io';
-import { findBlocks } from '../../../src/engine/marks';
-import { removeBlocks } from '../../../src/engine/markers';
+import { MARK_TEXT } from '../../../src/engine/insert';
+import { markHash, stripMarkLines } from '../../../src/engine/marks';
 import { applySplices, diffFromSplices, type EditResult } from '../../../src/engine/splice';
 import { undo, type UndoIo } from '../../../src/engine/undo';
 import { KTS_APP, KTS_ROOT } from '../../helpers/gradle-kts';
 import { RN_IOS_FOUR, addedLines, onlyAddsLines, rnFixture } from '../../helpers/rn';
+import { ownedIn, undoOwned } from '../../helpers/owned';
 import { VARIANT_NAMES, variantOf } from '../../helpers/variants';
 
 const ROOT = 'android/build.gradle';
@@ -33,27 +34,34 @@ describe.each(RN_IOS_FOUR)('Gradle of the template %s, Groovy (SW2-05.7, .8, SW2
   const rootBefore = rnFixture(version, ROOT);
   const appBefore = rnFixture(version, APP);
 
-  it('the classpath goes first inside buildscript { dependencies {, in a block of marks', () => {
+  it('the classpath goes first inside buildscript { dependencies {, as one line with no marker comment', () => {
     const after = edit(planGradleRoot(rootBefore, ROOT), rootBefore);
-    const added = addedLines(rootBefore, after);
-    expect(added).toHaveLength(3);
-    expect(added[0]).toMatch(/^ {8}\/\/ @espresso-notify begin gradle-root sha:[0-9a-f]{12}$/);
-    expect(added[1]).toBe(`        ${CLASSPATH}`);
-    expect(added[2]).toBe('        // @espresso-notify end gradle-root');
+    expect(addedLines(rootBefore, after)).toEqual([`        ${CLASSPATH}`]);
     const lines = after.split('\n');
     const deps = lines.findIndex((line) => /^ {4}dependencies \{$/.test(line));
-    expect(lines[deps + 1]).toContain('begin gradle-root');
-    expect(lines.findIndex((line) => line.includes('end gradle-root'))).toBeLessThan(lines.findIndex((line) => line.includes('react-native-gradle-plugin')));
+    expect(lines[deps + 1]).toBe(`        ${CLASSPATH}`);
+    expect(lines.findIndex((line) => line.includes('google-services'))).toBeLessThan(lines.findIndex((line) => line.includes('react-native-gradle-plugin')));
+    expect(MARK_TEXT.test(after)).toBe(false);
   });
 
-  it('the guarded apply goes at the end of the app file, in a block of marks', () => {
+  it('the guarded apply goes at the end of the app file, with no marker comment', () => {
     const after = edit(planGradleApp(appBefore, APP), appBefore);
-    const added = addedLines(appBefore, after);
-    expect(added).toHaveLength(5);
-    expect(added[0]).toMatch(/^\/\/ @espresso-notify begin gradle-app sha:[0-9a-f]{12}$/);
-    expect(added.slice(1, 4)).toEqual(GROOVY_APPLY);
-    expect(added[4]).toBe('// @espresso-notify end gradle-app');
-    expect(after.endsWith('// @espresso-notify end gradle-app\n')).toBe(true);
+    expect(addedLines(appBefore, after)).toEqual(GROOVY_APPLY);
+    expect(after).toBe(`${appBefore}${GROOVY_APPLY.join('\n')}\n`);
+    expect(MARK_TEXT.test(after)).toBe(false);
+  });
+
+  it('files of 0.2.0 (the lines between marks) read as done; only the mark lines go (WNM-15)', () => {
+    for (const [tag, before, planner, file] of [['gradle-root', rootBefore, planGradleRoot, ROOT], ['gradle-app', appBefore, planGradleApp, APP]] as const) {
+      const plain = edit(planner(before, file), before);
+      const added = addedLines(before, plain);
+      const indent = /^[ \t]*/.exec(added[0])![0];
+      const body = added.join('\n');
+      const old = plain.replace(`${body}\n`, `${indent}// @espresso-notify begin ${tag} sha:${markHash(body)}\n${body}\n${indent}// @espresso-notify end ${tag}\n`);
+      expect(old).not.toBe(plain);
+      expect(planner(old, file).kind).toBe('already');
+      expect(applySplices(Buffer.from(old), stripMarkLines(old).splices).toString('utf8')).toBe(plain);
+    }
   });
 
   it('the plugin is applied only when google-services.json exists (0.1.0 applied it without the guard)', () => {
@@ -78,14 +86,12 @@ describe.each(RN_IOS_FOUR)('Gradle of the template %s, Groovy (SW2-05.7, .8, SW2
     expect(plan.app.kind).toBe('already');
   });
 
-  it.each(['plain', ...VARIANT_NAMES] as const)('undo, variant %s: removeBlocks gives back the bytes of both files', (name) => {
-    for (const [tag, before, planner, file] of [['gradle-root', rootBefore, planGradleRoot, ROOT], ['gradle-app', appBefore, planGradleApp, APP]] as const) {
+  it.each(['plain', ...VARIANT_NAMES] as const)('undo, variant %s: the lines, recognised from the code, come out and give back the bytes of both files', (name) => {
+    for (const [owned, before, planner, file] of [['gradle-root:generic', rootBefore, planGradleRoot, ROOT], ['gradle-app:distinctive', appBefore, planGradleApp, APP]] as const) {
       const text = variantOf(before, name);
       const after = edit(planner(text, file), text);
-      const { blocks, malformed } = findBlocks(after, '//');
-      expect(malformed).toEqual([]);
-      expect(blocks.map((block) => block.tag)).toEqual([tag]);
-      expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(text))).toBe(true);
+      expect(ownedIn(file, after).map((o) => `${o.id}:${o.class}`)).toEqual([owned]);
+      expect(Buffer.from(undoOwned(after, file)).equals(Buffer.from(text))).toBe(true);
       if (name === 'crlf') expect(after.replace(/\r\n/g, '')).not.toContain('\n');
     }
   });
@@ -98,8 +104,8 @@ describe('Kotlin DSL (.kts) (SW2-05.7)', () => {
   it('the equivalent forms go into both files', () => {
     const root = edit(planGradleRoot(KTS_ROOT, ROOT_KTS), KTS_ROOT);
     const app = edit(planGradleApp(KTS_APP, APP_KTS), KTS_APP);
-    expect(addedLines(KTS_ROOT, root)[1]).toBe(`        ${CLASSPATH}`);
-    expect(addedLines(KTS_APP, app).slice(1, 4)).toEqual(['if (file("google-services.json").exists()) {', '    apply(plugin = "com.google.gms.google-services")', '}']);
+    expect(addedLines(KTS_ROOT, root)).toEqual([`        ${CLASSPATH}`]);
+    expect(addedLines(KTS_APP, app)).toEqual(['if (file("google-services.json").exists()) {', '    apply(plugin = "com.google.gms.google-services")', '}']);
     expect(onlyAddsLines(KTS_ROOT, root)).toBe(true);
     expect(onlyAddsLines(KTS_APP, app)).toBe(true);
   });
@@ -109,9 +115,8 @@ describe('Kotlin DSL (.kts) (SW2-05.7)', () => {
     const app = edit(planGradleApp(KTS_APP, APP_KTS), KTS_APP);
     expect(planGradleRoot(root, ROOT_KTS).kind).toBe('already');
     expect(planGradleApp(app, APP_KTS).kind).toBe('already');
-    for (const [before, after] of [[KTS_ROOT, root], [KTS_APP, app]]) {
-      const { blocks } = findBlocks(after, '//');
-      expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(before))).toBe(true);
+    for (const [before, after, file] of [[KTS_ROOT, root, ROOT_KTS], [KTS_APP, app, APP_KTS]]) {
+      expect(Buffer.from(undoOwned(after, file)).equals(Buffer.from(before))).toBe(true);
     }
   });
 
@@ -153,22 +158,21 @@ describe('what the files may already have (SW2-05.7, .8)', () => {
     const result = planGradleRoot(root, ROOT);
     expect(result.kind).toBe('edit');
     const lines = edit(result, root).split('\n');
-    expect(lines[lines.findIndex((l) => /^ {4}dependencies \{$/.test(l)) + 1]).toContain('begin gradle-root');
+    expect(lines[lines.findIndex((l) => /^ {4}dependencies \{$/.test(l)) + 1]).toBe(`        ${CLASSPATH}`);
   });
 
-  it('a file that does not end with a line break gets the block after a break and still does not end with one', () => {
+  it('a file that does not end with a line break gets the lines after a break and still does not end with one', () => {
     const text = appBefore.replace(/\n$/, '');
     const after = edit(planGradleApp(text, APP), text);
-    expect(after.endsWith('// @espresso-notify end gradle-app')).toBe(true);
-    const { blocks } = findBlocks(after, '//');
-    expect(applySplices(Buffer.from(after), removeBlocks(after, blocks).splices).equals(Buffer.from(text))).toBe(true);
+    expect(after.endsWith(GROOVY_APPLY[2])).toBe(true);
+    expect(after).toBe(`${text}\n${GROOVY_APPLY.join('\n')}`);
+    expect(Buffer.from(undoOwned(after, APP)).equals(Buffer.from(text))).toBe(true);
   });
 
-  it('a block of ours that the person edited is a manual step, not a rewrite', () => {
+  it('lines of ours that the person edited are the person\'s code: read as done, and --undo does not recognise them (WNM-05, WNM-12)', () => {
     const after = edit(planGradleApp(appBefore, APP), appBefore).replace("apply plugin: 'com.google.gms.google-services'", "apply plugin: 'com.google.gms.google-services' // mine");
-    const result = planGradleApp(after, APP);
-    expect(result.kind).toBe('manual');
-    expect('splices' in result).toBe(false);
+    expect(planGradleApp(after, APP).kind).toBe('already');
+    expect(ownedIn(APP, after)).toEqual([]);
   });
 });
 
@@ -238,7 +242,7 @@ describe('--undo over the Gradle files (SW2-06.3)', () => {
     dir = mkdtempSync(path.join(tmpdir(), 'wizard-gradle-'));
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
-  const io = (): UndoIo => ({ ...nodeEngineIo(), cwd: dir, isTTY: false, out: () => undefined, err: () => undefined, confirm: async () => 'no' });
+  const io = (answer: 'yes' | 'no' = 'no'): UndoIo => ({ ...nodeEngineIo(), cwd: dir, isTTY: answer === 'yes', out: () => undefined, err: () => undefined, confirm: async () => answer });
   const put = (rel: string, text: string): string => {
     const file = path.join(dir, rel);
     mkdirSync(path.dirname(file), { recursive: true });
@@ -246,20 +250,33 @@ describe('--undo over the Gradle files (SW2-06.3)', () => {
     return file;
   };
 
-  it.each(RN_IOS_FOUR)('%s (Groovy): both files go back to their bytes', async (version) => {
+  it.each(RN_IOS_FOUR)('%s (Groovy): on a yes both files go back to their bytes', async (version) => {
     const rootBefore = rnFixture(version, ROOT);
     const appBefore = rnFixture(version, APP);
     const rootFile = put(ROOT, edit(planGradleRoot(rootBefore, ROOT), rootBefore));
     const appFile = put(APP, edit(planGradleApp(appBefore, APP), appBefore));
-    expect(await undo(io(), { yes: true, dryRun: false })).toBe(0);
+    expect(await undo(io('yes'), { yes: false, dryRun: false })).toBe(0);
     expect(readFileSync(rootFile, 'utf8')).toBe(rootBefore);
     expect(readFileSync(appFile, 'utf8')).toBe(appBefore);
   });
 
-  it('Kotlin DSL: both files go back to their bytes', async () => {
+  it('with --yes the guarded apply goes (distinctive) and the classpath stays (generic), listed, exit 2 (WNM-09, WNM-10)', async () => {
+    const rootBefore = rnFixture('0.87.1', ROOT);
+    const appBefore = rnFixture('0.87.1', APP);
+    const rootAfter = edit(planGradleRoot(rootBefore, ROOT), rootBefore);
+    const rootFile = put(ROOT, rootAfter);
+    const appFile = put(APP, edit(planGradleApp(appBefore, APP), appBefore));
+    const out: string[] = [];
+    expect(await undo({ ...io(), out: (line: string) => out.push(line) }, { yes: true, dryRun: false })).toBe(2);
+    expect(readFileSync(appFile, 'utf8')).toBe(appBefore);
+    expect(readFileSync(rootFile, 'utf8')).toBe(rootAfter);
+    expect(out.join('\n')).toContain(CLASSPATH);
+  });
+
+  it('Kotlin DSL: on a yes both files go back to their bytes', async () => {
     const rootFile = put('android/build.gradle.kts', edit(planGradleRoot(KTS_ROOT, 'android/build.gradle.kts'), KTS_ROOT));
     const appFile = put('android/app/build.gradle.kts', edit(planGradleApp(KTS_APP, 'android/app/build.gradle.kts'), KTS_APP));
-    expect(await undo(io(), { yes: true, dryRun: false })).toBe(0);
+    expect(await undo(io('yes'), { yes: false, dryRun: false })).toBe(0);
     expect(existsSync(rootFile)).toBe(true);
     expect(readFileSync(rootFile, 'utf8')).toBe(KTS_ROOT);
     expect(readFileSync(appFile, 'utf8')).toBe(KTS_APP);

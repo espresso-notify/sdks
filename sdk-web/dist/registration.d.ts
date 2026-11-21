@@ -47,6 +47,8 @@ export interface RegistrationParts {
     /** The VAPID key the subscription was made with. */
     vapidKey?: string;
     timezone?: string;
+    locale?: string;
+    language?: string;
     /** `identify` only: the external id of the user, the display name and the identity token; a change of any is a change. */
     userId?: string | null;
     userName?: string | null;

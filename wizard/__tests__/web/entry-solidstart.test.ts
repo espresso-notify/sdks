@@ -18,9 +18,7 @@ describe('SWF-05.1: the block goes after the last import of entry-client', () =>
     const lines = next.split('\n');
     expect(lines[0]).toBe('// @refresh reload');
     const at = lines.findIndex((l) => l.startsWith('import { mount, StartClient }'));
-    expect(lines[at + 1]).toMatch(/^\/\/ @espresso-notify begin web-import sha:[0-9a-f]{12}$/);
-    expect(lines[at + 2]).toMatch(/^import "\.\/(?:lib\/)?espresso-notify";$/);
-    expect(lines[at + 3]).toBe('// @espresso-notify end web-import');
+    expect(lines[at + 1]).toMatch(/^import "\.\/(?:lib\/)?espresso-notify";$/);
     expect(next.slice(next.indexOf('mount(()'))).toBe(original.slice(original.indexOf('mount(()')));
     expect(undoBlocks(next)).toBe(original);
   });

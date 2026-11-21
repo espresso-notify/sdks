@@ -1,14 +1,13 @@
 /**
  * The entry point of a web app and the one `import` the wizard puts in it (SWW-03.3, .5, .6). The client module does the work;
- * the entry only loads it. The line goes in a block marked `web-import` after the last `import`, with the quotes, the
- * semicolon and the line ending the file already uses. If the entry cannot be read and located with certainty (more than one
+ * the entry only loads it. The line goes after the last `import`, with the quotes, the semicolon and the line ending the file
+ * already uses, and nothing that marks it: the import itself tells a second run (and `--undo`) that it is there. If the entry cannot be read and located with certainty (more than one
  * candidate, a syntax error, a generated file, a file that is not UTF-8, a file over 1 MiB) no byte is written: the exact line
  * and the place for it are a step by hand. Nothing here prints a file again; Babel only locates.
  */
 import type * as t from '@babel/types';
 import { listDir, type FsIo } from '../detect/fsutil';
-import { createdHeader } from '../engine/marks';
-import { mergeBlock, type BlockSpec } from '../engine/markers';
+import { insertSnippet } from '../engine/insert';
 import type { EditResult } from '../engine/splice';
 import { importAnchor, isUnsafe, styleOf, type Source, type Unsafe } from '../js/root-component';
 import type { Language } from './client-module';
@@ -27,7 +26,7 @@ export interface EntryPlan {
   /** The file does not exist yet (SvelteKit without `hooks.client`): the plan is against an empty file. */
   create: boolean;
   result: EditResult;
-  /** The file is created with the header of a file the wizard wrote (and holds nothing else). */
+  /** The folder of the created file is new. */
   dirNew: boolean;
 }
 
@@ -85,15 +84,10 @@ export function siblings(io: FsIo, file: string): string[] {
     .map((entry) => entry.name);
 }
 
-/** The module is already imported by hand (outside the block): the same specifier, with or without an extension. */
-function importedByHand(program: t.Program, text: string, path: string): boolean {
+/** The module is already imported (by the wizard or by hand): the same specifier, with or without an extension. */
+function alreadyImported(program: t.Program, path: string): boolean {
   const strip = (source: string): string => source.replace(/\.(?:[cm]?[jt]sx?)$/, '');
-  const marked = (at: number): boolean => {
-    const begin = text.lastIndexOf('@espresso-notify begin web-import', at);
-    const end = text.lastIndexOf('@espresso-notify end web-import', at);
-    return begin >= 0 && begin > end;
-  };
-  return program.body.some((node) => node.type === 'ImportDeclaration' && strip(node.source.value) === strip(path) && !marked(node.start ?? 0));
+  return program.body.some((node) => node.type === 'ImportDeclaration' && strip(node.source.value) === strip(path));
 }
 
 /** Plans the `import` of the client module in the entry of the app. `clientFile` is the absolute path of the module. */
@@ -129,25 +123,24 @@ function namedByHtml(io: FsIo, root: string, file: string): boolean {
 export function planImportIn(source: Source, path: string): EntryPlan {
   const { text, ast, rel, file } = source;
   const base = { file, rel, create: false, dirNew: false };
-  if (importedByHand(ast.program, text, path)) {
+  if (alreadyImported(ast.program, path)) {
     return { ...base, result: { kind: 'already', why: `${rel} already imports the client module.` } };
   }
   const anchor: number | Unsafe = importAnchor(text, ast.program);
   if (isUnsafe(anchor)) return manual(file, rel, anchor.why, path);
   const style = styleOf(text, ast.program);
-  const spec: BlockSpec = { file: rel, tag: IMPORT_TAG, comment: '//', anchor, body: importLine(path, style.quote, style.semi) };
-  const result = mergeBlock(text, spec);
-  if (result.kind === 'manual') return { ...base, result: { ...result, why: `The client was not imported: ${result.why} Add this line after your last import in ${rel}.`, snippet: importLine(path, style.quote, style.semi) } };
+  const line = importLine(path, style.quote, style.semi);
+  const result = insertSnippet(text, { file: rel, anchor, body: line, why: 'import the client module' });
+  if (result.kind === 'manual') return { ...base, result: { ...result, why: `The client was not imported: ${result.why} Add this line after your last import in ${rel}.`, snippet: line } };
   return { ...base, result };
 }
 
-/** SvelteKit without `src/hooks.client.*`: a file that holds only the `import`, made with the header of a file the wizard wrote. */
+/** SvelteKit without `src/hooks.client.*`: a file that holds only the `import`, and nothing that marks it. */
 function planHooksClient(io: FsIo, root: string, clientFile: string, language: Language): EntryPlan {
   const srcName = listDir(io, root).find((entry) => entry.directory && entry.name.toLowerCase() === 'src')?.name;
   const rel = `src/hooks.client.${language}`;
   if (!srcName) return manual(null, rel, 'the app has no src folder', importPathFrom(io, io.path.join(root, 'src', `hooks.client.${language}`), clientFile));
   const file = io.path.join(root, srcName, `hooks.client.${language}`);
-  const body = `${importLine(importPathFrom(io, file, clientFile))}\n`;
-  const text = `${createdHeader('//', body, false)}\n${body}`;
+  const text = `${importLine(importPathFrom(io, file, clientFile))}\n`;
   return { file, rel, create: true, dirNew: false, result: { kind: 'edit', splices: [{ start: 0, end: 0, text, why: 'create the client hook that loads the module' }] } };
 }

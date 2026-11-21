@@ -1,24 +1,19 @@
 /**
  * The layout of the Next.js App Router (SWW-03.4): `<EspressoNotify />` goes in as the first child of the one `<body>` of the
- * file, with its `import`, in blocks marked `web-component` and `web-import`. The layout is a server component, so it does not
- * import the module itself: the client component does, and it runs only in the browser. Babel only locates; the file is never
- * printed again. A layout whose `<body>` is not in this file, is there twice, or shares its line with other code is not edited:
- * the exact lines are a step by hand.
+ * file, with its `import`, and nothing that marks them: the element and its import are what a second run and `--undo` read.
+ * The layout is a server component, so it does not import the module itself: the client component does, and it runs only in
+ * the browser. Babel only locates; the file is never printed again. A layout whose `<body>` is not in this file, is there
+ * twice, or shares its line with other code is not edited: the exact lines are a step by hand.
  *
- * `<body>{children}</body>` on one line (what `create-next-app` writes) cannot take a line between its tags without breaking
- * it, so the line is replaced by the block that holds the same `<body>` opened over three lines; the mark keeps the old line
- * and `--undo` puts it back byte for byte.
+ * `<body>{children}</body>` on one line (what `create-next-app` writes) takes the element inline, right after the opening tag
+ * (`<body><EspressoNotify />{children}</body>`), so no line of the person is rewritten and `--undo` takes out exactly that text.
  */
 import type * as t from '@babel/types';
 import type { FsIo } from '../detect/fsutil';
-import { mergeBlock, replaceWithBlock, type BlockSpec } from '../engine/markers';
-import { findBlocks, markHash } from '../engine/marks';
+import { insertSnippet } from '../engine/insert';
 import type { EditResult, Splice } from '../engine/splice';
 import { importAnchor, isUnsafe, lineIndent, load, nextLine, restIsBlank, styleOf, type Source, type Unsafe } from '../js/root-component';
 import { COMPONENT_NAME, importPathFrom } from './client-module';
-import { IMPORT_TAG } from './entry';
-
-export const COMPONENT_TAG = 'web-component';
 
 export interface NextLayoutPlan {
   file: string | null;
@@ -82,16 +77,14 @@ function unitOf(text: string, found: Found, indent: string): string {
 
 const lineStartOf = (text: string, at: number): number => text.lastIndexOf('\n', at - 1) + 1;
 
-/** Whether the component or its import was written by hand, outside the blocks of the wizard. */
-function writtenByHand(source: Source): { element: boolean; imported: boolean } {
-  const { text, ast } = source;
-  const blocks = findBlocks(text).blocks.filter((b) => b.tag === COMPONENT_TAG || b.tag === IMPORT_TAG);
-  const inside = (at: number): boolean => blocks.some((b) => at >= b.start && at < b.end);
+/** Whether the component and its import are in the file (written by the wizard or by hand: the code is the only proof). */
+function present(source: Source): { element: boolean; imported: boolean } {
+  const { ast } = source;
   let element = false;
   walk(ast.program, (node) => {
-    if (node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier' && node.name.name === COMPONENT_NAME && !inside(node.start ?? 0)) element = true;
+    if (node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier' && node.name.name === COMPONENT_NAME) element = true;
   });
-  const imported = ast.program.body.some((node) => node.type === 'ImportDeclaration' && node.specifiers.some((s) => s.local.name === COMPONENT_NAME) && !inside(node.start ?? 0));
+  const imported = ast.program.body.some((node) => node.type === 'ImportDeclaration' && node.specifiers.some((s) => s.local.name === COMPONENT_NAME));
   return { element, imported };
 }
 
@@ -100,62 +93,41 @@ export function planLayoutIn(source: Source, path: string): NextLayoutPlan {
   const { text, ast, rel, file } = source;
   const style = styleOf(text, ast.program);
   const fail = (why: string): NextLayoutPlan => manual(file, rel, why, path, style);
-  const marks = findBlocks(text);
-  const mark = (tag: string) => marks.blocks.find((b) => b.tag === tag);
-  const spoiled = (tag: string): boolean => marks.malformed.some((p) => p.tag === tag);
-  if (spoiled(COMPONENT_TAG) || spoiled(IMPORT_TAG)) return fail('the marks of the wizard in this file are not well formed');
 
-  const hand = writtenByHand(source);
-  const component = mark(COMPONENT_TAG);
-  if (hand.element && !component) {
-    const note: EditResult = hand.imported ? { kind: 'already', why: `${rel} already renders ${COMPONENT_NAME}.` } : { kind: 'manual', why: `${rel} renders ${COMPONENT_NAME} but does not import it from the module the wizard wrote.`, snippet: snippetOf(path, style.quote, style.semi), file };
+  const found = present(source);
+  if (found.element) {
+    const note: EditResult = found.imported ? { kind: 'already', why: `${rel} already renders ${COMPONENT_NAME}.` } : { kind: 'manual', why: `${rel} renders ${COMPONENT_NAME} but does not import it from the module the wizard wrote.`, snippet: snippetOf(path, style.quote, style.semi), file };
     return { file, rel, result: note };
   }
 
-  const importBody = `import { ${COMPONENT_NAME} } from ${style.quote}${path}${style.quote}${style.semi}`;
   const results: EditResult[] = [];
-  const importMark = mark(IMPORT_TAG);
-  if (!hand.imported || importMark) {
-    const anchor: number | Unsafe = importMark ? 0 : importAnchor(text, ast.program);
+  if (!found.imported) {
+    const anchor: number | Unsafe = importAnchor(text, ast.program);
     if (isUnsafe(anchor)) return fail(anchor.why);
-    results.push(mergeBlock(text, { file: rel, tag: IMPORT_TAG, comment: '//', anchor: typeof anchor === 'number' ? anchor : null, body: importBody }));
+    results.push(insertSnippet(text, { file: rel, anchor, body: `import { ${COMPONENT_NAME} } from ${style.quote}${path}${style.quote}${style.semi}`, why: `import ${COMPONENT_NAME}` }));
   }
 
-  if (component) {
-    // The block is there: what it holds decides, not the file as it reads now (a one-line body was rewritten into the block).
-    const expected = markHash(component.body);
-    results.push(component.intact && expected === component.sha && /<EspressoNotify\b/.test(component.body) ? { kind: 'already', why: `The block "${COMPONENT_TAG}" is already in ${rel}.` } : { kind: 'manual', why: `The block "${COMPONENT_TAG}" in ${rel} was edited after the wizard wrote it.`, snippet: snippetOf(path, style.quote, style.semi), file: rel });
+  const body = onlyBody(source);
+  if (isUnsafe(body)) return fail(body.why);
+  const opening = body.body.openingElement;
+  if (opening.selfClosing || !body.body.closingElement) return fail('the <body> has no children to put the component before');
+  const start = body.body.start ?? 0;
+  const openEnd = opening.end ?? 0;
+  const indent = lineIndent(text, start);
+  const childIndent = `${indent}${unitOf(text, body, indent)}`;
+  if (restIsBlank(text, openEnd)) {
+    const anchor = nextLine(text, openEnd);
+    if (anchor === null) return fail('the <body> ends on its first line');
+    const first = body.body.children.find((c) => !(c.type === 'JSXText' && c.value.trim() === ''));
+    const firstIndent = first && first.start !== null && first.start !== undefined && text.slice(lineStartOf(text, first.start), first.start).trim() === '' ? lineIndent(text, first.start) : childIndent;
+    results.push(insertSnippet(text, { file: rel, anchor, body: `${firstIndent}<${COMPONENT_NAME} />`, why: `render ${COMPONENT_NAME} first in <body>` }));
   } else {
-    const found = onlyBody(source);
-    if (isUnsafe(found)) return fail(found.why);
-    const { body } = found;
-    const opening = body.openingElement;
-    if (opening.selfClosing || !body.closingElement) return fail('the <body> has no children to put the component before');
-    const start = body.start ?? 0;
-    const openEnd = opening.end ?? 0;
-    const lineStart = lineStartOf(text, start);
-    const indent = lineIndent(text, start);
-    const unit = unitOf(text, found, indent);
-    const childIndent = `${indent}${unit}`;
-    if (restIsBlank(text, openEnd)) {
-      const anchor = nextLine(text, openEnd);
-      if (anchor === null) return fail('the <body> ends on its first line');
-      const first = body.children.find((c) => !(c.type === 'JSXText' && c.value.trim() === ''));
-      const firstIndent = first && first.start !== null && first.start !== undefined && text.slice(lineStartOf(text, first.start), first.start).trim() === '' ? lineIndent(text, first.start) : childIndent;
-      const spec: BlockSpec = { file: rel, tag: COMPONENT_TAG, comment: '{/*', anchor, body: `${firstIndent}<${COMPONENT_NAME} />`, indent: firstIndent };
-      results.push(mergeBlock(text, spec));
-    } else {
-      const closing = body.closingElement;
-      const end = closing.end ?? 0;
-      const lineEnd = text.indexOf('\n', end) < 0 ? text.length : text.indexOf('\n', end);
-      const alone = text.slice(lineStart, start).trim() === '' && text.slice(end, lineEnd).trim() === '' && !text.slice(start, end).includes('\n');
-      if (!alone) return fail('the <body> shares its line with other code');
-      const inner = text.slice(openEnd, closing.start ?? end).trim();
-      const lines = [`${indent}${text.slice(start, openEnd)}`, `${childIndent}<${COMPONENT_NAME} />`, ...(inner === '' ? [] : [`${childIndent}${inner}`]), `${indent}</body>`];
-      const spec: BlockSpec = { file: rel, tag: COMPONENT_TAG, comment: '{/*', anchor: null, body: lines.join('\n'), indent };
-      const range = { start: lineStart, end: nextLine(text, start) ?? text.length };
-      results.push(replaceWithBlock(text, spec, range));
-    }
+    const closing = body.body.closingElement;
+    const end = closing.end ?? 0;
+    const lineEnd = text.indexOf('\n', end) < 0 ? text.length : text.indexOf('\n', end);
+    const alone = text.slice(lineStartOf(text, start), start).trim() === '' && text.slice(end, lineEnd).trim() === '' && !text.slice(start, end).includes('\n');
+    if (!alone) return fail('the <body> shares its line with other code');
+    results.push(insertSnippet(text, { file: rel, anchor: openEnd, body: `<${COMPONENT_NAME} />`, inline: true, why: `render ${COMPONENT_NAME} first in <body>` }));
   }
 
   const stuck = results.find((r) => r.kind === 'manual');

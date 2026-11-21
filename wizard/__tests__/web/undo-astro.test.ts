@@ -34,7 +34,8 @@ describe('the script the wizard added to an Astro file goes away with its tags',
     const { before, after, restored } = await roundTrip(template);
     const edited = Object.keys(after).filter((file) => file.endsWith('.astro') && after[file] !== before[file]);
     expect(edited).toHaveLength(1);
-    expect(after[edited[0]]).toContain('@espresso-notify begin web-import');
+    expect(after[edited[0]]).toMatch(/<script>\n {2}import '[^']*espresso-notify';\n<\/script>/);
+    expect(after[edited[0]]).not.toMatch(/@espresso-notify (?:begin|end)/);
     expect(restored).toEqual(before);
   });
 

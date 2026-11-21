@@ -7,13 +7,11 @@
  * script: a layout that already has its own `<script>` gets a second one.
  */
 import { allDependencies, listDir, readPackage, type FsIo } from '../detect/fsutil';
-import { commentLine, markHash } from '../engine/marks';
-import { mergeBlock, type BlockSpec } from '../engine/markers';
 import { insertionAt } from '../engine/splice';
 import { isUnsafe } from '../js/root-component';
 import { importPathFrom } from './client-module';
 import type { WebDetection } from './detect';
-import { IMPORT_TAG, importLine, manual, type EntryPlan } from './entry';
+import { importLine, manual, type EntryPlan } from './entry';
 import { readInside } from './safe-path';
 
 const MAX_FILES = 2000;
@@ -80,9 +78,15 @@ function islandFramework(io: FsIo, root: string): string {
   return ['react', 'preact', 'vue', 'svelte', 'solid-js'].find((name) => deps[name] !== undefined) ?? '<framework>';
 }
 
-/** The lines of the processed script around the marked block. `body` is the import line, indented. */
+/** The processed script that loads the client: `body` is the import line, indented. Nothing marks it. */
 export function astroScript(body: string): string {
-  return ['<script>', commentLine('//', `@espresso-notify begin ${IMPORT_TAG} sha:${markHash(body)}`, INDENT), body, commentLine('//', `@espresso-notify end ${IMPORT_TAG}`, INDENT), '</script>'].join('\n');
+  return ['<script>', body, '</script>'].join('\n');
+}
+
+/** Whether a `<script>` of the file already imports the client module (the wizard's or the person's). */
+function importsClient(text: string): boolean {
+  const scripts = markupOf(text).match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  return scripts.some((script) => /\bimport\s+(?:[^'"]*\bfrom\s+)?(['"])(?:\.{1,2}\/(?:[^'"]*\/)?)?espresso-notify(?:\.[cm]?[jt]s)?\1/.test(script));
 }
 
 export function planAstro(io: FsIo, root: string, web: Pick<WebDetection, 'framework' | 'label'>, clientFile: string): EntryPlan {
@@ -109,12 +113,8 @@ export function planAstro(io: FsIo, root: string, web: Pick<WebDetection, 'frame
   const body = `${INDENT}${importLine(path, style.quote, style.semi)}`;
   const base = { file, rel, create: false, dirNew: false };
 
-  // The block is already there (or was edited, or is malformed): the engine says which.
-  const spec: BlockSpec = { file: rel, tag: IMPORT_TAG, comment: '//', anchor: null, body, indent: INDENT };
-  if (/@espresso-notify (?:begin|end) web-import/.test(text)) {
-    const result = mergeBlock(text, spec);
-    return { ...base, result: result.kind === 'manual' ? { ...result, why: `The client was not added: ${result.why}`, snippet: astroScript(body) } : result };
-  }
+  // The script is there (the wizard's or the person's): the code is the only proof.
+  if (importsClient(text)) return { ...base, result: { kind: 'already', why: `${rel} already loads the client module.` } };
   try {
     return { ...base, result: { kind: 'edit', splices: [insertionAt(text, text.length, astroScript(body), 'add the processed script that loads the client')] } };
   } catch {

@@ -1,7 +1,9 @@
 import path from 'path';
 import { parse } from '@babel/parser';
-import { findBlocks } from '../../src/engine/marks';
-import { removeBlocks } from '../../src/engine/markers';
+import { MARK_TEXT } from '../../src/engine/insert';
+import '../../src/js/owned';
+import { recognise, removal } from '../../src/engine/owned';
+import { stripMarkLines, markHash } from '../../src/engine/marks';
 import { applySplices, diffFromSplices, type EditResult } from '../../src/engine/splice';
 import { importPathTo, planRootComponent } from '../../src/js/root-component';
 import { EXPO_SDKS, expoFixture, VARIANT_NAMES, variantOf, type ExpoTemplate, type VariantName } from '../helpers/variants';
@@ -113,26 +115,25 @@ describe('the root component (SW2-03.5 to .8)', () => {
       const out = apply(files['App.tsx'], p.result);
       const lines = out.split('\n');
       const hook = lines.findIndex((l) => l.includes(HOOK_CALL));
-      expect(lines[hook - 1]).toMatch(/^  \/\/ @espresso-notify begin root-hook sha:[0-9a-f]{12}$/);
       expect(lines[hook]).toBe(`  ${HOOK_CALL};`);
-      expect(lines[hook - 2]).toBe('function App() {');
-      expect(lines[hook + 1]).toBe('  // @espresso-notify end root-hook');
-      expect(lines[hook + 2]).toBe('  const x = 1;');
+      expect(lines[hook - 1]).toBe('function App() {');
+      expect(lines[hook + 1]).toBe('  const x = 1;');
+      expect(MARK_TEXT.test(out)).toBe(false);
     });
 
-    it('puts the imports after the last import (or the directive), as one block, with the relative path written with /', () => {
+    it('puts the two imports after the last import (or the directive), with no comment, with the relative path written with /', () => {
       const { plan: p } = plan(expoFixture(54, 'default'));
       const out = apply(expoFixture(54, 'default')['app/_layout.tsx'], p.result);
       const lines = out.split('\n');
-      const begin = lines.findIndex((l) => l.startsWith('// @espresso-notify begin root-import'));
-      expect(lines[begin - 1]).toBe("import { useColorScheme } from '@/hooks/use-color-scheme';");
-      expect(lines.slice(begin + 1, begin + 4)).toEqual([
+      const first = lines.findIndex((l) => l.includes('@espresso-notify/react-native/hooks'));
+      expect(lines[first - 1]).toBe("import { useColorScheme } from '@/hooks/use-color-scheme';");
+      expect(lines.slice(first, first + 2)).toEqual([
         "import { usePushNotifications } from '@espresso-notify/react-native/hooks';",
         "import { ESPRESSO_PUBLIC_KEY } from '../config/espresso-notify';",
-        '// @espresso-notify end root-import',
       ]);
+      expect(MARK_TEXT.test(out)).toBe(false);
       const directive = plan({ 'package.json': '{}\n', 'App.js': "'use strict';\nexport default function App() {\n  return null;\n}\n" }).plan;
-      expect(apply("'use strict';\nexport default function App() {\n  return null;\n}\n", directive.result).split('\n')[1]).toMatch(/@espresso-notify begin root-import/);
+      expect(apply("'use strict';\nexport default function App() {\n  return null;\n}\n", directive.result).split('\n')[1]).toMatch(/^import \{ usePushNotifications \}/);
     });
 
     it('the path of the key file uses / on Windows too', () => {
@@ -149,7 +150,7 @@ describe('the root component (SW2-03.5 to .8)', () => {
       const lines = out.split('\n');
       const hook = lines.findIndex((l) => l.includes(HOOK_CALL));
       expect(lines[hook]).toBe(`    ${HOOK_CALL};`);
-      expect(lines[hook - 2]).toBe("    'worklet';");
+      expect(lines[hook - 1]).toBe("    'worklet';");
       expect(out).not.toContain('externalId');
       expect(out.indexOf(HOOK_CALL)).toBeLessThan(out.indexOf('return a'));
     });
@@ -219,23 +220,36 @@ describe('the root component (SW2-03.5 to .8)', () => {
         const out = apply(original, p.result);
         expect(() => parse(out, { sourceType: 'module', plugins: ['typescript', 'jsx'] })).not.toThrow();
         const eol = original.includes('\r\n') ? '\r\n' : '\n';
-        expect(out.split(eol).filter((l) => l.includes('@espresso-notify') || l.includes('usePushNotifications') || l.includes('ESPRESSO_PUBLIC_KEY')).length).toBeGreaterThanOrEqual(6);
+        expect(out.split(eol).filter((l) => l.includes('@espresso-notify') || l.includes('usePushNotifications') || l.includes('ESPRESSO_PUBLIC_KEY')).length).toBe(3);
+        expect(MARK_TEXT.test(out)).toBe(false);
         if (eol === '\r\n') expect(out.replace(/\r\n/g, '')).not.toContain('\n');
         else expect(out).not.toContain('\r');
 
         const again = plan({ ...files, [rel]: out });
         expect(again.plan.result.kind).toBe('already');
 
-        const found = findBlocks(out, '//');
-        const undo = removeBlocks(out, found.blocks);
-        expect(undo.edited).toEqual([]);
-        expect(applySplices(Buffer.from(out), undo.splices).toString('utf8')).toBe(original);
+        const owned = recognise(rel, out);
+        expect(owned.every((o) => o.class === 'distinctive')).toBe(true);
+        expect(applySplices(Buffer.from(out), removal(out, owned)).toString('utf8')).toBe(original);
       });
     });
 
-    it('a hook written by hand (no mark) is never removed', () => {
+    it('a hook written by hand with its own key is never taken for the wizard\'s', () => {
       const text = "import { usePushNotifications } from '@espresso-notify/react-native/hooks';\n\nexport default function App() {\n  usePushNotifications({ projectId: 'pk_live_xxxxxxxxxxxx' });\n  return null;\n}\n";
-      expect(findBlocks(text, '//').blocks).toEqual([]);
+      expect(recognise('App.tsx', text)).toEqual([]);
+    });
+  });
+
+  describe('an app set up by the wizard of 0.2.0 (WNM-15)', () => {
+    it('reads the code between the marks as done, and the marks alone are dropped', () => {
+      const imports = "import { usePushNotifications } from '@espresso-notify/react-native/hooks';\nimport { ESPRESSO_PUBLIC_KEY } from './config/espresso-notify';";
+      const hook = '  usePushNotifications({ projectId: ESPRESSO_PUBLIC_KEY });';
+      const text = `import React from 'react';\n// @espresso-notify begin root-import sha:${markHash(imports)}\n${imports}\n// @espresso-notify end root-import\n\nexport default function App() {\n  // @espresso-notify begin root-hook sha:${markHash(hook)}\n${hook}\n  // @espresso-notify end root-hook\n  return null;\n}\n`;
+      const { plan: p } = plan({ 'package.json': '{}\n', 'App.tsx': text });
+      expect(p.result.kind).toBe('already');
+      const stripped = applySplices(Buffer.from(text), stripMarkLines(text).splices).toString('utf8');
+      expect(stripped).toBe(`import React from 'react';\n${imports}\n\nexport default function App() {\n${hook}\n  return null;\n}\n`);
+      expect(plan({ 'package.json': '{}\n', 'App.tsx': stripped }).plan.result.kind).toBe('already');
     });
   });
 });
