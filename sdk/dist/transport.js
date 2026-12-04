@@ -103,7 +103,7 @@ exports.SUPPORTED_CONTRACTS = [1];
 /** The time the native module gives one request, from the start of the call to the last byte of the answer. */
 exports.NATIVE_TIMEOUT_MS = 30000;
 /** The version of this package; `package.json` says the same (a test keeps the two equal). */
-exports.SDK_VERSION = '0.2.0';
+exports.SDK_VERSION = '0.2.1';
 /** The header that names the SDK and its version on every request, as `react-native/<version>`. */
 exports.SDK_HEADER = 'X-Espresso-SDK';
 exports.SDK_HEADER_VALUE = `react-native/${exports.SDK_VERSION}`;

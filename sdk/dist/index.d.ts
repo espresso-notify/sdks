@@ -59,6 +59,8 @@ export declare class ExpoPushProvider implements PushProvider {
     lastError: EspressoNotifyError | null;
     /** The last Expo push token this provider handed out; a rotation event delivers only a different one. */
     private _lastExpoToken;
+    /** The last device token this provider handed out in the 'device' strategy; an event with the same one is an echo. */
+    private _lastDeviceToken;
     constructor(options?: {
         tokenStrategy?: 'expo' | 'device';
         expoProjectId?: string;
@@ -71,10 +73,13 @@ export declare class ExpoPushProvider implements PushProvider {
     requestPermissions(): Promise<PermissionStatus>;
     getToken(): Promise<PushProviderToken | null>;
     /**
-     * The Expo push token, asked again after the device token rotated. `null` when it did not change, when the EAS
-     * project id is missing or when Expo does not answer (the next rotation event or the next start tries again).
+     * The Expo push token of `device`, the device token that a rotation event delivered. `device` is handed to
+     * expo-notifications, which then does not read the device token itself. That read is what must never happen here:
+     * expo-notifications emits the token event again after every read, so a listener that reads (with
+     * `getDevicePushTokenAsync`, or `getExpoPushTokenAsync` without `devicePushToken`) sets off its own event for ever.
+     * `null` when the EAS project id is missing or when Expo does not answer.
      */
-    private _changedExpoToken;
+    private _expoTokenFor;
     onTokenRefresh(cb: (token: PushProviderToken) => void): () => void;
     getPermissionStatus(): Promise<PermissionStatus>;
 }

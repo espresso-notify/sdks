@@ -72,6 +72,8 @@ export class ExpoPushProvider implements PushProvider {
   lastError: EspressoNotifyError | null = null
   /** The last Expo push token this provider handed out; a rotation event delivers only a different one. */
   private _lastExpoToken: string | null = null
+  /** The last device token this provider handed out in the 'device' strategy; an event with the same one is an echo. */
+  private _lastDeviceToken: string | null = null
 
   constructor(options?: { tokenStrategy?: 'expo' | 'device'; expoProjectId?: string }) {
     this._tokenStrategy = options?.tokenStrategy ?? 'expo'
@@ -112,6 +114,7 @@ export class ExpoPushProvider implements PushProvider {
         const data = await Notifications.getDevicePushTokenAsync()
         // data.type: 'ios' | 'android' | string; data.data: raw token string
         const provider: 'apns' | 'fcm' = data.type === 'ios' ? 'apns' : 'fcm'
+        this._lastDeviceToken = data.data as string
         return { token: data.data as string, provider }
       }
       const projectId = this._resolveExpoProjectId()
@@ -136,20 +139,19 @@ export class ExpoPushProvider implements PushProvider {
   }
 
   /**
-   * The Expo push token, asked again after the device token rotated. `null` when it did not change, when the EAS
-   * project id is missing or when Expo does not answer (the next rotation event or the next start tries again).
+   * The Expo push token of `device`, the device token that a rotation event delivered. `device` is handed to
+   * expo-notifications, which then does not read the device token itself. That read is what must never happen here:
+   * expo-notifications emits the token event again after every read, so a listener that reads (with
+   * `getDevicePushTokenAsync`, or `getExpoPushTokenAsync` without `devicePushToken`) sets off its own event for ever.
+   * `null` when the EAS project id is missing or when Expo does not answer.
    */
-  private async _changedExpoToken(): Promise<PushProviderToken | null> {
+  private async _expoTokenFor(device: { type: string; data: string }): Promise<string | null> {
     try {
       const projectId = this._resolveExpoProjectId()
       if (projectId === null) return null
-      const data = projectId
-        ? await Notifications.getExpoPushTokenAsync({ projectId })
-        : await Notifications.getExpoPushTokenAsync()
+      const data = await Notifications.getExpoPushTokenAsync({ ...(projectId ? { projectId } : {}), devicePushToken: device })
       const token = data?.data
-      if (typeof token !== 'string' || !token || token === this._lastExpoToken) return null
-      this._lastExpoToken = token
-      return { token, provider: 'expo' }
+      return typeof token === 'string' && token ? token : null
     } catch {
       return null
     }
@@ -159,15 +161,36 @@ export class ExpoPushProvider implements PushProvider {
     try {
       if (!Notifications?.addPushTokenListener) return () => { /* no-op */ }
       let active = true
+      // The device token Expo already answered for, the one being asked now, and a count that tells an answer
+      // that was overtaken by a newer event. All of it belongs to this subscription.
+      let answered: string | null = null
+      let asking: string | null = null
+      let turn = 0
       const subscription = Notifications.addPushTokenListener((t: any) => {
+        const raw = typeof t?.data === 'string' ? t.data : ''
+        if (!raw) return
         if (this._tokenStrategy === 'device') {
-          cb({ token: t.data, provider: t.type === 'ios' ? 'apns' : 'fcm' })
+          // The event that follows our own read of the token carries the token we already handed out.
+          if (raw === this._lastDeviceToken) return
+          this._lastDeviceToken = raw
+          cb({ token: raw, provider: t.type === 'ios' ? 'apns' : 'fcm' })
           return
         }
         // The event carries the raw token of the device (FCM or APNs), which Expo does not accept as an Expo token.
-        // Ask Expo for its own token again and report it only when it changed.
-        void this._changedExpoToken().then((changed) => {
-          if (active && changed) cb(changed)
+        // Ask Expo for its own token of that device token and report it only when it changed. The same device token
+        // is asked once: while the answer is on its way, and after it was given. A failed request is not remembered,
+        // so the next event of that token asks again.
+        if (raw === asking || (asking === null && raw === answered)) return
+        asking = raw
+        const mine = ++turn
+        void this._expoTokenFor({ type: String(t.type), data: raw }).then((token) => {
+          if (mine !== turn) return // a newer event came meanwhile; its answer counts
+          asking = null
+          if (!active || !token) return
+          answered = raw
+          if (token === this._lastExpoToken) return
+          this._lastExpoToken = token
+          cb({ token, provider: 'expo' })
         })
       })
       return () => {
