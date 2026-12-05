@@ -1,0 +1,990 @@
+[
+  {
+    "name": "modal-light",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "asset_id": "asset1",
+          "alt": "A cup of coffee",
+          "aspect": "16:9",
+          "fit": "cover"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Never miss an offer",
+          "size": "lg",
+          "align": "start"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Turn on notifications to hear about new roasts first.",
+          "color": "brand.text_muted"
+        },
+        {
+          "id": "g1",
+          "type": "button_group",
+          "direction": "row",
+          "buttons": [
+            {
+              "id": "b1",
+              "type": "button",
+              "label": "Turn on",
+              "style": "primary",
+              "action": {
+                "type": "request_push_permission"
+              }
+            },
+            {
+              "id": "b2",
+              "type": "button",
+              "label": "Not now",
+              "style": "text",
+              "action": {
+                "type": "dismiss"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "campaignName": "Golden",
+      "images": {
+        "asset1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+      }
+    }
+  },
+  {
+    "name": "modal-dark",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "asset_id": "asset1",
+          "alt": "A cup of coffee",
+          "aspect": "16:9",
+          "fit": "cover"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Never miss an offer",
+          "size": "lg",
+          "align": "start"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Turn on notifications to hear about new roasts first.",
+          "color": "brand.text_muted"
+        },
+        {
+          "id": "g1",
+          "type": "button_group",
+          "direction": "row",
+          "buttons": [
+            {
+              "id": "b1",
+              "type": "button",
+              "label": "Turn on",
+              "style": "primary",
+              "action": {
+                "type": "request_push_permission"
+              }
+            },
+            {
+              "id": "b2",
+              "type": "button",
+              "label": "Not now",
+              "style": "text",
+              "action": {
+                "type": "dismiss"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "env": {
+      "theme": "dark",
+      "campaignName": "Golden",
+      "images": {
+        "asset1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+      }
+    }
+  },
+  {
+    "name": "fullscreen-light",
+    "document": {
+      "schema": 1,
+      "format": "fullscreen",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close",
+          "position": "top_start"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Welcome back",
+          "size": "xl",
+          "align": "center"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Here is what is new since your last visit.",
+          "align": "center"
+        },
+        {
+          "id": "s1",
+          "type": "spacer",
+          "size": "lg"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Show me",
+          "style": "primary",
+          "full_width": true,
+          "action": {
+            "type": "open_url",
+            "url": "https://example.com/new"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "fullscreen-dark",
+    "document": {
+      "schema": 1,
+      "format": "fullscreen",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close",
+          "position": "top_start"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Welcome back",
+          "size": "xl",
+          "align": "center"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Here is what is new since your last visit.",
+          "align": "center"
+        },
+        {
+          "id": "s1",
+          "type": "spacer",
+          "size": "lg"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Show me",
+          "style": "primary",
+          "full_width": true,
+          "action": {
+            "type": "open_url",
+            "url": "https://example.com/new"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "dark",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "banner-top-light",
+    "document": {
+      "schema": 1,
+      "format": "banner_top",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Free shipping this week",
+          "size": "md"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Shop now",
+          "style": "secondary",
+          "action": {
+            "type": "open_url",
+            "url": "https://example.com/shop"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "banner-top-dark",
+    "document": {
+      "schema": 1,
+      "format": "banner_top",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Free shipping this week",
+          "size": "md"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Shop now",
+          "style": "secondary",
+          "action": {
+            "type": "open_url",
+            "url": "https://example.com/shop"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "dark",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "banner-bottom-light",
+    "document": {
+      "schema": 1,
+      "format": "banner_bottom",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "We use your answers to improve the app.",
+          "size": "sm"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Got it",
+          "style": "primary",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "banner-bottom-dark",
+    "document": {
+      "schema": 1,
+      "format": "banner_bottom",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "We use your answers to improve the app.",
+          "size": "sm"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Got it",
+          "style": "primary",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "dark",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "bottom-sheet-light",
+    "document": {
+      "schema": 1,
+      "format": "bottom_sheet",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Rate the app",
+          "size": "lg"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "It takes ten seconds and helps a lot."
+        },
+        {
+          "id": "g1",
+          "type": "button_group",
+          "direction": "column",
+          "buttons": [
+            {
+              "id": "b1",
+              "type": "button",
+              "label": "Rate now",
+              "style": "primary",
+              "action": {
+                "type": "custom",
+                "name": "rate"
+              }
+            },
+            {
+              "id": "b2",
+              "type": "button",
+              "label": "Maybe later",
+              "style": "secondary",
+              "action": {
+                "type": "dismiss"
+              }
+            },
+            {
+              "id": "b3",
+              "type": "button",
+              "label": "Never",
+              "style": "danger",
+              "action": {
+                "type": "custom",
+                "name": "never"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "bottom-sheet-dark",
+    "document": {
+      "schema": 1,
+      "format": "bottom_sheet",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Rate the app",
+          "size": "lg"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "It takes ten seconds and helps a lot."
+        },
+        {
+          "id": "g1",
+          "type": "button_group",
+          "direction": "column",
+          "buttons": [
+            {
+              "id": "b1",
+              "type": "button",
+              "label": "Rate now",
+              "style": "primary",
+              "action": {
+                "type": "custom",
+                "name": "rate"
+              }
+            },
+            {
+              "id": "b2",
+              "type": "button",
+              "label": "Maybe later",
+              "style": "secondary",
+              "action": {
+                "type": "dismiss"
+              }
+            },
+            {
+              "id": "b3",
+              "type": "button",
+              "label": "Never",
+              "style": "danger",
+              "action": {
+                "type": "custom",
+                "name": "never"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "env": {
+      "theme": "dark",
+      "campaignName": "Golden"
+    }
+  },
+  {
+    "name": "columns-image-light",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "c1",
+          "type": "columns",
+          "ratio": "1:2",
+          "columns": [
+            [
+              {
+                "id": "img1",
+                "type": "image",
+                "asset_id": "asset1",
+                "alt": "Beans",
+                "aspect": "1:1"
+              }
+            ],
+            [
+              {
+                "id": "t1",
+                "type": "title",
+                "text": "Single origin",
+                "size": "md"
+              },
+              {
+                "id": "p1",
+                "type": "text",
+                "text": "Washed, bright, stone fruit.",
+                "size": "sm"
+              }
+            ]
+          ]
+        },
+        {
+          "id": "d1",
+          "type": "divider"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Order",
+          "style": "primary",
+          "action": {
+            "type": "open_url",
+            "url": "/order"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "images": {
+        "asset1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+      }
+    }
+  },
+  {
+    "name": "rtl-arabic-dark",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Welcome",
+          "align": "start"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Order 12345 is on its way."
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Track",
+          "style": "primary",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ],
+      "default_locale": "en-US",
+      "locales": {
+        "ar-EG": {
+          "t1": {
+            "text": "أهلا بك"
+          },
+          "p1": {
+            "text": "طلبك رقم 12345 في الطريق."
+          },
+          "b1": {
+            "label": "تتبع"
+          }
+        },
+        "pt-BR": {
+          "t1": {
+            "text": "Bem-vindo"
+          }
+        }
+      }
+    },
+    "env": {
+      "theme": "dark",
+      "locale": "ar-EG"
+    }
+  },
+  {
+    "name": "locale-prefix-pt-light",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Welcome"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Continue",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ],
+      "default_locale": "en-US",
+      "locales": {
+        "pt-BR": {
+          "t1": {
+            "text": "Bem-vindo"
+          },
+          "b1": {
+            "label": "Continuar"
+          }
+        }
+      }
+    },
+    "env": {
+      "theme": "light",
+      "locale": "pt-PT"
+    }
+  },
+  {
+    "name": "permission-denied-app-light",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Notifications are off"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Turn on",
+          "action": {
+            "type": "request_push_permission"
+          }
+        },
+        {
+          "id": "b2",
+          "type": "button",
+          "label": "Later",
+          "style": "text",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "locale": "pt-BR",
+      "device": {
+        "platform": "ios",
+        "permission": "denied"
+      }
+    }
+  },
+  {
+    "name": "forced-update-light",
+    "document": {
+      "schema": 1,
+      "format": "fullscreen",
+      "dismiss": {
+        "mode": "blocking",
+        "backdrop": false,
+        "escape": false,
+        "swipe": false
+      },
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Update required",
+          "align": "center"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "This version is no longer supported.",
+          "align": "center"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Update",
+          "full_width": true,
+          "action": {
+            "type": "open_store"
+          }
+        }
+      ]
+    },
+    "kit": {
+      "tokens": {},
+      "ios_store_url": "https://apps.apple.com/app/id1",
+      "link_schemes": []
+    },
+    "env": {
+      "theme": "light",
+      "device": {
+        "platform": "ios",
+        "permission": "default"
+      }
+    }
+  },
+  {
+    "name": "custom-kit-forced-dark",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "House blend"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Chocolate and toasted almond."
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Add to cart",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ],
+      "style": {
+        "background": "brand.background",
+        "padding": "spacious",
+        "max_width": 400,
+        "radius": "brand"
+      }
+    },
+    "kit": {
+      "tokens": {
+        "brand.primary": {
+          "light": "#7a3e12",
+          "dark": "#e8b27a"
+        },
+        "brand.on_primary": {
+          "light": "#ffffff",
+          "dark": "#2b1606"
+        },
+        "brand.background": {
+          "light": "#fbf4ec",
+          "dark": "#1d1208"
+        }
+      },
+      "radius": 0,
+      "font_stack": "serifada",
+      "theme_mode": "dark"
+    },
+    "env": {
+      "theme": "light"
+    }
+  },
+  {
+    "name": "auto-theme-reduced-motion",
+    "document": {
+      "schema": 1,
+      "format": "banner_top",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Sale ends tonight",
+          "size": "md"
+        },
+        {
+          "id": "close1",
+          "type": "close"
+        }
+      ]
+    },
+    "env": {
+      "reducedMotion": true
+    }
+  },
+  {
+    "name": "markup-as-text-light",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close",
+          "label": "\"><b>x</b>"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "<script>alert(1)</script>"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "<img src=x onerror=alert(1)> javascript:alert(1) </style><b>bold</b> \"quoted\" & 'single'"
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "<i>Go</i>",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light"
+    }
+  },
+  {
+    "name": "variables-light",
+    "document": {
+      "schema": 1,
+      "format": "modal",
+      "dismiss": {
+        "mode": "dismissible",
+        "backdrop": true,
+        "escape": true,
+        "swipe": true
+      },
+      "blocks": [
+        {
+          "id": "close1",
+          "type": "close"
+        },
+        {
+          "id": "t1",
+          "type": "title",
+          "text": "Hi {{first_name|\"there\"}}"
+        },
+        {
+          "id": "p1",
+          "type": "text",
+          "text": "Order {{event.order_id|\"your order\"}} is on its way. Note: {{note|\"none\"}}. Plan: {{plan|\"Free\"}}."
+        },
+        {
+          "id": "b1",
+          "type": "button",
+          "label": "Track {{event.order_id|\"it\"}}",
+          "action": {
+            "type": "dismiss"
+          }
+        }
+      ]
+    },
+    "env": {
+      "theme": "light",
+      "variables": {
+        "first_name": "Ana",
+        "note": "<b>fragile</b>"
+      },
+      "event": {
+        "order_id": 4521
+      }
+    }
+  }
+]

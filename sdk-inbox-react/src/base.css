@@ -1,0 +1,129 @@
+/* Shared rules of the inbox screens. Every selector is scoped by the esp-inbox prefix, and every direction is logical (start/end), so dir="rtl" mirrors it. */
+.esp-inbox-root {
+  box-sizing: border-box;
+  color: var(--_text);
+  font-size: var(--_font-size);
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+.esp-inbox-root *,
+.esp-inbox-root *::before,
+.esp-inbox-root *::after {
+  box-sizing: inherit;
+}
+
+.esp-inbox-vh {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.esp-inbox-root :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--_primary);
+  outline-offset: -2px;
+}
+
+.esp-inbox-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--_radius);
+  background: transparent;
+  color: var(--_text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.esp-inbox-icon-button:hover {
+  background: var(--_surface);
+  color: var(--_text);
+}
+
+.esp-inbox-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  border: 1px solid var(--_border);
+  border-radius: var(--_radius);
+  background: var(--_bg);
+  color: var(--_text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esp-inbox-button:hover {
+  background: var(--_surface);
+}
+
+.esp-inbox-button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esp-inbox-button-primary {
+  border-color: var(--_primary);
+  background: var(--_primary);
+  color: var(--_bg);
+}
+
+.esp-inbox-button-primary:hover {
+  background: var(--_primary);
+  filter: brightness(1.08);
+}
+
+.esp-inbox-button-danger {
+  border-color: var(--_severity-high);
+  color: var(--_severity-high);
+}
+
+.esp-inbox-undo-region {
+  flex: none;
+}
+
+.esp-inbox-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px;
+  padding-block: 4px;
+  padding-inline: 16px 4px;
+  border-radius: var(--_radius);
+  background: var(--_text);
+  color: var(--_bg);
+}
+
+.esp-inbox-undo-button {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--_radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.esp-inbox-undo-button:focus-visible {
+  outline: 2px solid var(--_bg);
+  outline-offset: -2px;
+}

@@ -64,6 +64,7 @@ export class FakeInboxApi {
       if (call.body.action === 'delete_all' && call.body.confirm !== true) return { status: 400, body: { error: 'x', code: 'invalid_request' } }
       const rows = this.rows.filter((r) => this.active(r) && this.tags(r, f) && (call.body.action !== 'archive_read' || r.read))
       rows.forEach((r) => this.apply(map[call.body.action], r))
+      if (call.body.action === 'archive_all' || call.body.action === 'archive_read') return { status: 200, body: { updated: rows.length, ids: rows.map((r) => r.id).slice(-500) } }
       return { status: 200, body: { updated: rows.length } }
     }
     return { status: 404, body: { error: 'x', code: 'not_found' } }

@@ -1,0 +1,103 @@
+{
+  "name": "@espresso-notify/inbox-react",
+  "version": "0.1.0",
+  "description": "Ready-made React inbox for websites and web apps: a bell, a dropdown that becomes a sheet on phones, and a full page, on the Espresso Notify inbox core.",
+  "keywords": [
+    "inbox",
+    "notification-center",
+    "in-app-inbox",
+    "react",
+    "notifications",
+    "espresso-notify",
+    "sdk"
+  ],
+  "author": {
+    "name": "Caffeee Labs",
+    "url": "https://espressonotify.com"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/espresso-notify/sdks.git",
+    "directory": "sdk-inbox-react"
+  },
+  "homepage": "https://docs.espressonotify.com/docs/sdks/inbox",
+  "main": "dist/cjs/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "node": "./dist/cjs/index.js", "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "link:core": "node scripts/link-core.mjs",
+    "pretest": "npm run link:core",
+    "prebuild": "npm run link:core",
+    "build": "rm -rf dist && tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/build-css.mjs",
+    "test": "jest",
+    "e2e": "playwright test",
+    "verify:dist": "node ../scripts/verify-dist.mjs ."
+  },
+  "dependencies": {
+    "@espresso-notify/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.3.2",
+    "@types/jest": "^29.5.11",
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "axe-core": "4.10.2",
+    "esbuild": "0.25.0",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "29.7.0",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "ts-jest": "^29.1.1",
+    "typescript": "5.9.3"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {
+      "^.+\\.tsx?$": [
+        "ts-jest",
+        {
+          "tsconfig": "tsconfig.test.json"
+        }
+      ]
+    },
+    "moduleNameMapper": {
+      "^@espresso-notify/core/inbox$": "<rootDir>/../sdk-core/src/inbox/index.ts",
+      "^@espresso-notify/core$": "<rootDir>/../sdk-core/src/index.ts"
+    },
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/__tests__/helpers/",
+      "/e2e/"
+    ]
+  }
+}

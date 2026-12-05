@@ -1,6 +1,6 @@
 name: Publish SDK to npm (provenance)
 
-# STAGES the three packages (the two SDKs and the setup wizard) on npm WITH provenance (`npm stage publish --provenance`, signed by GitHub through OIDC) from the code
+# STAGES the six packages (the two SDKs, the setup wizard, the core and the two inbox screen packages) on npm WITH provenance (`npm stage publish --provenance`, signed by GitHub through OIDC) from the code
 # of this public repository and from a `dist` that the job rebuilds and compares. Provenance is the reason this repository is public:
 # npm only signs it for a public source repository, and the statement links each published version to the commit and the run.
 # This file is copied here from the private monorepo on every sync; do not edit it here, the next sync replaces it.
@@ -26,7 +26,7 @@ name: Publish SDK to npm (provenance)
 #      publish below creates it). Without a
 #      Trusted Publisher or a token, the login or the stage step fails and nothing is staged.
 #   2. GitHub: create the environment `npm-publish` (Settings > Environments) with required reviewers, limited to the branch `main`
-#      and to the tags `react-native-v*`, `web-v*` and `wizard-v*`. This is what makes a person approve each run before the job starts. The
+#      and to the tags `react-native-v*`, `web-v*`, `wizard-v*`, `core-v*`, `inbox-react-v*` and `inbox-react-native-v*`. This is what makes a person approve each run before the job starts. The
 #      workflow does not check it: if the environment does not exist, GitHub creates it on the first run with no required reviewers,
 #      so a run would go ahead with no approval. Configure it before turning on item 3.
 #   3. GitHub: create the repository variable `NPM_PUBLISH_ENABLED` with the value `true`. Without it the `select` job is skipped
@@ -40,7 +40,8 @@ name: Publish SDK to npm (provenance)
 # How to use it once set up:
 #   - By hand: Actions > "Publish SDK to npm" > Run workflow, on `main`. `dry_run` is ON by default: everything runs and ends in
 #     `npm stage publish --dry-run`. Turn it off to stage for real.
-#   - By tag: `git tag react-native-v0.0.1`, `git tag web-v0.0.1` or `git tag wizard-v0.2.0` (the version of the tag must be the one in `package.json`) and
+#   - By tag: `git tag react-native-v0.0.1`, `git tag web-v0.0.1`, `git tag wizard-v0.2.0`, `git tag core-v0.1.0`, `git tag inbox-react-v0.1.0` or
+#     `git tag inbox-react-native-v0.1.0` (the version of the tag must be the one in `package.json`) and
 #     `git push origin <tag>`. A tag stages for real, after the environment approves. The summary of the run says that the
 #     version is staged and where to approve it.
 #   - First publish of a package that is not on npm yet: push the tag as above, CANCEL the run that the tag starts (it would stage, and
@@ -65,8 +66,11 @@ on:
         description: 'Which package to publish'
         type: choice
         options:
+          - core
           - react-native
           - web
+          - inbox-react
+          - inbox-react-native
           - wizard
         required: true
       dry_run:
@@ -82,6 +86,9 @@ on:
       - 'react-native-v[0-9]*'
       - 'web-v[0-9]*'
       - 'wizard-v[0-9]*'
+      - 'core-v[0-9]*'
+      - 'inbox-react-v[0-9]*'
+      - 'inbox-react-native-v[0-9]*'
 
 permissions:
   contents: read
@@ -110,11 +117,17 @@ jobs:
           rn='[{"name":"react-native","dir":"sdk","prefix":"react-native-v"}]'
           web='[{"name":"web","dir":"sdk-web","prefix":"web-v"}]'
           wizard='[{"name":"wizard","dir":"wizard","prefix":"wizard-v"}]'
+          core='[{"name":"core","dir":"sdk-core","prefix":"core-v"}]'
+          inbox_react='[{"name":"inbox-react","dir":"sdk-inbox-react","prefix":"inbox-react-v"}]'
+          inbox_react_native='[{"name":"inbox-react-native","dir":"sdk-inbox-react-native","prefix":"inbox-react-native-v"}]'
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             case "$INPUT_PACKAGE" in
               react-native) pick="$rn" ;;
               web) pick="$web" ;;
               wizard) pick="$wizard" ;;
+              core) pick="$core" ;;
+              inbox-react) pick="$inbox_react" ;;
+              inbox-react-native) pick="$inbox_react_native" ;;
               *) echo "unknown package: $INPUT_PACKAGE" >&2; exit 1 ;;
             esac
           else
@@ -122,6 +135,9 @@ jobs:
               react-native-v[0-9]*) pick="$rn" ;;
               web-v[0-9]*) pick="$web" ;;
               wizard-v[0-9]*) pick="$wizard" ;;
+              core-v[0-9]*) pick="$core" ;;
+              inbox-react-native-v[0-9]*) pick="$inbox_react_native" ;;
+              inbox-react-v[0-9]*) pick="$inbox_react" ;;
               *) echo "tag $REF_NAME is not a release tag" >&2; exit 1 ;;
             esac
           fi
@@ -205,6 +221,27 @@ jobs:
           git fetch --quiet origin main
           if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
             echo "commit $COMMIT is not on main; publish only what is on main" >&2
+            exit 1
+          fi
+
+      # The two inbox screen packages depend on `@espresso-notify/core` at an exact version. They go out after it: this step refuses to build
+      # one while that version is not on npm, so the order core first, screens after is kept by the workflow and not by memory. They also
+      # need the `package-lock.json` that is generated once the core is on npm.
+      - name: The core this package asks for is on npm, and the package has a lockfile
+        if: startsWith(matrix.name, 'inbox-')
+        run: |
+          set -euo pipefail
+          want=$(node -p "require('./package.json').dependencies['@espresso-notify/core'] || ''")
+          if [ -z "$want" ]; then
+            echo "package.json has no dependency on @espresso-notify/core" >&2
+            exit 1
+          fi
+          if ! npm view "@espresso-notify/core@$want" version --registry https://registry.npmjs.org --userconfig "$(mktemp)" > /dev/null 2>&1; then
+            echo "@espresso-notify/core@$want is not on npm: publish the core first (tag core-v$want), then this package." >&2
+            exit 1
+          fi
+          if [ ! -f package-lock.json ]; then
+            echo "there is no package-lock.json: with the core on npm, run npm install --package-lock-only here and commit the lockfile." >&2
             exit 1
           fi
 
@@ -398,10 +435,16 @@ jobs:
             echo "$TARBALL holds the placeholder __ESPRESSO_API_URL__ in dist; nothing is staged" >&2
             exit 1
           fi
-          if ! grep -rqF "$EXPECTED_API_URL" "$unpacked/package/dist"; then
-            echo "$TARBALL does not hold the API address $EXPECTED_API_URL in dist; nothing is staged" >&2
-            exit 1
-          fi
+          # The core and the two inbox screen packages never embed an address: the SDK that uses them passes the base URL.
+          case "${PACKAGE:-}" in
+            core|inbox-react|inbox-react-native) ;;
+            *)
+              if ! grep -rqF "$EXPECTED_API_URL" "$unpacked/package/dist"; then
+                echo "$TARBALL does not hold the API address $EXPECTED_API_URL in dist; nothing is staged" >&2
+                exit 1
+              fi
+              ;;
+          esac
           # The wizard defines the two addresses it talks to in one place of its bundle. The address above appears in every bundle (it is the default
           # of the login), so it proves nothing about that definition: each of the two is read from the definition and compared for exact equality,
           # and nothing else with an http(s) address may sit in it.

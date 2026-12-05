@@ -6,7 +6,6 @@
 // Escape, variables and the policy of the sandbox (IAM-14.1, IAM-14.2, IAM-14.7, IAM-05.3, IAM-05.4). The variable samples are the ones the backend reads
 // (backend/internal/pkg/inappschema/testdata/cases.json, section `variables`).
 import * as fs from 'fs'
-import * as path from 'path'
 import {
   MAX_VARIABLE_VALUE_CHARS,
   RenderInvalid,
@@ -23,8 +22,9 @@ import {
   variableProblems,
 } from '../src/inapp-render'
 import type { InAppDocument } from '../src/inapp/types'
+import { shared } from './helpers/shared'
 
-const SHARED = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'internal', 'pkg', 'inappschema', 'testdata', 'cases.json'), 'utf8'))
+const SHARED = JSON.parse(fs.readFileSync(shared('inappschema/cases.json'), 'utf8'))
 
 function doc(blocks: any[], extra: Record<string, unknown> = {}): InAppDocument {
   return { schema: 1, format: 'modal', dismiss: { mode: 'dismissible' }, blocks, ...extra } as InAppDocument

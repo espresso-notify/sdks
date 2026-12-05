@@ -1,3 +1,4 @@
+// feature: inbox.api
 // The contract fixture of the inbox (INB-20, design.md "Corpos da API"): a fake server written from the contract alone, and one scenario that every SDK runs.
 //
 // The server does not use the core or any SDK. It checks each request against the contract (the route and its method, the header of the identity token, the
@@ -186,6 +187,8 @@ export function createContractServer(options: { count?: number } = {}): Contract
       if ('status' in f) return f
       const hit = rows.filter((r) => inState(r, 'active') && matches(r, f) && (b.action !== 'archive_read' || r.read))
       hit.forEach((r) => apply(b.action, r))
+      // archive_read and archive_all list the messages they archived, at most 500 (INB-08.10); the other bulk actions answer { updated } alone.
+      if (b.action === 'archive_all' || b.action === 'archive_read') return { status: 200, body: { updated: hit.length, ids: hit.map((r) => r.id).slice(-500) } }
       return { status: 200, body: { updated: hit.length } }
     }
     return { status: 404, body: { error: 'not found', code: 'not_found' } }

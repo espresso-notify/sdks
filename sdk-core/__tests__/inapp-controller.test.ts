@@ -8,6 +8,7 @@ import { INAPP_API_METHODS, InAppEnv, createInAppController } from '../src/inapp
 import { createResourceLoader, base64Encode, utf8Decode } from '../src/inapp/loader'
 import type { DeviceFacts } from '../src/inapp/types'
 import type { ShowRequest } from '../src/inapp-render/hostkit'
+import { sha256Hex } from '../src/sha256'
 import { FakeClock, FakeServer, flushPromises } from './helpers/fakes'
 import { bundle as makeBundle, doc as makeDoc, item as makeItem } from './helpers/inapp'
 
@@ -229,6 +230,51 @@ describe('identity: logout erases the person, the anonymous cache stays (IAM-12.
     await offline.controller.start()
     await offline.settle()
     expect(offline.shown).toHaveLength(0)
+  })
+})
+
+describe('identity after a restart: what an earlier run left is erased (IAM-12.5)', () => {
+  const people = async (storage: ReturnType<typeof createMemoryStorage>, projectNs: string) => Object.keys(JSON.parse((await storage.get(projectNs + '.index')) || '{"partitions":{}}').partitions).filter((p) => p !== 'anon')
+  const ns = 'esp.inapp.' + sha256Hex('pk_test_1').slice(0, 12)
+
+  async function firstRunAsUser1(): Promise<ReturnType<typeof createMemoryStorage>> {
+    const storage = createMemoryStorage()
+    const run = setup({ storage, externalId: () => 'user-1' })
+    await run.controller.start()
+    await run.settle()
+    run.controller.control.destroy()
+    expect(await people(storage, ns)).toHaveLength(1)
+    return storage
+  }
+
+  it.each([null, 'user-2'])('with no engine, identityChanged(%s) leaves nothing of user-1', async (next) => {
+    const storage = await firstRunAsUser1()
+    const run = setup({ storage })
+    await run.controller.control.identityChanged(next)
+    expect(await people(storage, ns)).toEqual([])
+    run.controller.control.destroy()
+  })
+
+  it.each([null, 'user-2'])('with an anonymous engine, identityChanged(%s) leaves nothing of user-1', async (next) => {
+    const storage = await firstRunAsUser1()
+    let who: string | null = null
+    const run = setup({ storage, externalId: () => who })
+    await run.controller.start()
+    await run.settle()
+    who = next
+    await run.controller.control.identityChanged(next)
+    await run.settle()
+    expect(await people(storage, ns)).toHaveLength(next ? 1 : 0)
+    expect(await storage.get(`${ns}.p.u${sha256Hex('user-1').slice(0, 16)}.bundle`)).toBeNull()
+    run.controller.control.destroy()
+  })
+
+  it('the person of the earlier run keeps their cache when they are identified again', async () => {
+    const storage = await firstRunAsUser1()
+    const run = setup({ storage })
+    await run.controller.control.identityChanged('user-1')
+    expect(await people(storage, ns)).toHaveLength(1)
+    run.controller.control.destroy()
   })
 })
 

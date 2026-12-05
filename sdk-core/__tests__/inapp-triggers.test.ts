@@ -1,14 +1,14 @@
 // feature: inapp.messages
 // feature: inapp.triggers
 import * as fs from 'fs'
-import * as path from 'path'
 import { createDelayRunner, conditionHolds, evaluate, matchFilter, matchUrlRule } from '../src/inapp/triggers'
 import type { Trigger, TriggerFilter, UrlRule } from '../src/inapp/types'
 import { FakeClock } from './helpers/fakes'
 import { item } from './helpers/inapp'
+import { shared } from './helpers/shared'
 
 const CASES: Array<{ name: string; url: string; include: UrlRule[]; exclude: UrlRule[]; match: boolean }> = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', '..', 'sdk-parity', 'fixtures', 'inapp-url-rules.json'), 'utf8'),
+  fs.readFileSync(shared('inapp-url-rules.json'), 'utf8'),
 ).cases
 
 describe('matchUrlRule over the shared table (IAM-06.4, IAM-06.5, IAM-06.8)', () => {

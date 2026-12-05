@@ -1,0 +1,57 @@
+/* Theme tokens of the inbox screens. Set any --esp-inbox-* variable on :root or on .esp-inbox-root to change the look; an unset one falls back to the default theme.
+   The component styles read only the --_* variables below, so one place decides the colors of the light and the dark theme. */
+.esp-inbox-root {
+  color-scheme: light;
+  --_bg: var(--esp-inbox-bg, #ffffff);
+  --_surface: var(--esp-inbox-surface, #f6f7f9);
+  --_text: var(--esp-inbox-text, #14161a);
+  --_text-muted: var(--esp-inbox-text-muted, #525a68);
+  --_primary: var(--esp-inbox-primary, #2456cf);
+  --_counter-bg: var(--esp-inbox-counter-bg, #c8261b);
+  --_counter-text: var(--esp-inbox-counter-text, #ffffff);
+  --_border: var(--esp-inbox-border, #d5d9e0);
+  --_unread-dot: var(--esp-inbox-unread-dot, #2456cf);
+  --_radius: var(--esp-inbox-radius, 9px);
+  --_font-size: var(--esp-inbox-font-size, 15px);
+  --_severity-low: var(--esp-inbox-severity-low, #1b7a43);
+  --_severity-medium: var(--esp-inbox-severity-medium, #8f5300);
+  --_severity-high: var(--esp-inbox-severity-high, #c0251b);
+}
+
+.esp-inbox-root[data-esp-color-mode="dark"] {
+  color-scheme: dark;
+  --_bg: var(--esp-inbox-bg, #111318);
+  --_surface: var(--esp-inbox-surface, #1b1e26);
+  --_text: var(--esp-inbox-text, #eceef2);
+  --_text-muted: var(--esp-inbox-text-muted, #a6aebb);
+  --_primary: var(--esp-inbox-primary, #8aacff);
+  --_counter-bg: var(--esp-inbox-counter-bg, #ff7a6e);
+  --_counter-text: var(--esp-inbox-counter-text, #14161a);
+  --_border: var(--esp-inbox-border, #343a47);
+  --_unread-dot: var(--esp-inbox-unread-dot, #8aacff);
+  --_radius: var(--esp-inbox-radius, 9px);
+  --_font-size: var(--esp-inbox-font-size, 15px);
+  --_severity-low: var(--esp-inbox-severity-low, #4cc38a);
+  --_severity-medium: var(--esp-inbox-severity-medium, #f2b24d);
+  --_severity-high: var(--esp-inbox-severity-high, #ff8076);
+}
+
+@media (prefers-color-scheme: dark) {
+  .esp-inbox-root[data-esp-color-mode="system"] {
+    color-scheme: dark;
+    --_bg: var(--esp-inbox-bg, #111318);
+    --_surface: var(--esp-inbox-surface, #1b1e26);
+    --_text: var(--esp-inbox-text, #eceef2);
+    --_text-muted: var(--esp-inbox-text-muted, #a6aebb);
+    --_primary: var(--esp-inbox-primary, #8aacff);
+    --_counter-bg: var(--esp-inbox-counter-bg, #ff7a6e);
+    --_counter-text: var(--esp-inbox-counter-text, #14161a);
+    --_border: var(--esp-inbox-border, #343a47);
+    --_unread-dot: var(--esp-inbox-unread-dot, #8aacff);
+    --_radius: var(--esp-inbox-radius, 9px);
+    --_font-size: var(--esp-inbox-font-size, 15px);
+    --_severity-low: var(--esp-inbox-severity-low, #4cc38a);
+    --_severity-medium: var(--esp-inbox-severity-medium, #f2b24d);
+    --_severity-high: var(--esp-inbox-severity-high, #ff8076);
+  }
+}

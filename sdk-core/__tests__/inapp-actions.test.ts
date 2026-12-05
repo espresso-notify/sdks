@@ -1,16 +1,16 @@
 // feature: inapp.messages
 // feature: inapp.actions
 import * as fs from 'fs'
-import * as path from 'path'
 import { ActionPorts, buttonLabelOverride, createActionExecutor, presentButton } from '../src/inapp/actions'
 import { allowedUrl, urlProblem } from '../src/inapp/urlSafety'
 import type { ActionSpec, DeviceFacts, DocBlock, Platform } from '../src/inapp/types'
 import { createMemoryStorage } from '../src/storage'
 import { doc } from './helpers/inapp'
 import { harness, ready } from './helpers/engine'
+import { shared } from './helpers/shared'
 
 const SAMPLES: Array<{ url: string; web: boolean; link_schemes: string[]; allowed: boolean; reason: string; note: string }> = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', '..', 'backend', 'internal', 'pkg', 'inappschema', 'testdata', 'urls.json'), 'utf8'),
+  fs.readFileSync(shared('inappschema/urls.json'), 'utf8'),
 ).urls
 
 const btn = (id: string, action: ActionSpec, extra: Partial<DocBlock> = {}): DocBlock => ({ id, type: 'button', label: id, action, ...extra }) as DocBlock

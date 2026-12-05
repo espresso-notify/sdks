@@ -7,8 +7,9 @@ import * as path from 'path'
 import { INAPP_MAX_HEIGHT_RATIO, RenderInvalid, pickLocale, renderMessage, renderToString } from '../src/inapp-render'
 import type { RenderEnv } from '../src/inapp-render'
 import type { BundleKit, InAppDocument } from '../src/inapp/types'
+import { shared } from './helpers/shared'
 
-const FIXTURES = path.join(__dirname, '..', '..', 'sdk-parity', 'fixtures', 'inapp-render')
+const FIXTURES = shared('inapp-render')
 
 interface Case {
   name: string

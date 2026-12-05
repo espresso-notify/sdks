@@ -1,0 +1,326 @@
+{
+  "activeWave": 2,
+  "languages": [
+    {
+      "code": "en-US",
+      "short": "en",
+      "prefix": "",
+      "bcp47": "en-US",
+      "dir": "ltr",
+      "nativeName": "English",
+      "flag": "US",
+      "ogLocale": "en_US",
+      "plural": [
+        "one",
+        "other"
+      ],
+      "script": "latn",
+      "font": null,
+      "numberingSystem": "latn",
+      "dateFns": "enUS",
+      "firstDay": 0,
+      "stripe": {
+        "checkout": "en",
+        "elements": "en",
+        "portal": "en"
+      },
+      "wave": 0,
+      "released": true
+    },
+    {
+      "code": "pt-BR",
+      "short": "pt",
+      "prefix": "/pt",
+      "bcp47": "pt-BR",
+      "dir": "ltr",
+      "nativeName": "Português",
+      "flag": "BR",
+      "ogLocale": "pt_BR",
+      "plural": [
+        "one",
+        "many",
+        "other"
+      ],
+      "script": "latn",
+      "font": null,
+      "numberingSystem": "latn",
+      "dateFns": "ptBR",
+      "firstDay": 0,
+      "stripe": {
+        "checkout": "pt-BR",
+        "elements": "pt-BR",
+        "portal": "pt-BR"
+      },
+      "wave": 0,
+      "released": true,
+      "sourceOf": [
+        "legal_*"
+      ]
+    },
+    {
+      "code": "es-ES",
+      "short": "es",
+      "prefix": "/es",
+      "bcp47": "es-ES",
+      "dir": "ltr",
+      "nativeName": "Español",
+      "flag": "ES",
+      "ogLocale": "es_ES",
+      "plural": [
+        "one",
+        "many",
+        "other"
+      ],
+      "script": "latn",
+      "font": null,
+      "numberingSystem": "latn",
+      "dateFns": "es",
+      "firstDay": 1,
+      "stripe": {
+        "checkout": "es",
+        "elements": "es",
+        "portal": "es"
+      },
+      "wave": 0,
+      "released": true
+    },
+    {
+      "code": "fr",
+      "short": "fr",
+      "prefix": "/fr",
+      "bcp47": "fr",
+      "dir": "ltr",
+      "nativeName": "Français",
+      "flag": "FR",
+      "ogLocale": "fr_FR",
+      "plural": [
+        "one",
+        "many",
+        "other"
+      ],
+      "script": "latn",
+      "font": null,
+      "numberingSystem": "latn",
+      "dateFns": "fr",
+      "firstDay": 1,
+      "stripe": {
+        "checkout": "fr",
+        "elements": "fr",
+        "portal": "fr"
+      },
+      "wave": 1,
+      "released": true
+    },
+    {
+      "code": "ru",
+      "short": "ru",
+      "prefix": "/ru",
+      "bcp47": "ru",
+      "dir": "ltr",
+      "nativeName": "Русский",
+      "flag": "RU",
+      "ogLocale": "ru_RU",
+      "plural": [
+        "one",
+        "few",
+        "many",
+        "other"
+      ],
+      "script": "cyrl",
+      "font": null,
+      "numberingSystem": "latn",
+      "dateFns": "ru",
+      "firstDay": 1,
+      "stripe": {
+        "checkout": "ru",
+        "elements": "ru",
+        "portal": "ru"
+      },
+      "wave": 1,
+      "released": true
+    },
+    {
+      "code": "ja",
+      "short": "ja",
+      "prefix": "/ja",
+      "bcp47": "ja",
+      "dir": "ltr",
+      "nativeName": "日本語",
+      "flag": "JP",
+      "ogLocale": "ja_JP",
+      "plural": [
+        "other"
+      ],
+      "script": "jpan",
+      "font": "Noto Sans JP",
+      "numberingSystem": "latn",
+      "dateFns": "ja",
+      "firstDay": 0,
+      "stripe": {
+        "checkout": "ja",
+        "elements": "ja",
+        "portal": "ja"
+      },
+      "wave": 2,
+      "released": true
+    },
+    {
+      "code": "zh-Hant",
+      "short": "zh-hant",
+      "prefix": "/zh-hant",
+      "bcp47": "zh-Hant",
+      "dir": "ltr",
+      "nativeName": "繁體中文",
+      "flag": "TW",
+      "ogLocale": "zh_TW",
+      "plural": [
+        "other"
+      ],
+      "script": "hant",
+      "font": "Noto Sans TC",
+      "numberingSystem": "latn",
+      "dateFns": "zhTW",
+      "firstDay": 0,
+      "stripe": {
+        "checkout": "zh-TW",
+        "elements": "zh-TW",
+        "portal": "zh-TW"
+      },
+      "wave": 2,
+      "released": true
+    },
+    {
+      "code": "zh-Hans",
+      "short": "zh-hans",
+      "prefix": "/zh-hans",
+      "bcp47": "zh-Hans",
+      "dir": "ltr",
+      "nativeName": "简体中文",
+      "flag": "CN",
+      "ogLocale": "zh_CN",
+      "plural": [
+        "other"
+      ],
+      "script": "hans",
+      "font": "Noto Sans SC",
+      "numberingSystem": "latn",
+      "dateFns": "zhCN",
+      "firstDay": 1,
+      "stripe": {
+        "checkout": "zh",
+        "elements": "zh",
+        "portal": "zh"
+      },
+      "wave": 2,
+      "released": true
+    },
+    {
+      "code": "hi",
+      "short": "hi",
+      "prefix": "/hi",
+      "bcp47": "hi",
+      "dir": "ltr",
+      "nativeName": "हिन्दी",
+      "flag": "IN",
+      "ogLocale": "hi_IN",
+      "plural": [
+        "one",
+        "other"
+      ],
+      "script": "deva",
+      "font": "Noto Sans Devanagari",
+      "numberingSystem": "latn",
+      "dateFns": "hi",
+      "firstDay": 0,
+      "stripe": {
+        "checkout": null,
+        "elements": null,
+        "portal": null
+      },
+      "wave": 3,
+      "released": false
+    },
+    {
+      "code": "bn",
+      "short": "bn",
+      "prefix": "/bn",
+      "bcp47": "bn",
+      "dir": "ltr",
+      "nativeName": "বাংলা",
+      "flag": "BD",
+      "ogLocale": "bn_BD",
+      "plural": [
+        "one",
+        "other"
+      ],
+      "script": "beng",
+      "font": "Noto Sans Bengali",
+      "numberingSystem": "latn",
+      "dateFns": "bn",
+      "firstDay": 0,
+      "stripe": {
+        "checkout": null,
+        "elements": null,
+        "portal": null
+      },
+      "wave": 3,
+      "released": false
+    },
+    {
+      "code": "ar",
+      "short": "ar",
+      "prefix": "/ar",
+      "bcp47": "ar",
+      "dir": "rtl",
+      "nativeName": "العربية",
+      "flag": "SA",
+      "ogLocale": "ar_AR",
+      "plural": [
+        "zero",
+        "one",
+        "two",
+        "few",
+        "many",
+        "other"
+      ],
+      "script": "arab",
+      "font": "Noto Sans Arabic",
+      "numberingSystem": "latn",
+      "dateFns": "ar",
+      "firstDay": 6,
+      "stripe": {
+        "checkout": null,
+        "elements": "ar",
+        "portal": null
+      },
+      "wave": 4,
+      "released": false
+    },
+    {
+      "code": "ur",
+      "short": "ur",
+      "prefix": "/ur",
+      "bcp47": "ur",
+      "dir": "rtl",
+      "nativeName": "اردو",
+      "flag": "PK",
+      "ogLocale": "ur_PK",
+      "plural": [
+        "one",
+        "other"
+      ],
+      "script": "aran",
+      "font": "Noto Nastaliq Urdu",
+      "numberingSystem": "latn",
+      "dateFns": null,
+      "firstDay": 0,
+      "stripe": {
+        "checkout": null,
+        "elements": null,
+        "portal": null
+      },
+      "wave": 4,
+      "released": false
+    }
+  ]
+}

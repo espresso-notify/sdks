@@ -155,7 +155,8 @@ describe('the script of the frame (IAM-14.4, IAM-14.7)', () => {
 
   it('says ready with the version and the nonce, and reports the height', async () => {
     const { got } = open(document1)
-    await tick()
+    // A cold run (no jest cache, as in CI) can take longer than one tick to deliver the first messages: wait for them, at most 1 s.
+    for (let i = 0; i < 200 && !(got.some((m) => m.t === 'ready') && got.some((m) => m.t === 'size')); i++) await tick()
     expect(got.map((m) => m.t)).toEqual(expect.arrayContaining(['ready']))
     for (const m of got) {
       expect(m.v).toBe(BRIDGE_VERSION)

@@ -1,0 +1,50 @@
+.esp-inbox-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  overflow-x: auto;
+  padding-inline: 8px;
+  border-block-end: 1px solid var(--_border);
+  background: var(--_bg);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.esp-inbox-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.esp-inbox-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--_text-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.esp-inbox-tab[aria-selected="true"] {
+  border-block-end-color: var(--_primary);
+  color: var(--_text);
+}
+
+.esp-inbox-tab-count {
+  min-inline-size: 20px;
+  padding-inline: 6px;
+  border-radius: 10px;
+  background: var(--_counter-bg);
+  color: var(--_counter-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}

@@ -1,0 +1,130 @@
+.esp-inbox-page {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+  background: var(--_bg);
+  color: var(--_text);
+}
+
+.esp-inbox-page-header {
+  display: flex;
+  align-items: center;
+  padding-block: 16px 8px;
+  padding-inline: 16px;
+}
+
+.esp-inbox-page-title {
+  margin: 0;
+  font-size: 1.4em;
+  font-weight: 700;
+}
+
+.esp-inbox-state {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 40px 24px;
+  color: var(--_text-muted);
+  text-align: center;
+}
+
+.esp-inbox-state-title {
+  margin: 0;
+  color: var(--_text);
+  font-weight: 700;
+}
+
+.esp-inbox-state-body {
+  margin: 0;
+}
+
+.esp-inbox-state-body:empty {
+  display: none;
+}
+
+.esp-inbox-notice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0;
+  padding-inline: 16px 4px;
+  border-block-end: 1px solid var(--_border);
+  background: var(--_surface);
+  color: var(--_text-muted);
+  font-size: 0.9em;
+}
+
+.esp-inbox-notice-text {
+  padding-block: 8px;
+}
+
+.esp-inbox-notice-action {
+  flex: none;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--_radius);
+  background: transparent;
+  color: var(--_primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.esp-inbox-skeleton {
+  padding-block: 4px;
+}
+
+.esp-inbox-skeleton-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px;
+  border-block-end: 1px solid var(--_border);
+}
+
+.esp-inbox-skeleton-dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-block-start: 6px;
+  border-radius: 50%;
+  background: var(--_border);
+}
+
+.esp-inbox-skeleton-lines {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.esp-inbox-skeleton-line {
+  display: block;
+  inline-size: 60%;
+  block-size: 12px;
+  border-radius: 6px;
+  background: var(--_border);
+}
+
+.esp-inbox-skeleton-line-wide {
+  inline-size: 85%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .esp-inbox-skeleton-line,
+  .esp-inbox-skeleton-dot {
+    animation: esp-inbox-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes esp-inbox-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

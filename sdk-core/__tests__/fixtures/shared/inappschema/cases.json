@@ -1,0 +1,3049 @@
+{
+ "_comment": "Shared by backend/internal/pkg/inappschema (Go) and the in-app core of the SDKs (TypeScript). Both must give the same verdict, reason and path for every case. 'cases' run ParseDocument: 'assets' lists the asset ids that exist (absent means no lookup); 'pad_to_bytes' pads the serialized document with trailing spaces to exactly that size; 'path' is the JSON path of the first error ('' for the whole document). 'publish' runs PublishProblems on a document that parses. Edit here and both suites follow. 'variables' runs ParseVariables (the variables in order, or the error reason) and VariableProblems (the publish problem codes) on a text.",
+ "cases": [
+  {
+   "name": "format modal accepted",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "format fullscreen accepted",
+   "document": {
+    "schema": 1,
+    "format": "fullscreen",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "format banner_top accepted",
+   "document": {
+    "schema": 1,
+    "format": "banner_top",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "format banner_bottom accepted",
+   "document": {
+    "schema": 1,
+    "format": "banner_bottom",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "format bottom_sheet accepted",
+   "document": {
+    "schema": 1,
+    "format": "bottom_sheet",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "format popup refused",
+   "document": {
+    "schema": 1,
+    "format": "popup",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "format_not_allowed",
+   "path": "format"
+  },
+  {
+   "name": "format Modal refused",
+   "document": {
+    "schema": 1,
+    "format": "Modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "format_not_allowed",
+   "path": "format"
+  },
+  {
+   "name": "format toast refused",
+   "document": {
+    "schema": 1,
+    "format": "toast",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "format_not_allowed",
+   "path": "format"
+  },
+  {
+   "name": "format missing",
+   "document": {
+    "schema": 1,
+    "blocks": []
+   },
+   "ok": false,
+   "reason": "field_required",
+   "path": "format"
+  },
+  {
+   "name": "all block types",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "close"
+     },
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     },
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     },
+     {
+      "id": "p",
+      "type": "text",
+      "text": "Body"
+     },
+     {
+      "id": "cols",
+      "type": "columns",
+      "columns": [
+       [
+        {
+         "id": "ct",
+         "type": "title",
+         "text": "Hi"
+        }
+       ],
+       [
+        {
+         "id": "cp",
+         "type": "text",
+         "text": "Body"
+        }
+       ]
+      ]
+     },
+     {
+      "id": "d",
+      "type": "divider"
+     },
+     {
+      "id": "s",
+      "type": "spacer",
+      "size": "md"
+     },
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "g",
+      "type": "button_group",
+      "buttons": [
+       {
+        "id": "b2",
+        "type": "button",
+        "label": "Ok",
+        "action": {
+         "type": "dismiss"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "block type video refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "x",
+      "type": "video"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "block_type_not_allowed",
+   "path": "blocks[0].type"
+  },
+  {
+   "name": "close inside a column refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "cols",
+      "type": "columns",
+      "columns": [
+       [
+        {
+         "id": "z",
+         "type": "close"
+        }
+       ],
+       []
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "block_type_not_allowed",
+   "path": "blocks[0].columns[0][0].type"
+  },
+  {
+   "name": "schema 2 refused",
+   "document": {
+    "schema": 2,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "schema_unsupported",
+   "path": "schema"
+  },
+  {
+   "name": "unknown top-level field",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "html": "<b>x</b>"
+   },
+   "ok": false,
+   "reason": "field_unknown",
+   "path": "html"
+  },
+  {
+   "name": "unknown block field",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "onclick": "x()"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "field_unknown",
+   "path": "blocks[0].onclick"
+  },
+  {
+   "name": "24 blocks",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t0",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t1",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t2",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t3",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t4",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t5",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t6",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t7",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t8",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t9",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t10",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t11",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t12",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t13",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t14",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t15",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t16",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t17",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t18",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t19",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t20",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t21",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t22",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t23",
+      "type": "text",
+      "text": "x"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "25 blocks",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t0",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t1",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t2",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t3",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t4",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t5",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t6",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t7",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t8",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t9",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t10",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t11",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t12",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t13",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t14",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t15",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t16",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t17",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t18",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t19",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t20",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t21",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t22",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t23",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t24",
+      "type": "text",
+      "text": "x"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "too_many_blocks",
+   "path": "blocks[24]"
+  },
+  {
+   "name": "columns and children count: 24",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "cols",
+      "type": "columns",
+      "columns": [
+       [
+        {
+         "id": "a",
+         "type": "text",
+         "text": "x"
+        }
+       ],
+       [
+        {
+         "id": "b",
+         "type": "text",
+         "text": "x"
+        }
+       ]
+      ]
+     },
+     {
+      "id": "t0",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t1",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t2",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t3",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t4",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t5",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t6",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t7",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t8",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t9",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t10",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t11",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t12",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t13",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t14",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t15",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t16",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t17",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t18",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t19",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t20",
+      "type": "text",
+      "text": "x"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "columns and children count: 25",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "cols",
+      "type": "columns",
+      "columns": [
+       [
+        {
+         "id": "a",
+         "type": "text",
+         "text": "x"
+        }
+       ],
+       [
+        {
+         "id": "b",
+         "type": "text",
+         "text": "x"
+        }
+       ]
+      ]
+     },
+     {
+      "id": "t0",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t1",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t2",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t3",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t4",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t5",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t6",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t7",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t8",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t9",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t10",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t11",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t12",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t13",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t14",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t15",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t16",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t17",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t18",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t19",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t20",
+      "type": "text",
+      "text": "x"
+     },
+     {
+      "id": "t21",
+      "type": "text",
+      "text": "x"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "too_many_blocks",
+   "path": "blocks[22]"
+  },
+  {
+   "name": "6 buttons",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b0",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b1",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b2",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b3",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b4",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b5",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "7 buttons",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b0",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b1",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b2",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b3",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b4",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b5",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     },
+     {
+      "id": "b6",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "too_many_buttons",
+   "path": "blocks[6]"
+  },
+  {
+   "name": "3 images",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i1",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     },
+     {
+      "id": "i2",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     },
+     {
+      "id": "i3",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "4 images",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i1",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     },
+     {
+      "id": "i2",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     },
+     {
+      "id": "i3",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     },
+     {
+      "id": "i4",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "too_many_images",
+   "path": "blocks[3]"
+  },
+  {
+   "name": "title 120",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "title 121",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "text_too_long",
+   "path": "blocks[0].text"
+  },
+  {
+   "name": "text 600",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "p",
+      "type": "text",
+      "text": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "text 601",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "p",
+      "type": "text",
+      "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "text_too_long",
+   "path": "blocks[0].text"
+  },
+  {
+   "name": "label 40",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "éééééééééééééééééééééééééééééééééééééééé",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "label 41",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "ééééééééééééééééééééééééééééééééééééééééé",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "text_too_long",
+   "path": "blocks[0].label"
+  },
+  {
+   "name": "alt 140",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "a",
+      "alt": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "alt 141",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "a",
+      "alt": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "text_too_long",
+   "path": "blocks[0].alt"
+  },
+  {
+   "name": "nested title 121 names the nested path",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "cols",
+      "type": "columns",
+      "columns": [
+       [
+        {
+         "id": "a",
+         "type": "text",
+         "text": "x"
+        }
+       ],
+       [
+        {
+         "id": "b",
+         "type": "title",
+         "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "text_too_long",
+   "path": "blocks[0].columns[1][0].text"
+  },
+  {
+   "name": "64 KB of JSON",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true,
+   "pad_to_bytes": 65536
+  },
+  {
+   "name": "65537 bytes of JSON",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "too_large",
+   "path": "",
+   "pad_to_bytes": 65537
+  },
+  {
+   "name": "data of 4096 bytes",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "data": {
+     "k": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "data of 4097 bytes",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "data": {
+     "k": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   "ok": false,
+   "reason": "data_too_large",
+   "path": "data"
+  },
+  {
+   "name": "data is an array",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "data": [
+     1
+    ]
+   },
+   "ok": false,
+   "reason": "data_not_object",
+   "path": "data"
+  },
+  {
+   "name": "data is a string",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "data": "x"
+   },
+   "ok": false,
+   "reason": "data_not_object",
+   "path": "data"
+  },
+  {
+   "name": "data is an object",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "data": {
+     "campaign": "welcome"
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "duplicate id at top level",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "a",
+      "type": "title",
+      "text": "Hi"
+     },
+     {
+      "id": "a",
+      "type": "text",
+      "text": "Body"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "duplicate_block_id",
+   "path": "blocks[1].id"
+  },
+  {
+   "name": "duplicate id across columns",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "cols",
+      "type": "columns",
+      "columns": [
+       [
+        {
+         "id": "same",
+         "type": "title",
+         "text": "Hi"
+        }
+       ],
+       [
+        {
+         "id": "same",
+         "type": "text",
+         "text": "Body"
+        }
+       ]
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "duplicate_block_id",
+   "path": "blocks[0].columns[1][0].id"
+  },
+  {
+   "name": "id of 32 characters",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "id with underscore and dash",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "a_b-1",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "invalid id ''",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "invalid_block_id",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "invalid id 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "invalid_block_id",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "invalid id 'A'",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "A",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "invalid_block_id",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "invalid id 'a b'",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "a b",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "invalid_block_id",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "invalid id 'ação'",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "ação",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "invalid_block_id",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "invalid id 'a.b'",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "a.b",
+      "type": "title",
+      "text": "Hi"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "invalid_block_id",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "token brand.primary",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.primary"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.on_primary",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.on_primary"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.background",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.background"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.surface",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.surface"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.text",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.text"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.text_muted",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.text_muted"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.border",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.border"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.danger",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.danger"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "token brand.on_danger",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.on_danger"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "colour #ff0000 refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "#ff0000"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "color_not_token",
+   "path": "blocks[0].color"
+  },
+  {
+   "name": "colour red refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "red"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "color_not_token",
+   "path": "blocks[0].color"
+  },
+  {
+   "name": "colour brand.nope refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "brand.nope"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "color_not_token",
+   "path": "blocks[0].color"
+  },
+  {
+   "name": "colour rgb(0,0,0) refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "rgb(0,0,0)"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "color_not_token",
+   "path": "blocks[0].color"
+  },
+  {
+   "name": "raw colour as the style background",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "style": {
+     "background": "#ffffff"
+    }
+   },
+   "ok": false,
+   "reason": "color_not_token",
+   "path": "style.background"
+  },
+  {
+   "name": "asset of the project",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": true,
+   "assets": [
+    "asset1"
+   ]
+  },
+  {
+   "name": "asset of another project",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "asset2",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "asset_not_found",
+   "path": "blocks[0].asset_id",
+   "assets": [
+    "asset1"
+   ]
+  },
+  {
+   "name": "address https://cdn.example.com/a.png instead of an asset id",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "https://cdn.example.com/a.png",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "image_url_not_allowed",
+   "path": "blocks[0].asset_id",
+   "assets": [
+    "asset1"
+   ]
+  },
+  {
+   "name": "address /uploads/a.png instead of an asset id",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "/uploads/a.png",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "image_url_not_allowed",
+   "path": "blocks[0].asset_id",
+   "assets": [
+    "asset1"
+   ]
+  },
+  {
+   "name": "address data:image/png;base64,AAAA instead of an asset id",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "data:image/png;base64,AAAA",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "image_url_not_allowed",
+   "path": "blocks[0].asset_id",
+   "assets": [
+    "asset1"
+   ]
+  },
+  {
+   "name": "url key on an image",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "i",
+      "type": "image",
+      "asset_id": "asset1",
+      "url": "https://x/a.png"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "image_url_not_allowed",
+   "path": "blocks[0].url",
+   "assets": [
+    "asset1"
+   ]
+  },
+  {
+   "name": "auto dismiss 3",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "auto_dismiss_seconds": 3
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "auto dismiss 120",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "auto_dismiss_seconds": 120
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "auto dismiss 2 refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "auto_dismiss_seconds": 2
+    }
+   },
+   "ok": false,
+   "reason": "auto_dismiss_out_of_range",
+   "path": "dismiss.auto_dismiss_seconds"
+  },
+  {
+   "name": "auto dismiss 121 refused",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "auto_dismiss_seconds": 121
+    }
+   },
+   "ok": false,
+   "reason": "auto_dismiss_out_of_range",
+   "path": "dismiss.auto_dismiss_seconds"
+  },
+  {
+   "name": "action open_url",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "open_url",
+       "url": "https://example.com"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "action request_push_permission",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "request_push_permission"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "action custom",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "custom",
+       "name": "promo.clicked",
+       "value": "x"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "action set_attribute",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "set_attribute",
+       "key": "plan",
+       "value": "pro"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "action open_store",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "open_store"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "action unknown",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "teleport"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "field_invalid",
+   "path": "blocks[0].action.type"
+  },
+  {
+   "name": "custom name with a space",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "custom",
+       "name": "has space"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "field_invalid",
+   "path": "blocks[0].action.name"
+  },
+  {
+   "name": "custom value 257",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "custom",
+       "name": "ok",
+       "value": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "text_too_long",
+   "path": "blocks[0].action.value"
+  },
+  {
+   "name": "button without action",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Go"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "field_required",
+   "path": "blocks[0].action"
+  },
+  {
+   "name": "not an object",
+   "document": [
+    1
+   ],
+   "ok": false,
+   "reason": "invalid_json",
+   "path": ""
+  },
+  {
+   "name": "blocks is not a list",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": "x"
+   },
+   "ok": false,
+   "reason": "field_invalid",
+   "path": "blocks"
+  },
+  {
+   "name": "title without text",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "field_required",
+   "path": "blocks[0].text"
+  },
+  {
+   "name": "columns need two columns",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "columns",
+      "columns": [
+       []
+      ]
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "field_invalid",
+   "path": "blocks[0].columns"
+  },
+  {
+   "name": "the top level is read before the blocks",
+   "document": {
+    "schema": 1,
+    "format": "popup",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "title",
+      "text": "x",
+      "color": "#fff"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "format_not_allowed",
+   "path": "format"
+  },
+  {
+   "name": "locale replaces text",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t1",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "default_locale": "en-US",
+    "locales": {
+     "pt-BR": {
+      "t1": {
+       "text": "Oi"
+      }
+     }
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "locale names a block that does not exist",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t1",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "locales": {
+     "pt-BR": {
+      "nope": {
+       "text": "Oi"
+      }
+     }
+    }
+   },
+   "ok": false,
+   "reason": "locale_invalid",
+   "path": "locales.pt-BR.nope"
+  },
+  {
+   "name": "locale replaces a field that is not text, label or alt",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t1",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "locales": {
+     "pt-BR": {
+      "t1": {
+       "color": "brand.text"
+      }
+     }
+    }
+   },
+   "ok": false,
+   "reason": "locale_invalid",
+   "path": "locales.pt-BR.t1.color"
+  },
+  {
+   "name": "10 variables",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "p",
+      "type": "text",
+      "text": "{{v0|\"x\"}} {{v1|\"x\"}} {{v2|\"x\"}} {{v3|\"x\"}} {{v4|\"x\"}} {{v5|\"x\"}} {{v6|\"x\"}} {{v7|\"x\"}} {{v8|\"x\"}} {{v9|\"x\"}}"
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "11 variables",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "p",
+      "type": "text",
+      "text": "{{v0|\"x\"}} {{v1|\"x\"}} {{v2|\"x\"}} {{v3|\"x\"}} {{v4|\"x\"}} {{v5|\"x\"}} {{v6|\"x\"}} {{v7|\"x\"}} {{v8|\"x\"}} {{v9|\"x\"}} {{v10|\"x\"}}"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "too_many_variables",
+   "path": "blocks[0].text"
+  },
+  {
+   "name": "variable in the scheme of a url",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Go",
+      "action": {
+       "type": "open_url",
+       "url": "{{s|\"https\"}}://example.com/x"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "variable_not_allowed",
+   "path": "blocks[0].action.url"
+  },
+  {
+   "name": "variable in the host of a url",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Go",
+      "action": {
+       "type": "open_url",
+       "url": "https://{{h|\"example.com\"}}/x"
+      }
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "variable_not_allowed",
+   "path": "blocks[0].action.url"
+  },
+  {
+   "name": "variable in the path and the query of a url",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Go",
+      "action": {
+       "type": "open_url",
+       "url": "https://example.com/o/{{id|\"0\"}}?q={{q|\"a\"}}"
+      }
+     }
+    ]
+   },
+   "ok": true
+  },
+  {
+   "name": "variable in a colour",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x",
+      "color": "{{c|\"brand.text\"}}"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "variable_not_allowed",
+   "path": "blocks[0].color"
+  },
+  {
+   "name": "variable in an id",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "{{i|\"a\"}}",
+      "type": "title",
+      "text": "x"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "variable_not_allowed",
+   "path": "blocks[0].id"
+  },
+  {
+   "name": "variable in a key of data",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x"
+     }
+    ],
+    "data": {
+     "{{k|\"a\"}}": "v"
+    }
+   },
+   "ok": false,
+   "reason": "variable_not_allowed",
+   "path": "data.{{k|\"a\"}}"
+  },
+  {
+   "name": "variable in a value of data",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "x"
+     }
+    ],
+    "data": {
+     "user": "{{first_name|\"friend\"}}"
+    }
+   },
+   "ok": true
+  },
+  {
+   "name": "variable name too long in a text",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "p",
+      "type": "text",
+      "text": "{{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|\"x\"}}"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "variable_name_too_long",
+   "path": "blocks[0].text"
+  },
+  {
+   "name": "variable fallback too long in a text",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "p",
+      "type": "text",
+      "text": "{{n|\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+     }
+    ]
+   },
+   "ok": false,
+   "reason": "variable_fallback_too_long",
+   "path": "blocks[0].text"
+  }
+ ],
+ "publish": [
+  {
+   "name": "image without alt",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "close"
+     },
+     {
+      "id": "img1",
+      "type": "image",
+      "asset_id": "asset1"
+     }
+    ]
+   },
+   "has_app_version_max": false,
+   "problems": [
+    {
+     "code": "image_alt_required",
+     "block_id": "img1"
+    }
+   ]
+  },
+  {
+   "name": "decorative image",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "close"
+     },
+     {
+      "id": "img1",
+      "type": "image",
+      "asset_id": "a",
+      "decorative": true
+     }
+    ]
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "image with alt",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "close"
+     },
+     {
+      "id": "img1",
+      "type": "image",
+      "asset_id": "asset1",
+      "alt": "A photo"
+     }
+    ]
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "modal with nothing to close it",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "backdrop": false
+    }
+   },
+   "has_app_version_max": false,
+   "problems": [
+    {
+     "code": "no_way_to_close"
+    }
+   ]
+  },
+  {
+   "name": "close block",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "close"
+     }
+    ],
+    "dismiss": {
+     "backdrop": false
+    }
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "button that dismisses",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ],
+    "dismiss": {
+     "backdrop": false
+    }
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "button that opens a url closes too",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "open_url",
+       "url": "https://example.com"
+      }
+     }
+    ],
+    "dismiss": {
+     "backdrop": false
+    }
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "button that keeps the message open",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "custom",
+       "name": "x",
+       "keep_open": true
+      }
+     }
+    ],
+    "dismiss": {
+     "backdrop": false
+    }
+   },
+   "has_app_version_max": false,
+   "problems": [
+    {
+     "code": "no_way_to_close"
+    }
+   ]
+  },
+  {
+   "name": "auto dismiss",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "backdrop": false,
+     "auto_dismiss_seconds": 5
+    }
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "backdrop of a modal",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Hi"
+     }
+    ],
+    "dismiss": {
+     "backdrop": true
+    }
+   },
+   "has_app_version_max": false,
+   "problems": []
+  },
+  {
+   "name": "forced update",
+   "document": {
+    "schema": 1,
+    "format": "fullscreen",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Update"
+     },
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Update",
+      "action": {
+       "type": "open_store"
+      }
+     }
+    ],
+    "dismiss": {
+     "mode": "blocking",
+     "backdrop": false,
+     "escape": false,
+     "swipe": false
+    }
+   },
+   "has_app_version_max": true,
+   "problems": []
+  },
+  {
+   "name": "forced update without a version rule",
+   "document": {
+    "schema": 1,
+    "format": "fullscreen",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Update"
+     },
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Update",
+      "action": {
+       "type": "open_store"
+      }
+     }
+    ],
+    "dismiss": {
+     "mode": "blocking",
+     "backdrop": false,
+     "escape": false,
+     "swipe": false
+    }
+   },
+   "has_app_version_max": false,
+   "problems": [
+    {
+     "code": "blocking_requires_fullscreen_store_and_version"
+    }
+   ]
+  },
+  {
+   "name": "blocking with two buttons",
+   "document": {
+    "schema": 1,
+    "format": "fullscreen",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Update"
+     },
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Update",
+      "action": {
+       "type": "open_store"
+      }
+     },
+     {
+      "id": "two",
+      "type": "button",
+      "label": "Ok",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ],
+    "dismiss": {
+     "mode": "blocking",
+     "backdrop": false,
+     "escape": false,
+     "swipe": false
+    }
+   },
+   "has_app_version_max": true,
+   "problems": [
+    {
+     "code": "blocking_requires_fullscreen_store_and_version"
+    }
+   ]
+  },
+  {
+   "name": "blocking that is not fullscreen",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "t",
+      "type": "title",
+      "text": "Update"
+     },
+     {
+      "id": "b",
+      "type": "button",
+      "label": "Update",
+      "action": {
+       "type": "open_store"
+      }
+     }
+    ],
+    "dismiss": {
+     "mode": "blocking",
+     "backdrop": false,
+     "escape": false,
+     "swipe": false
+    }
+   },
+   "has_app_version_max": true,
+   "problems": [
+    {
+     "code": "blocking_requires_fullscreen_store_and_version"
+    }
+   ]
+  },
+  {
+   "name": "variable without a fallback and a malformed opening",
+   "document": {
+    "schema": 1,
+    "format": "modal",
+    "blocks": [
+     {
+      "id": "c",
+      "type": "close"
+     },
+     {
+      "id": "t1",
+      "type": "title",
+      "text": "Hi {{name}}"
+     },
+     {
+      "id": "p2",
+      "type": "text",
+      "text": "Open {{ here"
+     }
+    ]
+   },
+   "has_app_version_max": false,
+   "problems": [
+    {
+     "code": "variable_fallback_required",
+     "block_id": "t1"
+    },
+    {
+     "code": "variable_malformed",
+     "block_id": "p2"
+    }
+   ]
+  }
+ ],
+ "variables": [
+  {
+   "text": "no variables",
+   "variables": [],
+   "problems": []
+  },
+  {
+   "text": "Hi {{first_name|\"there\"}}",
+   "variables": [
+    {
+     "name": "first_name",
+     "event": false,
+     "fallback": "there",
+     "has_fallback": true
+    }
+   ],
+   "problems": []
+  },
+  {
+   "text": "{{event.order_id|\"your order\"}}",
+   "variables": [
+    {
+     "name": "order_id",
+     "event": true,
+     "fallback": "your order",
+     "has_fallback": true
+    }
+   ],
+   "problems": []
+  },
+  {
+   "text": "{{event|\"x\"}}",
+   "variables": [
+    {
+     "name": "event",
+     "event": false,
+     "fallback": "x",
+     "has_fallback": true
+    }
+   ],
+   "problems": []
+  },
+  {
+   "text": "{{name}}",
+   "variables": [
+    {
+     "name": "name",
+     "event": false,
+     "fallback": "",
+     "has_fallback": false
+    }
+   ],
+   "problems": [
+    "variable_fallback_required"
+   ]
+  },
+  {
+   "text": "{{name|\"\"}}",
+   "variables": [
+    {
+     "name": "name",
+     "event": false,
+     "fallback": "",
+     "has_fallback": true
+    }
+   ],
+   "problems": [
+    "variable_fallback_required"
+   ]
+  },
+  {
+   "text": "{{name|\"   \"}}",
+   "variables": [
+    {
+     "name": "name",
+     "event": false,
+     "fallback": "   ",
+     "has_fallback": true
+    }
+   ],
+   "problems": [
+    "variable_fallback_required"
+   ]
+  },
+  {
+   "text": "Hello {{name|\"x\"",
+   "variables": [],
+   "problems": [
+    "variable_malformed"
+   ]
+  },
+  {
+   "text": "Hello {{ name|\"x\"}}",
+   "variables": [],
+   "problems": [
+    "variable_malformed"
+   ]
+  },
+  {
+   "text": "Hello {{Name|\"x\"}}",
+   "variables": [],
+   "problems": [
+    "variable_malformed"
+   ]
+  },
+  {
+   "text": "{{}}",
+   "variables": [],
+   "problems": [
+    "variable_malformed"
+   ]
+  },
+  {
+   "text": "a stray }} is text",
+   "variables": [],
+   "problems": []
+  },
+  {
+   "text": "{{{{a|\"b\"}}",
+   "variables": [
+    {
+     "name": "a",
+     "event": false,
+     "fallback": "b",
+     "has_fallback": true
+    }
+   ],
+   "problems": [
+    "variable_malformed"
+   ]
+  },
+  {
+   "text": "{{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|\"x\"}}",
+   "variables": [
+    {
+     "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "event": false,
+     "fallback": "x",
+     "has_fallback": true
+    }
+   ],
+   "problems": []
+  },
+  {
+   "text": "{{aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|\"x\"}}",
+   "error": "variable_name_too_long",
+   "problems": []
+  },
+  {
+   "text": "{{n|\"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}}",
+   "variables": [
+    {
+     "name": "n",
+     "event": false,
+     "fallback": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+     "has_fallback": true
+    }
+   ],
+   "problems": []
+  },
+  {
+   "text": "{{n|\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}}",
+   "error": "variable_fallback_too_long",
+   "problems": []
+  }
+ ]
+}

@@ -1,0 +1,134 @@
+.esp-inbox-list-wrap {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  background: var(--_bg);
+}
+
+.esp-inbox-spacer {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.esp-inbox-more {
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px;
+}
+
+.esp-inbox-end {
+  margin: 0;
+  padding: 16px;
+  color: var(--_text-muted);
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.esp-inbox-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: center;
+  padding-block: 0;
+  padding-inline: 8px 4px;
+  border-block-end: 1px solid var(--_border);
+  background: var(--_bg);
+}
+
+.esp-inbox-bulk-count {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+  font-weight: 700;
+}
+
+.esp-inbox-bulk .esp-inbox-item-menu {
+  padding: 0;
+}
+
+.esp-inbox-header-action-danger {
+  color: var(--_severity-high);
+}
+
+.esp-inbox-bulk-state {
+  flex-basis: 100%;
+  padding: 0 8px 8px;
+  color: var(--_text-muted);
+  font-size: 0.9em;
+}
+
+.esp-inbox-bulk-failed {
+  color: var(--_severity-high);
+}
+
+.esp-inbox-check {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: center;
+  inline-size: 44px;
+  min-block-size: 44px;
+  padding-block-start: 0;
+}
+
+.esp-inbox-check input {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 12px 0 0;
+  accent-color: var(--_primary);
+}
+
+.esp-inbox-item[data-selected="true"] {
+  background: var(--_surface);
+}
+
+.esp-inbox-confirm-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.esp-inbox-confirm {
+  inline-size: 100%;
+  max-inline-size: 420px;
+  padding: 20px 16px;
+  padding-block-end: calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: calc(var(--_radius) + 6px) calc(var(--_radius) + 6px) 0 0;
+  background: var(--_bg);
+  color: var(--_text);
+}
+
+.esp-inbox-confirm-title {
+  margin: 0 0 8px;
+  font-size: 1.1em;
+}
+
+.esp-inbox-confirm-body {
+  margin: 0 0 16px;
+  color: var(--_text-muted);
+}
+
+.esp-inbox-confirm-actions {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .esp-inbox-confirm-backdrop {
+    align-items: center;
+  }
+
+  .esp-inbox-confirm {
+    border-radius: calc(var(--_radius) + 6px);
+  }
+
+  .esp-inbox-confirm-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}

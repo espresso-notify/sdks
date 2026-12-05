@@ -1,7 +1,6 @@
 // feature: inapp.messages
 // feature: inapp.display-controls
 import * as fs from 'fs'
-import * as path from 'path'
 import {
   INAPP_DEFAULT_MIN_INTERVAL_SECONDS,
   INAPP_PREFETCH_BUDGET_BYTES,
@@ -13,8 +12,9 @@ import {
 } from '../src/inapp/constants'
 import { doc } from './helpers/inapp'
 import { harness, ready } from './helpers/engine'
+import { shared } from './helpers/shared'
 
-const constants = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'sdk-parity', 'constants.json'), 'utf8')).constants
+const constants = JSON.parse(fs.readFileSync(shared('constants.json'), 'utf8')).constants
 
 const START = { type: 'session_start' } as const
 const iso = (ms: number) => new Date(ms).toISOString()

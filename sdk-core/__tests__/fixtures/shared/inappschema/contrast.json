@@ -1,0 +1,728 @@
+{
+  "_comment": "Shared by backend/internal/pkg/inappschema and backend/internal/service (Go) and the audit of the in-app core (TypeScript, sdk-core/src/inapp-render/audit.ts). 'ratios' lists 20 foreground/background pairs with the WCAG contrast ratio rounded to 9 decimals and whether it reaches 4.5; the pairs at 4.49 and 4.5 are the boundary. 'blocks' lists documents checked against the default kit with the 'tokens' replaced (each as {light, dark}): 'problems' is the id of every block that is below 4.5:1 in the light or the dark set, in reading order (the block_contrast problem). The expected values were computed apart from both implementations.",
+  "ratios": [
+    {
+      "foreground": "#000000",
+      "background": "#ffffff",
+      "ratio": 21.0,
+      "passes": true
+    },
+    {
+      "foreground": "#ffffff",
+      "background": "#000000",
+      "ratio": 21.0,
+      "passes": true
+    },
+    {
+      "foreground": "#ffffff",
+      "background": "#ffffff",
+      "ratio": 1.0,
+      "passes": false
+    },
+    {
+      "foreground": "#767676",
+      "background": "#ffffff",
+      "ratio": 4.54222496,
+      "passes": true
+    },
+    {
+      "foreground": "#777777",
+      "background": "#ffffff",
+      "ratio": 4.478089454,
+      "passes": false
+    },
+    {
+      "foreground": "#333333",
+      "background": "#9a9a9a",
+      "ratio": 4.490033779,
+      "passes": false
+    },
+    {
+      "foreground": "#282828",
+      "background": "#8e8e8e",
+      "ratio": 4.500171925,
+      "passes": true
+    },
+    {
+      "foreground": "#2f4bb8",
+      "background": "#ffffff",
+      "ratio": 7.448296392,
+      "passes": true
+    },
+    {
+      "foreground": "#ffffff",
+      "background": "#2f4bb8",
+      "ratio": 7.448296392,
+      "passes": true
+    },
+    {
+      "foreground": "#8ea6ff",
+      "background": "#1b1b20",
+      "ratio": 7.39127944,
+      "passes": true
+    },
+    {
+      "foreground": "#0e1530",
+      "background": "#8ea6ff",
+      "ratio": 7.743025488,
+      "passes": true
+    },
+    {
+      "foreground": "#5b5b66",
+      "background": "#ffffff",
+      "ratio": 6.702572592,
+      "passes": true
+    },
+    {
+      "foreground": "#a9a9b3",
+      "background": "#1b1b20",
+      "ratio": 7.362266041,
+      "passes": true
+    },
+    {
+      "foreground": "#b91c1c",
+      "background": "#ffffff",
+      "ratio": 6.470044715,
+      "passes": true
+    },
+    {
+      "foreground": "#f87171",
+      "background": "#1b1b20",
+      "ratio": 6.201268179,
+      "passes": true
+    },
+    {
+      "foreground": "#ff0000",
+      "background": "#00ff00",
+      "ratio": 2.913937548,
+      "passes": false
+    },
+    {
+      "foreground": "#0000ff",
+      "background": "#ffffff",
+      "ratio": 8.592471358,
+      "passes": true
+    },
+    {
+      "foreground": "#808080",
+      "background": "#ffffff",
+      "ratio": 3.949439648,
+      "passes": false
+    },
+    {
+      "foreground": "#595959",
+      "background": "#ffffff",
+      "ratio": 7.004729208,
+      "passes": true
+    },
+    {
+      "foreground": "#e4e4e7",
+      "background": "#ffffff",
+      "ratio": 1.268877465,
+      "passes": false
+    }
+  ],
+  "blocks": [
+    {
+      "name": "the default kit passes every block",
+      "tokens": {},
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          },
+          {
+            "id": "b1",
+            "type": "button",
+            "label": "A",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "button",
+            "label": "B",
+            "style": "secondary",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b3",
+            "type": "button",
+            "label": "C",
+            "style": "text",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b4",
+            "type": "button",
+            "label": "D",
+            "style": "danger",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "p2",
+            "type": "text",
+            "text": "muted",
+            "color": "brand.text_muted"
+          },
+          {
+            "id": "d1",
+            "type": "divider"
+          },
+          {
+            "id": "c0",
+            "type": "close"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "text at 4.49:1 in the light set blocks",
+      "tokens": {
+        "brand.text": {
+          "light": "#333333",
+          "dark": "#f4f4f5"
+        },
+        "brand.surface": {
+          "light": "#9a9a9a",
+          "dark": "#1b1b20"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          }
+        ]
+      },
+      "problems": [
+        "t1",
+        "p1"
+      ]
+    },
+    {
+      "name": "text at 4.5:1 in the light set passes",
+      "tokens": {
+        "brand.text": {
+          "light": "#282828",
+          "dark": "#f4f4f5"
+        },
+        "brand.surface": {
+          "light": "#8e8e8e",
+          "dark": "#1b1b20"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "text at 4.49:1 in the dark set blocks",
+      "tokens": {
+        "brand.text": {
+          "light": "#18181b",
+          "dark": "#9a9a9a"
+        },
+        "brand.surface": {
+          "light": "#ffffff",
+          "dark": "#333333"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          }
+        ]
+      },
+      "problems": [
+        "t1",
+        "p1"
+      ]
+    },
+    {
+      "name": "a primary button at 4.49:1 blocks only the primary button",
+      "tokens": {
+        "brand.on_primary": {
+          "light": "#333333",
+          "dark": "#0e1530"
+        },
+        "brand.primary": {
+          "light": "#9a9a9a",
+          "dark": "#8ea6ff"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          },
+          {
+            "id": "b1",
+            "type": "button",
+            "label": "A",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "button",
+            "label": "B",
+            "style": "secondary",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b3",
+            "type": "button",
+            "label": "C",
+            "style": "text",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b4",
+            "type": "button",
+            "label": "D",
+            "style": "danger",
+            "action": {
+              "type": "dismiss"
+            }
+          }
+        ]
+      },
+      "problems": [
+        "b1"
+      ]
+    },
+    {
+      "name": "a danger button at 4.49:1 in the dark set blocks only the danger button",
+      "tokens": {
+        "brand.on_danger": {
+          "light": "#ffffff",
+          "dark": "#333333"
+        },
+        "brand.danger": {
+          "light": "#b91c1c",
+          "dark": "#9a9a9a"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          },
+          {
+            "id": "b1",
+            "type": "button",
+            "label": "A",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "button",
+            "label": "B",
+            "style": "secondary",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b3",
+            "type": "button",
+            "label": "C",
+            "style": "text",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b4",
+            "type": "button",
+            "label": "D",
+            "style": "danger",
+            "action": {
+              "type": "dismiss"
+            }
+          }
+        ]
+      },
+      "problems": [
+        "b4"
+      ]
+    },
+    {
+      "name": "secondary and text buttons follow the text colour",
+      "tokens": {
+        "brand.text": {
+          "light": "#333333",
+          "dark": "#f4f4f5"
+        },
+        "brand.surface": {
+          "light": "#9a9a9a",
+          "dark": "#1b1b20"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          },
+          {
+            "id": "b1",
+            "type": "button",
+            "label": "A",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "button",
+            "label": "B",
+            "style": "secondary",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b3",
+            "type": "button",
+            "label": "C",
+            "style": "text",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b4",
+            "type": "button",
+            "label": "D",
+            "style": "danger",
+            "action": {
+              "type": "dismiss"
+            }
+          }
+        ]
+      },
+      "problems": [
+        "t1",
+        "p1",
+        "b2",
+        "b3"
+      ]
+    },
+    {
+      "name": "the background of the style is the surface of the text",
+      "tokens": {
+        "brand.background": {
+          "light": "#f7f7f8",
+          "dark": "#c8c8c8"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T"
+          },
+          {
+            "id": "p1",
+            "type": "text",
+            "text": "P",
+            "color": "brand.text"
+          },
+          {
+            "id": "b1",
+            "type": "button",
+            "label": "A",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "button",
+            "label": "B",
+            "style": "secondary",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b3",
+            "type": "button",
+            "label": "C",
+            "style": "text",
+            "action": {
+              "type": "dismiss"
+            }
+          },
+          {
+            "id": "b4",
+            "type": "button",
+            "label": "D",
+            "style": "danger",
+            "action": {
+              "type": "dismiss"
+            }
+          }
+        ],
+        "style": {
+          "background": "brand.background"
+        }
+      },
+      "problems": [
+        "t1",
+        "p1",
+        "b2",
+        "b3"
+      ]
+    },
+    {
+      "name": "a colour token of a block replaces the text colour",
+      "tokens": {},
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "t1",
+            "type": "title",
+            "text": "T",
+            "color": "brand.border"
+          },
+          {
+            "id": "t2",
+            "type": "title",
+            "text": "T",
+            "color": "brand.text_muted"
+          }
+        ]
+      },
+      "problems": [
+        "t1"
+      ]
+    },
+    {
+      "name": "blocks inside columns and button groups are checked",
+      "tokens": {
+        "brand.on_primary": {
+          "light": "#ffffff",
+          "dark": "#ffffff"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "c1",
+            "type": "columns",
+            "columns": [
+              [
+                {
+                  "id": "t1",
+                  "type": "title",
+                  "text": "T",
+                  "color": "brand.border"
+                }
+              ],
+              [
+                {
+                  "id": "p1",
+                  "type": "text",
+                  "text": "P"
+                }
+              ]
+            ]
+          },
+          {
+            "id": "g1",
+            "type": "button_group",
+            "buttons": [
+              {
+                "id": "b1",
+                "type": "button",
+                "label": "A",
+                "action": {
+                  "type": "dismiss"
+                }
+              },
+              {
+                "id": "b2",
+                "type": "button",
+                "label": "B",
+                "style": "danger",
+                "action": {
+                  "type": "dismiss"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "problems": [
+        "t1",
+        "b1"
+      ]
+    },
+    {
+      "name": "blocks without text are not checked",
+      "tokens": {
+        "brand.text": {
+          "light": "#ffffff",
+          "dark": "#1b1b20"
+        }
+      },
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "i1",
+            "type": "image",
+            "asset_id": "a",
+            "alt": "x"
+          },
+          {
+            "id": "d1",
+            "type": "divider",
+            "color": "brand.surface"
+          },
+          {
+            "id": "s1",
+            "type": "spacer"
+          },
+          {
+            "id": "c0",
+            "type": "close"
+          }
+        ]
+      },
+      "problems": []
+    },
+    {
+      "name": "every failing block is listed in reading order",
+      "tokens": {},
+      "document": {
+        "schema": 1,
+        "format": "modal",
+        "blocks": [
+          {
+            "id": "z1",
+            "type": "text",
+            "text": "Z",
+            "color": "brand.border"
+          },
+          {
+            "id": "a1",
+            "type": "title",
+            "text": "A",
+            "color": "brand.border"
+          },
+          {
+            "id": "m1",
+            "type": "text",
+            "text": "M"
+          }
+        ]
+      },
+      "problems": [
+        "z1",
+        "a1"
+      ]
+    }
+  ]
+}

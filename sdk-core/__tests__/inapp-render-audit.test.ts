@@ -6,8 +6,9 @@ import * as fs from 'fs'
 import * as path from 'path'
 import { auditDocument, blockContrastProblems, contrastRatio, publishProblems, suggestPassingColor } from '../src/inapp-render'
 import type { BundleKit, InAppDocument } from '../src/inapp/types'
+import { shared } from './helpers/shared'
 
-const TESTDATA = path.join(__dirname, '..', '..', 'backend', 'internal', 'pkg', 'inappschema', 'testdata')
+const TESTDATA = shared('inappschema')
 const CONTRAST = JSON.parse(fs.readFileSync(path.join(TESTDATA, 'contrast.json'), 'utf8'))
 const CASES = JSON.parse(fs.readFileSync(path.join(TESTDATA, 'cases.json'), 'utf8'))
 

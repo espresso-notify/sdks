@@ -62,8 +62,11 @@ export interface InAppStore {
   isReady(item: BundleItem): Promise<boolean>
   /** logout and identify(null): erases the bundle, the state, the grants and the queued events of that person; the anonymous cache stays. */
   eraseUser(externalId: string): Promise<void>
-  /** A change of project key: erases every person's partition, keeps the anonymous one. */
-  eraseUsers(): Promise<void>
+  /**
+   * A change of project key or a switch of person: erases every person's partition but the one of `keepExternalId`, keeps the anonymous one.
+   * It also finds what an earlier page or run left in the storage.
+   */
+  eraseUsers(keepExternalId?: string): Promise<void>
   /** Erases the whole cache of the project (forget the device). */
   eraseAll(): Promise<void>
 }
@@ -211,10 +214,12 @@ export function createInAppStore(opts: InAppStoreOptions): InAppStore {
       const raw = await storage.get(indexKey)
       if (!raw) return
       try {
-        const parsed = JSON.parse(raw)
-        if (parsed && typeof parsed === 'object') index = { partitions: parsed.partitions || {}, resources: parsed.resources || [] }
+        // Added to what this run already holds: another page may have written since, and an erase must find everything.
+        const parsed = JSON.parse(raw) as Partial<Index>
+        for (const [partition, keys] of Object.entries(parsed.partitions || {})) index.partitions[partition] = Array.from(new Set([...(index.partitions[partition] || []), ...keys]))
+        index.resources = Array.from(new Set([...index.resources, ...(parsed.resources || [])]))
       } catch {
-        index = { partitions: {}, resources: [] }
+        /* a damaged index names nothing */
       }
     },
     partitionOf: (externalId) => (externalId ? 'u' + sha256Hex(externalId).slice(0, 16) : ANON_PARTITION),
@@ -378,8 +383,10 @@ export function createInAppStore(opts: InAppStoreOptions): InAppStore {
     async eraseUser(externalId) {
       await dropPartition(store.partitionOf(externalId))
     },
-    async eraseUsers() {
-      for (const partition of Object.keys(index.partitions)) if (partition !== ANON_PARTITION) await dropPartition(partition)
+    async eraseUsers(keepExternalId) {
+      await store.init()
+      const keep = keepExternalId ? store.partitionOf(keepExternalId) : ANON_PARTITION
+      for (const partition of Object.keys(index.partitions)) if (partition !== ANON_PARTITION && partition !== keep) await dropPartition(partition)
     },
     async eraseAll() {
       for (const partition of Object.keys(index.partitions)) await dropPartition(partition)

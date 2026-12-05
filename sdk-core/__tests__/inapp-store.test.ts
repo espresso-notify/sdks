@@ -269,6 +269,19 @@ describe('InAppStore partitions (IAM-12.5)', () => {
     expect((await store.restore(ANON_PARTITION))?.etag).toBe('e-anon')
   })
 
+  it('a switch of person erases every other person, also from a store that has not read the cache yet', async () => {
+    const { make, userA, userB, raw, a } = await filled()
+    const reloaded = make()
+    await reloaded.eraseUsers('user-b')
+    expect(Array.from(raw.keys()).filter((k) => k.includes('.p.' + userA + '.'))).toEqual([])
+    expect((await reloaded.restore(userB))?.etag).toBe('e-' + userB)
+    expect((await reloaded.restore(ANON_PARTITION))?.etag).toBe('e-anon')
+    // the index it wrote back still names the resources the others use
+    const next = make()
+    await next.init()
+    expect(await next.isReady(a.item)).toBe(true)
+  })
+
   it('erase-all clears the anonymous partition and the resources too', async () => {
     const { store, a } = await filled()
     await store.eraseAll()

@@ -1,0 +1,612 @@
+{
+ "_comment": "Shared by the in-app core (sdk-core, matchUrlRule) and the dashboard test of a URL rule: every case must give `match`. Cases combine include (or) and exclude (wins).",
+ "cases": [
+  {
+   "name": "pattern id matches a number",
+   "url": "https://shop.example.com/products/42",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "pattern id matches a trailing slash",
+   "url": "https://shop.example.com/products/42/",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "pattern id does not match the parent",
+   "url": "https://shop.example.com/products",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "pattern id does not match a deeper path",
+   "url": "https://shop.example.com/products/42/reviews",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "star matches several segments",
+   "url": "https://example.com/docs/a/b/c",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/docs/*"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "star matches zero segments",
+   "url": "https://example.com/docs",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/docs/*"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "star does not match a sibling prefix",
+   "url": "https://example.com/documents",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/docs/*"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "star in the middle",
+   "url": "https://example.com/a/x/y/c",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/a/*/c"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "star in the middle needs the end",
+   "url": "https://example.com/a/x/y/d",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/a/*/c"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "star alone matches the root",
+   "url": "https://example.com/",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/*"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "language token",
+   "url": "https://example.com/pt/pricing",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/:lang/pricing"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "language token needs the segment",
+   "url": "https://example.com/pricing",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/:lang/pricing"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "language token is one segment only",
+   "url": "https://example.com/pt/en/pricing",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/:lang/pricing"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "pattern is case sensitive",
+   "url": "https://example.com/products/1",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/Products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "token does not match an empty segment",
+   "url": "https://example.com/products//",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "root pattern matches the root",
+   "url": "https://example.com",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "root pattern does not match a path",
+   "url": "https://example.com/a",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "pattern ignores the query string",
+   "url": "https://example.com/products/42?ref=a",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "pattern on a relative address",
+   "url": "/products/42?x=1",
+   "include": [
+    {
+     "part": "path",
+     "op": "pattern",
+     "value": "/products/:id"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "path equals ignores one trailing slash",
+   "url": "https://example.com/cart/",
+   "include": [
+    {
+     "part": "path",
+     "op": "equals",
+     "value": "/cart"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "path equals is exact otherwise",
+   "url": "https://example.com/cart/items",
+   "include": [
+    {
+     "part": "path",
+     "op": "equals",
+     "value": "/cart"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "path starts_with",
+   "url": "https://example.com/blog/post-1",
+   "include": [
+    {
+     "part": "path",
+     "op": "starts_with",
+     "value": "/blog"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "path contains",
+   "url": "https://example.com/a/checkout/b",
+   "include": [
+    {
+     "part": "path",
+     "op": "contains",
+     "value": "checkout"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "exclude wins over include",
+   "url": "https://example.com/products/checkout",
+   "include": [
+    {
+     "part": "path",
+     "op": "starts_with",
+     "value": "/products"
+    }
+   ],
+   "exclude": [
+    {
+     "part": "path",
+     "op": "equals",
+     "value": "/products/checkout"
+    }
+   ],
+   "match": false
+  },
+  {
+   "name": "include still matches when the exclude does not",
+   "url": "https://example.com/products/9",
+   "include": [
+    {
+     "part": "path",
+     "op": "starts_with",
+     "value": "/products"
+    }
+   ],
+   "exclude": [
+    {
+     "part": "path",
+     "op": "equals",
+     "value": "/products/checkout"
+    }
+   ],
+   "match": true
+  },
+  {
+   "name": "exclude by domain",
+   "url": "https://staging.example.com/home",
+   "include": [
+    {
+     "part": "url",
+     "op": "contains",
+     "value": "example"
+    }
+   ],
+   "exclude": [
+    {
+     "part": "domain",
+     "op": "equals",
+     "value": "staging.example.com"
+    }
+   ],
+   "match": false
+  },
+  {
+   "name": "several includes combine by or",
+   "url": "https://example.com/b",
+   "include": [
+    {
+     "part": "path",
+     "op": "equals",
+     "value": "/a"
+    },
+    {
+     "part": "path",
+     "op": "equals",
+     "value": "/b"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "no include never matches",
+   "url": "https://example.com/a",
+   "include": [],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "domain equals ignores case",
+   "url": "https://Shop.Example.com/x",
+   "include": [
+    {
+     "part": "domain",
+     "op": "equals",
+     "value": "shop.example.com"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "domain equals ignores the port",
+   "url": "http://localhost:3000/x",
+   "include": [
+    {
+     "part": "domain",
+     "op": "equals",
+     "value": "localhost"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "domain ignores the user part",
+   "url": "https://user:pw@example.com/x",
+   "include": [
+    {
+     "part": "domain",
+     "op": "equals",
+     "value": "example.com"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "domain contains",
+   "url": "https://app.example.com/x",
+   "include": [
+    {
+     "part": "domain",
+     "op": "contains",
+     "value": "example"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "hash equals",
+   "url": "https://example.com/p#pricing",
+   "include": [
+    {
+     "part": "hash",
+     "op": "equals",
+     "value": "pricing"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "hash value may carry the hash sign",
+   "url": "https://example.com/p#pricing",
+   "include": [
+    {
+     "part": "hash",
+     "op": "equals",
+     "value": "#pricing"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "hash starts_with",
+   "url": "https://example.com/p#faq-3",
+   "include": [
+    {
+     "part": "hash",
+     "op": "starts_with",
+     "value": "faq"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "no hash never equals a value",
+   "url": "https://example.com/p",
+   "include": [
+    {
+     "part": "hash",
+     "op": "equals",
+     "value": "pricing"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "query equals",
+   "url": "https://example.com/?utm_source=email",
+   "include": [
+    {
+     "part": "query",
+     "op": "equals",
+     "value": "email",
+     "param": "utm_source"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "query equals needs the value",
+   "url": "https://example.com/?utm_source=ads",
+   "include": [
+    {
+     "part": "query",
+     "op": "equals",
+     "value": "email",
+     "param": "utm_source"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "missing query parameter never matches",
+   "url": "https://example.com/",
+   "include": [
+    {
+     "part": "query",
+     "op": "equals",
+     "value": "email",
+     "param": "utm_source"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "query value is decoded",
+   "url": "https://example.com/?q=caf%C3%A9",
+   "include": [
+    {
+     "part": "query",
+     "op": "equals",
+     "value": "café",
+     "param": "q"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "query contains",
+   "url": "https://example.com/?ref=newsletter-nov",
+   "include": [
+    {
+     "part": "query",
+     "op": "contains",
+     "value": "newsletter",
+     "param": "ref"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "url equals ignores one trailing slash",
+   "url": "https://example.com/",
+   "include": [
+    {
+     "part": "url",
+     "op": "equals",
+     "value": "https://example.com"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "url equals is exact with a query",
+   "url": "https://example.com/?a=1",
+   "include": [
+    {
+     "part": "url",
+     "op": "equals",
+     "value": "https://example.com/"
+    }
+   ],
+   "exclude": [],
+   "match": false
+  },
+  {
+   "name": "url starts_with",
+   "url": "https://example.com/shop/shoes",
+   "include": [
+    {
+     "part": "url",
+     "op": "starts_with",
+     "value": "https://example.com/shop"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  },
+  {
+   "name": "url contains",
+   "url": "https://example.com/shop?x=1",
+   "include": [
+    {
+     "part": "url",
+     "op": "contains",
+     "value": "/shop?"
+    }
+   ],
+   "exclude": [],
+   "match": true
+  }
+ ]
+}

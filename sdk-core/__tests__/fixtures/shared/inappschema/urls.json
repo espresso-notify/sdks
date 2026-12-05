@@ -1,0 +1,553 @@
+{
+ "_comment": "Shared by backend/internal/pkg/inappschema (Go) and the in-app core of the SDKs (TypeScript): URLProblem(url, {link_schemes}, web) must answer 'reason' ('' when 'allowed') for every sample.",
+ "urls": [
+  {
+   "url": "https://example.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "https://example.com/a/b?x=1#top",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "https://sub.example.com:8443/p",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "https://xn--nxasmq6b.example/",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": "punycode host"
+  },
+  {
+   "url": "https://example.com",
+   "web": false,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "myapp://orders/42",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "myapp:orders/42",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": "deep link without //"
+  },
+  {
+   "url": "myapp://orders/42",
+   "web": false,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "other-app+v2.beta://x",
+   "web": true,
+   "link_schemes": [
+    "other-app+v2.beta"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": "scheme with + - and ."
+  },
+  {
+   "url": "/orders/42",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "/",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "/a?b=1#c",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": true,
+   "reason": "",
+   "note": ""
+  },
+  {
+   "url": "http://example.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_http",
+   "note": ""
+  },
+  {
+   "url": "javascript:alert(1)",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_javascript",
+   "note": ""
+  },
+  {
+   "url": "data:text/html,<b>x</b>",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_data",
+   "note": ""
+  },
+  {
+   "url": "file:///etc/passwd",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_file",
+   "note": ""
+  },
+  {
+   "url": "intent://scan/#Intent;scheme=zxing;end",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_intent",
+   "note": ""
+  },
+  {
+   "url": "vbscript:msgbox(1)",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_not_allowed",
+   "note": ""
+  },
+  {
+   "url": "blob:https://example.com/uuid",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_not_allowed",
+   "note": ""
+  },
+  {
+   "url": "ftp://example.com/a",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_not_allowed",
+   "note": ""
+  },
+  {
+   "url": "javascript:alert(1)",
+   "web": true,
+   "link_schemes": [
+    "javascript"
+   ],
+   "allowed": false,
+   "reason": "scheme_javascript",
+   "note": "the kit cannot allow it"
+  },
+  {
+   "url": "http://example.com",
+   "web": true,
+   "link_schemes": [
+    "http"
+   ],
+   "allowed": false,
+   "reason": "scheme_http",
+   "note": "the kit cannot allow it"
+  },
+  {
+   "url": "unknown://x",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_not_allowed",
+   "note": ""
+  },
+  {
+   "url": "myapp://x",
+   "web": true,
+   "link_schemes": [],
+   "allowed": false,
+   "reason": "scheme_not_allowed",
+   "note": "the kit lists no scheme"
+  },
+  {
+   "url": "myapp://x",
+   "web": true,
+   "link_schemes": [
+    "other"
+   ],
+   "allowed": false,
+   "reason": "scheme_not_allowed",
+   "note": ""
+  },
+  {
+   "url": "JaVaScRiPt:alert(1)",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_uppercase",
+   "note": ""
+  },
+  {
+   "url": "HTTPS://example.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_uppercase",
+   "note": ""
+  },
+  {
+   "url": "Myapp://x",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_uppercase",
+   "note": ""
+  },
+  {
+   "url": "\tjavascript:alert(1)",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "control_char",
+   "note": ""
+  },
+  {
+   "url": "java\nscript:alert(1)",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "control_char",
+   "note": ""
+  },
+  {
+   "url": "java\rscript:alert(1)",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "control_char",
+   "note": ""
+  },
+  {
+   "url": "https://exa\u0000mple.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "control_char",
+   "note": ""
+  },
+  {
+   "url": "https://example.com/",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "control_char",
+   "note": ""
+  },
+  {
+   "url": "https://example.com/",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "control_char",
+   "note": ""
+  },
+  {
+   "url": " https://example.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "space",
+   "note": ""
+  },
+  {
+   "url": "https://example.com/a b",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "space",
+   "note": ""
+  },
+  {
+   "url": "https://example.com /",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "space",
+   "note": "non-breaking space"
+  },
+  {
+   "url": "https://example.com /",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "space",
+   "note": "line separator"
+  },
+  {
+   "url": "",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "empty",
+   "note": ""
+  },
+  {
+   "url": "//evil.com/x",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "protocol_relative",
+   "note": ""
+  },
+  {
+   "url": "//evil.com",
+   "web": false,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "protocol_relative",
+   "note": ""
+  },
+  {
+   "url": "/\\evil.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "backslash",
+   "note": "a browser reads /\\ as //"
+  },
+  {
+   "url": "https:\\\\example.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "backslash",
+   "note": ""
+  },
+  {
+   "url": "/orders/42",
+   "web": false,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "relative_not_allowed",
+   "note": ""
+  },
+  {
+   "url": "orders/42",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_missing",
+   "note": ""
+  },
+  {
+   "url": "example.com/x",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_missing",
+   "note": ""
+  },
+  {
+   "url": "1https://x",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_missing",
+   "note": ""
+  },
+  {
+   "url": ":https",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "scheme_missing",
+   "note": ""
+  },
+  {
+   "url": "ht tp://x",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "space",
+   "note": ""
+  },
+  {
+   "url": "https:example.com",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "host_missing",
+   "note": ""
+  },
+  {
+   "url": "https://",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "host_missing",
+   "note": ""
+  },
+  {
+   "url": "https:///path",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "host_missing",
+   "note": ""
+  },
+  {
+   "url": "https://?q=1",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "host_missing",
+   "note": ""
+  },
+  {
+   "url": "myapp:",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "deep_link_empty",
+   "note": ""
+  },
+  {
+   "url": "myapp://",
+   "web": true,
+   "link_schemes": [
+    "myapp"
+   ],
+   "allowed": false,
+   "reason": "deep_link_empty",
+   "note": ""
+  }
+ ]
+}

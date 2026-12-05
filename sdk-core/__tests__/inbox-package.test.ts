@@ -27,8 +27,8 @@ import { FakeClock, FakeServer } from './helpers/fakes'
 import { FakeInboxApi } from './helpers/inboxApi'
 
 describe('the exports of @espresso-notify/core/inbox', () => {
-  it('has the client factory and the error class at run time and nothing else', () => {
-    expect(Object.keys(inbox).sort()).toEqual(['InboxError', 'createInboxClient'])
+  it('has the client factory, the erase of the stored inbox and the error class at run time and nothing else', () => {
+    expect(Object.keys(inbox).sort()).toEqual(['InboxError', 'createInboxClient', 'eraseInboxStorage'])
   })
 
   it('the types cover the whole API: a program that uses every member of the contract compiles', () => {
