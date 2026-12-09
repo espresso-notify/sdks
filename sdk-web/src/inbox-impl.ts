@@ -26,6 +26,15 @@ export function createInboxImpl(options: WebInboxOptions): WebInbox {
     local = null;
   }
   const BroadcastChannelCtor = win && (win as unknown as { BroadcastChannel?: new (name: string) => never }).BroadcastChannel;
+  // The person the inbox was given last. `setUser(null)` is a sign out and erases what is stored, so it goes only after a person: a page that has
+  // identified nobody yet (a session still loading) says nothing.
+  let given = user() ?? null;
+  const follow = (): void => {
+    const next = user() ?? null;
+    if (next === null && given === null) return;
+    given = next;
+    client.setUser(next);
+  };
   const client: InboxClient = createInboxClient({
     baseUrl: options.apiUrl,
     projectKey: c.projectId,
@@ -41,7 +50,7 @@ export function createInboxImpl(options: WebInboxOptions): WebInbox {
         return fresh;
       },
     },
-    user: user() ?? null,
+    user: given,
     storage: local ? createStorageAdapter(local) : undefined,
     broadcast: BroadcastChannelCtor ? (name) => new BroadcastChannelCtor(name) : undefined,
     headers: { "X-Espresso-SDK": `web/${options.version}` },
@@ -73,7 +82,7 @@ export function createInboxImpl(options: WebInboxOptions): WebInbox {
   const api: Record<string, unknown> = { subscribe: client.subscribe, getSnapshot: client.getSnapshot };
   for (const name of CALLS) {
     api[name] = async (...args: unknown[]) => {
-      client.setUser(user() ?? null);
+      follow();
       try {
         return await (client as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[name](...args);
       } catch (error) {
@@ -83,5 +92,5 @@ export function createInboxImpl(options: WebInboxOptions): WebInbox {
       }
     };
   }
-  return { api: api as unknown as InboxApi, userChanged: () => client.setUser(user() ?? null) };
+  return { api: api as unknown as InboxApi, userChanged: follow };
 }

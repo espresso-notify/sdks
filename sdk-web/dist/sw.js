@@ -371,7 +371,7 @@ async function resubscribe(event) {
                 auth: (_g = json.keys) === null || _g === void 0 ? void 0 : _g.auth,
                 timezone,
                 vapid_public_key: key || undefined,
-                replaces_endpoint: toReplace && toReplace !== json.endpoint ? toReplace : undefined,
+                replaces_endpoint: toReplace && toReplace !== json.endpoint && toReplace !== state.unlinkPending ? toReplace : undefined,
             }),
         });
         if (!res.ok)

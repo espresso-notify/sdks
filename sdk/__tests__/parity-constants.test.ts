@@ -32,7 +32,16 @@ describe('the constants of rn', () => {
       'consent.buffer_events',
       'action_id.max_length',
       'gesture_events',
+      'silent_push.queue_max',
+      'silent_push.queue_ttl_ms',
     ])
+  })
+})
+
+describe('silent push queue (silent_push.queue_max, silent_push.queue_ttl_ms)', () => {
+  it('reads the shared numbers of the queue that waits for the first listener', () => {
+    expect(effective('silent_push.queue_max', 'rn')).toBe(10)
+    expect(effective('silent_push.queue_ttl_ms', 'rn')).toBe(60000)
   })
 })
 

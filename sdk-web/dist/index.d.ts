@@ -96,12 +96,20 @@ export declare class WebPushClient {
     private appVersion;
     private registration;
     private subscription;
+    private sentTimeZone;
+    private zoneTimer;
+    private zoneWatching;
     private tracker;
     private identityTokens;
     private identifiedExternalId;
+    private heldIdentity;
     private inAppController;
     private inAppCredential;
     private readonly inAppAutoStart;
+    private readonly state;
+    private identityGeneration;
+    private readonly eventsOnWire;
+    private unlinking;
     constructor(options: WebPushClientOptions);
     /**
      * The in-app messages of this page: `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`,
@@ -136,7 +144,9 @@ export declare class WebPushClient {
     trySubscribe(options?: SubscribeOptions): Promise<SubscribeResult>;
     /** Subscribes this browser. Resolves `false` when the browser has no service worker and throws on any other failure. */
     subscribe(options?: SubscribeOptions): Promise<boolean>;
+    private sendHeldIdentity;
     private register;
+    private rememberEndpoint;
     private currentVapidKey;
     private keyOf;
     private sameKey;
@@ -149,11 +159,25 @@ export declare class WebPushClient {
      * `identityToken` is a JWT (ES256) signed by YOUR backend for this user. Send it when the project verifies
      * identities. When the API answers 401 `identity_token_expired` and the client has an `identityTokenProvider`,
      * the client asks it for a new token once and repeats the call once; the token is kept in memory only.
+     *
+     * A switch of user fails closed. When the browser's subscription is linked to another user and this call fails, the
+     * page forgets that user and the subscription is deleted at Espresso Notify, so it receives nothing of them. The
+     * browser keeps its subscription and permission: the next `identify` or `subscribe` that works sends it again,
+     * with no prompt. The error of the call is thrown as usual.
      */
     identify(externalId: string, options?: IdentifyOptions): Promise<void>;
+    private userFingerprint;
+    private subscriptionOfOtherUser;
+    private startSwitch;
+    private failSwitch;
+    private retryUnlink;
+    private deleteMarked;
+    private onWire;
     updateMetadata(metadata: Record<string, unknown>): Promise<void>;
     private postSubscription;
     private postSubscriptionRaw;
+    private watchTimeZone;
+    private checkTimeZone;
     private request;
     unsubscribe(): Promise<void>;
     /**

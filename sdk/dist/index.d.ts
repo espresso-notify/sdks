@@ -1,5 +1,5 @@
 import { EspressoNotifyError } from './errors';
-export { EspressoNotifyError, EspressoNotifyHttpError, EspressoNotifySigningError } from './errors';
+export { EspressoNotifyError, EspressoNotifyHttpError, EspressoNotifySigningError, EspressoNotifySignatureDeviceMismatchError, EspressoNotifyUnknownSigningKeyError } from './errors';
 export type { EspressoNotifyErrorCode } from './errors';
 /**
  * Push notification permission status.
@@ -38,6 +38,14 @@ export interface PushProvider {
      * The hook surfaces it as its `error` instead of registering without a token.
      */
     readonly lastError?: EspressoNotifyError | null;
+    /**
+     * A push token the provider can hand out instead of `refused`, after the server refused a registration of `refused`
+     * with 403 `signature_device_mismatch` (a row of another device id holds it). The provider drops what it can (the
+     * token of the installation) and reads the token again; it returns `null` when it cannot drop it, when the token it
+     * reads is the same one or when it cannot read one. The client registers again once, and only with a different
+     * token. Optional: without it the client stops with the typed error.
+     */
+    renewToken?(refused: string): Promise<PushProviderToken | null>;
 }
 /**
  * ExpoPushProvider — PushProvider backed by expo-notifications.
@@ -59,6 +67,8 @@ export declare class ExpoPushProvider implements PushProvider {
     lastError: EspressoNotifyError | null;
     /** The last Expo push token this provider handed out; a rotation event delivers only a different one. */
     private _lastExpoToken;
+    /** The last device token this provider handed out in the 'device' strategy; an event with the same one is an echo. */
+    private _lastDeviceToken;
     constructor(options?: {
         tokenStrategy?: 'expo' | 'device';
         expoProjectId?: string;
@@ -71,10 +81,21 @@ export declare class ExpoPushProvider implements PushProvider {
     requestPermissions(): Promise<PermissionStatus>;
     getToken(): Promise<PushProviderToken | null>;
     /**
-     * The Expo push token, asked again after the device token rotated. `null` when it did not change, when the EAS
-     * project id is missing or when Expo does not answer (the next rotation event or the next start tries again).
+     * A token other than `refused`, or `null`. `getToken` alone gives the same token back for the same install, so
+     * expo-notifications is first asked to drop it (`unregisterForNotificationsAsync`: on Android it deletes the FCM
+     * token; on iOS it only unregisters for remote notifications, after which APNs usually gives the same token back and
+     * the Expo token follows the installation). The token is then read again and counts only when it differs. `null` when
+     * the module has no `unregisterForNotificationsAsync`, when it throws, or when the token did not change.
      */
-    private _changedExpoToken;
+    renewToken(refused: string): Promise<PushProviderToken | null>;
+    /**
+     * The Expo push token of `device`, the device token that a rotation event delivered. `device` is handed to
+     * expo-notifications, which then does not read the device token itself. That read is what must never happen here:
+     * expo-notifications emits the token event again after every read, so a listener that reads (with
+     * `getDevicePushTokenAsync`, or `getExpoPushTokenAsync` without `devicePushToken`) sets off its own event for ever.
+     * `null` when the EAS project id is missing or when Expo does not answer.
+     */
+    private _expoTokenFor;
     onTokenRefresh(cb: (token: PushProviderToken) => void): () => void;
     getPermissionStatus(): Promise<PermissionStatus>;
 }
@@ -127,6 +148,10 @@ export interface PushUser {
     deviceId?: string;
     appVersion?: string;
     osVersion?: string;
+    /** The brand of the device (`Samsung`), auto-collected when the app has `expo-device`. */
+    deviceBrand?: string;
+    /** The model of the device (`Galaxy S23`), auto-collected when the app has `expo-device`. */
+    deviceModel?: string;
     user?: {
         name: string;
         externalId: string;
@@ -164,6 +189,8 @@ export interface DeviceInfoAdapter {
         meta: Record<string, string>;
         appVersion?: string;
         osVersion?: string;
+        deviceBrand?: string;
+        deviceModel?: string;
     };
 }
 /**
@@ -176,6 +203,9 @@ export interface CategoryDef {
         buttonTitle: string;
         opensAppToForeground?: boolean;
         isDestructive?: boolean;
+        input?: boolean;
+        inputButtonTitle?: string;
+        inputPlaceholder?: string;
     }>;
 }
 /**
@@ -208,6 +238,18 @@ export interface DisplayAdapter {
     onDismissed(cb: (info: {
         notificationId?: string | number;
     }) => void): () => void;
+    /** Subscribe to silent pushes (data only, no title and no body). Optional: an adapter without it never reports one. */
+    onSilent?(cb: (event: SilentPushEvent) => void): () => void;
+    /**
+     * Sets the number on the app icon (0 clears it). Optional: an adapter without it leaves `devices.setBadgeCount` and
+     * `clearBadgeOnOpen` with nothing to do. Resolves to whether the platform took the number.
+     */
+    setBadgeCount?(count: number): Promise<boolean>;
+    /**
+     * Removes the delivered notifications that carry an Espresso Notify id, and only those (`clearNotificationsOnOpen`).
+     * Optional, like `setBadgeCount`.
+     */
+    dismissDelivered?(): Promise<void>;
     /** Whether this adapter can register notification categories in the current env. */
     supportsCategories(): boolean;
     /** Register notification categories on the device. */
@@ -226,6 +268,7 @@ export interface OpenedInfo {
     coldStart?: boolean;
     /** True for the dismiss action: tracked as before, but not a tap for the app. */
     dismissed?: boolean;
+    replyText?: string;
     category?: string;
 }
 /**
@@ -240,6 +283,7 @@ export interface NotificationOpenedEvent {
     url?: string;
     /** The id of the action button that was tapped; `undefined` for a tap on the notification itself. */
     actionId?: string;
+    replyText?: string;
 }
 export type NotificationOpenedHandler = (event: NotificationOpenedEvent) => void | Promise<void>;
 /**
@@ -374,8 +418,9 @@ export declare class AsyncStorageKeyStore implements KeyStore {
     removeItem(key: string): Promise<void>;
 }
 /**
- * Every key the SDK writes to the storage of the app. `wipeLocalData` deletes each of them (the test enumerates this
- * constant, so a key added here without a deletion fails it). A value that ends in `.` is a prefix: the real key
+ * Every key the SDK writes to the storage of the app. `wipeLocalData` deletes each of them, the install id and the public
+ * key of request signing once the server confirmed the erase (the test enumerates this constant, so a key added here
+ * without a deletion fails it). A value that ends in `.` is a prefix: the real key
  * follows it (the offline queue adds the project id, the device id and the chunk number).
  * @internal
  */
@@ -384,6 +429,8 @@ export declare const RN_STORAGE_KEYS: {
     readonly signingPublicKey: "espresso.signingPublicKey";
     readonly eventQueue: "espresso.eventQueue.";
     readonly registration: "espresso.registration.";
+    readonly linkedUser: "espresso.linkedUser.";
+    readonly unlinkPending: "espresso.unlinkPending.";
     readonly consent: "espresso.consent";
     readonly inApp: "esp.inapp.";
 };
@@ -448,6 +495,14 @@ export interface AttestationProvider {
      * Returns the provider-specific material the backend's /v1/attest/verify needs.
      */
     attest(challenge: string): Promise<AttestationResult>;
+    /**
+     * Optional. The same flow with the proof bound to this device and its signing key: `clientData` is the challenge,
+     * the device id and the kid of the signing key, one per line, and the provider builds its proof over it instead of
+     * over the challenge alone (App Attest does). `Devices.attest()` calls this when the provider has it and calls
+     * `attest(challenge)` when it does not; a proof built over the challenge alone still verifies, but in a project in
+     * the hard attestation mode it counts toward the per-network limit.
+     */
+    attestBound?(challenge: string, clientData: string): Promise<AttestationResult>;
 }
 /**
  * NullAttestationProvider — no-op provider. `isSupported()` is always false, so
@@ -472,8 +527,10 @@ export declare class NullAttestationProvider implements AttestationProvider {
  * The expected native surface is the one `react-native-ios-appattest` exports:
  *   generateKeys(): Promise<string>                          // → keyId
  *   attestKeys(keyId, challengeHashBase64): Promise<string>  // → base64 CBOR attestation
- * `challengeHashBase64` is the base64 of the SHA-256 of the challenge (Apple's `clientDataHash`); the provider
- * computes it from the UTF-8 bytes of the challenge string, which is what the backend hashes when it verifies.
+ * `challengeHashBase64` is the base64 of the SHA-256 of the client data (Apple's `clientDataHash`); the provider
+ * computes it from the UTF-8 bytes of the client data, which is what the backend hashes when it verifies:
+ * `attestBound()`, which `Devices.attest()` calls, hashes the challenge, the device id and the kid of the signing key,
+ * and `attest()` hashes the challenge alone.
  *
  * `attest()` returns `{ provider: 'apple-appattest', keyId, attestation }`.
  * `isSupported()` is true only when the module resolves AND the platform is iOS.
@@ -488,6 +545,9 @@ export declare class ExpoAppAttestProvider implements AttestationProvider {
     private _resolveModule;
     isSupported(): boolean;
     attest(challenge: string): Promise<AttestationResult>;
+    /** The proof over the challenge, the device id and the kid of the signing key (`Devices.attest()` calls this one). */
+    attestBound(_challenge: string, clientData: string): Promise<AttestationResult>;
+    private _attestOver;
 }
 /**
  * FirebaseAppCheckProvider — Android Play Integrity provider, backed by
@@ -571,6 +631,22 @@ export interface Capabilities {
     pinningActive: boolean;
     /** The native module of the SDK is linked and speaks a contract version this SDK supports, so `'auto'` sends through it. */
     nativeTransport: boolean;
+    /** A client exists (`new PushClient(...)` or `usePush`) and `destroy()` has not run on it. */
+    initialized: boolean;
+    /** The provider of the push tokens, upper case like the native SDKs: `'EXPO'`, `'FCM'` or `'APNS'`. `ClientConfig.provider`, else the one auto-detection picks. */
+    provider: string;
+    /** The client reports opens and dismissals without app code (`ClientConfig.autoTrack`, default true). */
+    autoTrack: boolean;
+    /** The client sends nothing until consent is given (`ClientConfig.requireConsent`). */
+    requireConsent: boolean;
+    /** The app gave consent with `setConsent(true)`; false until then, and without `requireConsent`. */
+    consentGiven: boolean;
+    /** What the SDK writes to the console, in the words of the native SDKs. React Native has no setting for it: always `'WARN'` (warnings and errors). */
+    logLevel: string;
+    /** Request signing is on and a signer is available (`ClientConfig.enableSigning`). */
+    signingEnabled: boolean;
+    /** The version of this package, for example `'0.2.0'`. */
+    sdkVersion: string;
 }
 /**
  * Introspect which native integrations the SDK detected at runtime. Useful for
@@ -640,6 +716,8 @@ declare class NetworkGate {
     /** True once the answers of an earlier run were read (or could not be). */
     get loaded(): boolean;
     get required(): boolean;
+    /** True after `setConsent(true)` (or the answer of an earlier run); never true without `required`. */
+    get consentGiven(): boolean;
     get disabled(): boolean;
     isOpen(): boolean;
     /** Calls `listener` every time the gate goes from closed to open. */
@@ -679,6 +757,11 @@ declare class EventQueue {
     private _loading;
     private _loadedOnce;
     private _chain;
+    /** The events of `send` whose request, or the keeping after its failure, has not ended (`beginSwitch`). */
+    private readonly _sending;
+    private _switch;
+    /** A switch could not read the stored queue: what it holds from before this time is the previous user's. */
+    private _previousBefore;
     /** A `Retry-After` from the server: nothing is sent before this time, a forced flush excepted. */
     private _retryAfterUntil;
     /** The wait of the last failure: the periodic retry does not start before it. */
@@ -690,8 +773,30 @@ declare class EventQueue {
     _storageKey: string, maxItems: number, 
     /** `requireConsent`: while it is closed nothing is sent and the events wait here, at most `CONSENT_BUFFER_EVENTS`. */
     _gate?: NetworkGate | null);
-    /** Sends the event now; keeps it for later when it fails in a way that can pass. Never throws. */
+    /**
+     * Sends the event now; keeps it for later when it fails in a way that can pass. While a switch of user is in flight
+     * the event is only kept, and goes when the switch ends. Never throws.
+     */
     send(path: string, body: Record<string, unknown>, withEventId: boolean): Promise<void>;
+    /** `send` for a report that was made before a switch started (the batcher): it goes now, and a switch waits for it. */
+    sendAsked(path: string, body: Record<string, unknown>, withEventId: boolean): Promise<void>;
+    /**
+     * Starts a switch of user: from this call on, what is reported is kept and not sent. `handOver` gives the queue what
+     * the batcher still held. Resolves once every request already asked has its answer, with the events pending then
+     * recorded as the previous user's, the ones the app waits to give consent for included. Never throws.
+     */
+    beginSwitch(handOver: (take: (path: string, body: Record<string, unknown>) => Promise<void>) => Promise<void>): Promise<void>;
+    /** The one attempt of the previous user's events, while the token is still theirs; `token` is used when the client holds none. */
+    flushPrevious(token?: string): Promise<void>;
+    /** Deletes every event of the previous user that is still here, and counts it as dropped. Never throws. */
+    discardPrevious(): Promise<void>;
+    /** The switch is over: what was kept meanwhile goes. */
+    endSwitch(): void;
+    /** An event reported while a switch is in flight: it is kept, due at once, and never counted as the previous user's. */
+    private _keepForLater;
+    /** A report the batcher still held when a switch started: it joins the queue, due at once. */
+    private _take;
+    private _send;
     /**
      * Keeps an event until the app gives consent: in memory only, never written, and at most `CONSENT_BUFFER_EVENTS` of
      * them (the oldest go first). No request is made. Never throws.
@@ -699,7 +804,10 @@ declare class EventQueue {
     private _hold;
     /** The app gave consent: what waited for it is sent now. Never throws. */
     release(): Promise<void>;
-    /** Keeps an event whose send failed in a way that can pass; `paused`: a Retry-After holds the queue, so no request was made. */
+    /**
+     * Keeps an event whose send failed in a way that can pass; `paused`: no request was made (a Retry-After holds the
+     * queue, or a switch of user is in flight, `during`).
+     */
     private _keepRetry;
     /** The time (ms) until which a `Retry-After` holds every request, or 0. */
     pausedUntil(): number;
@@ -768,6 +876,14 @@ export interface ClientConfig {
      */
     provider?: 'expo' | 'fcm' | 'apns';
     /**
+     * Gets a push token other than `refused` after the server refused a `register` of `refused` with 403
+     * `signature_device_mismatch`, or `null` when there is none. The client then registers again once, and only with a
+     * different token; with `null`, the same token or no function, it stops and `register` rejects with
+     * `EspressoNotifySignatureDeviceMismatchError`. `usePushNotifications` passes the `renewToken` of its provider.
+     * @internal
+     */
+    renewPushToken?: (refused: string) => Promise<PushProviderToken | null>;
+    /**
      * Automatically track open events when the user taps a push notification.
      * Reads `notificationId` from the notification's data payload.
      * Default: true
@@ -796,6 +912,18 @@ export interface ClientConfig {
      * is not opened. Default: none, so nothing opens.
      */
     deepLinkAllowList?: string[];
+    /**
+     * Sets the badge of the app icon to 0 when the app comes to the foreground and when the person taps a notification of
+     * Espresso Notify. Set it to `false` to keep the badge until `devices.clearBadge()` or `devices.setBadgeCount(n)`.
+     *
+     * Default: **true**.
+     */
+    clearBadgeOnOpen?: boolean;
+    /**
+     * Also removes, at the same moments, the delivered notifications the SDK created (the ones that carry an Espresso
+     * Notify id; the notifications of your own app stay). Default: **false**.
+     */
+    clearNotificationsOnOpen?: boolean;
     /**
      * The offline queue: an event the SDK reports (open, click, received, dismissed, conversion, custom event,
      * lifecycle event) and cannot deliver is kept, saved with the store the SDK finds (SecureStore, else AsyncStorage,
@@ -861,8 +989,9 @@ export interface ClientConfig {
      * Enable hardware-bound request signing (#813).
      *
      * When true: generates a per-install ECDSA-P256 key pair (via
-     * `react-native-secure-sign`, optional peer dep), persists it in
-     * `expo-secure-store` (optional peer dep, falls back to memory), and signs
+     * `react-native-secure-sign`, optional peer dep), persists its public key and the device id in
+     * `expo-secure-store` or `@react-native-async-storage/async-storage` (optional peer deps; with neither the SDK signs
+     * nothing, sends no `signing_public_key` and logs one error), and signs
      * every request (all methods) with X-KM-* headers.
      * Also includes `signing_public_key`, `signing_key_type`, and `device_id`
      * in the `register()` payload.
@@ -927,6 +1056,7 @@ export declare class PushClient {
     private _provider?;
     /** All active auto-tracking unsubscribes — cleaned up in destroy(). */
     private _trackingUnsubscribes;
+    private _zoneListening;
     private readonly _transport;
     /** Which stack sends the requests: `'native'` (the native module), `'custom'` (`ClientConfig.transport`) or `'js'` (`fetch`). */
     readonly transportKind: TransportKind;
@@ -939,7 +1069,10 @@ export declare class PushClient {
     /** The last pushes whose dismissal was recorded, so that two listeners of one response record it once. */
     private _dismissedSeen;
     private _responseListening;
+    private _silentListening;
     private readonly _handleDeepLinks;
+    private readonly _clearBadgeOnOpen;
+    private readonly _clearNotificationsOnOpen;
     private readonly _allowList;
     private readonly _queue;
     /** The batcher of the delivery events; there with the offline queue, which keeps what it cannot send. */
@@ -948,6 +1081,12 @@ export declare class PushClient {
     private readonly _wipeStores;
     private _signingSession;
     private _signer;
+    /**
+     * What the one erase of `wipeLocalData` goes through, below the gate: the signing transport, or the plain one when
+     * signing is off (also when no storage package is installed) or the signing key lives in memory only (`MemoryKeyStore`). The erase is never signed with a key that
+     * does not survive the app.
+     */
+    private readonly _eraseInner;
     private readonly _gate;
     private readonly _gateTransport;
     readonly devices: Devices;
@@ -962,6 +1101,27 @@ export declare class PushClient {
     /** @internal What the hooks sent that worked, by session: they register and identify only on a change or a new session. */
     readonly registration: RegistrationTracker;
     constructor(config: ClientConfig);
+    /** What `capabilities()` reports about this client. @internal */
+    _capabilityReport(): {
+        provider: string;
+        autoTrack: boolean;
+        requireConsent: boolean;
+        consentGiven: boolean;
+        signingEnabled: boolean;
+    };
+    /**
+     * Calls `listener` for every silent push (data only, no title and no body) that reaches the app, with
+     * `{ notificationId, data }`. A silent push that arrived while no listener existed (for example the one that woke
+     * the app) waits in memory, at most 10 of them for 60 seconds, and the first listener gets them in order; a message
+     * id is delivered once. Nothing is written to disk and a silent push is never reported as received. Delivery is
+     * best effort: the system decides when a background push runs. Returns a function that removes the listener.
+     *
+     * @example
+     * const off = push.onSilentPush(({ data }) => refreshOrders(data.orderId))
+     */
+    onSilentPush(listener: SilentPushListener): () => void;
+    /** Starts the one subscription to the silent pushes of the adapter, if it has one and it is not running. */
+    private _listenForSilent;
     /**
      * Sends every event the offline queue is holding, now: the wait of each event and a `Retry-After` do not hold it
      * back. Resolves when the pass ends and never rejects; an event that fails again stays queued. It does nothing
@@ -974,18 +1134,49 @@ export declare class PushClient {
      */
     queueStats(): Promise<OfflineQueueStats>;
     /**
-     * Deletes everything the SDK keeps on this device, and nothing on the server: the events that wait in the offline
-     * queue, the install id (`espresso.deviceId`), the request signing key, the record of what was registered, the user
-     * and the identity tokens the client holds. The SDK stores no push token, and the one the client holds in memory stays,
-     * so the next `register` needs no new one. It is the local half of `forgetDevice`, which calls it after the server
-     * confirms the erase. Resolves when it is done and never rejects.
+     * Deletes what the SDK keeps for the user on this device at once, then erases the device on the server in one request:
+     * the events that wait in the offline queue, the user and the identity tokens the client holds, the record of what was
+     * registered, the consent and the in-app data. The install id (`espresso.deviceId`), the request signing key and the
+     * push token the client holds stay until the server answers.
      *
-     * The client stays usable: the next `register` makes a new install id.
+     * The request is a single `DELETE /v1/devices` with the old `device_id` only (never the push token, so a row the device
+     * registered under an earlier token is reached too), signed with the current key when request signing applies, and with
+     * the identity token the client held for the old user. That token is read before the wipe, lives in memory for that one
+     * call and is never stored or logged. The call is never repeated: not at the next start, not before a `register`.
+     *
+     * - The server answers 204, or 404 `not_found`: the SDK drops the signing key, the install id and the push token the
+     *   client holds, and the next `register` starts a new device (give it a push token; the one of the client is gone).
+     * - Any other answer, a timeout or no network: they stay, the SDK logs one warning (`device_erase_not_confirmed`) and the
+     *   device is still on the server. Remove it from your backend with the secret key (`DELETE /v1/devices`) or in the
+     *   dashboard. A `register` after it goes on under the same id.
+     *
+     * Resolves when the local data is gone and the request has its answer; never rejects. The choice of `disableSDK` is
+     * kept. For an erase that must fail loudly, call `devices.forgetDevice`.
      *
      * @example
      * await push.wipeLocalData()
      */
     wipeLocalData(): Promise<void>;
+    /**
+     * What the wipe is about to lose and the erase needs, read first: the install id, the identity token the client holds for
+     * the old user (in memory for the one erase request, never stored) and what the consent gate says now. Null when the
+     * install has no id. Never throws.
+     */
+    private _readBeforeWipe;
+    /**
+     * The one `DELETE /v1/devices` of `wipeLocalData`. True when the server confirmed it (2xx, or 404 `not_found`: nothing
+     * left to erase); false for any other answer, a timeout, no network, or a gate that was closed when the app called. It
+     * writes nothing and sends nothing a second time. Never throws.
+     */
+    private _eraseDeviceOnce;
+    /** What `forgetDevice` runs once the server answered 204 or 404: the local steps and the confirmed branch. Never rejects. */
+    private _wipeAfterConfirmedErase;
+    /**
+     * The local half of the wipe, at once: the user and the tokens, the consent, the offline queue, the register record, the
+     * consent answer and the in-app data. `keepDevice` leaves the install id, the signing key and the push token for the
+     * erase request. Never rejects.
+     */
+    private _wipeLocalSteps;
     /**
      * Tells the client whether the user gave consent. Only matters with `requireConsent`. `true` lets the client make
      * requests and sends the events that waited; it is kept across restarts. `false` closes the gate again and removes
@@ -1017,8 +1208,19 @@ export declare class PushClient {
     enableSDK(): Promise<void>;
     /** The cache, the state and the queued events of the in-app messages, and the secret of the device. */
     private _wipeInApp;
-    /** The install id and the public key of request signing, in each store, and the signing key in the native signer. */
+    /**
+     * The consent answer, in each store; unless `keepDevice`, the install id and the public key of request signing too (see
+     * `_dropSigningIdentity`).
+     */
     private _eraseKeys;
+    /** The install id and the public key of request signing, in each store, and the signing key in the native signer. */
+    private _dropSigningIdentity;
+    /**
+     * The confirmed branch: the server erased the device (or no longer knows it), so the signing key, the install id and the
+     * push token the client holds go, and the next `register` starts a new device. A kept id and key would be refused on the
+     * next register, because the erase deleted the key the server held for that id.
+     */
+    private _dropDevice;
     /**
      * Calls `handler` once for every tap on a notification, with `{ notificationId, data, url, actionId }`, while the
      * app runs and for the tap that launched it. Returns a function that removes the handler.
@@ -1043,6 +1245,8 @@ export declare class PushClient {
      * `opened` starts first, exactly as it did before the callback existed, then the handlers.
      */
     private _handleTap;
+    /** `clearBadgeOnOpen` and `clearNotificationsOnOpen`: the app came to the foreground or a push was tapped. Never throws. */
+    private _clearOnOpen;
     /** Opens the link of a tap if the allow-list lets it; every failure ends here. */
     private _openLink;
     /** Calls one handler; a throw or a rejection ends here. */
@@ -1070,6 +1274,20 @@ export declare class PushClient {
      * a web or test environment.
      */
     private _listenForForeground;
+    /**
+     * One listener of the app state for the time zone: on the way to the foreground the device sends the zone again when
+     * it changed since the last registration. It stands apart from `_listenForForeground`, which only runs for the apps
+     * that track, queue or clear on open, and it starts with the first registration (a device that never registered has
+     * no zone to resend). One listener, whatever the number of registrations. Best effort where AppState is missing.
+     */
+    private _listenForTimeZone;
+    /**
+     * Decides, push by push, how a visible push shows while the app is open. The hook receives
+     * `{ notificationId, title, body, data }` and returns `{ banner, list, sound, badge }` (a flag left out stays on) or
+     * `null` to show nothing; `createNotificationHandler` runs it before your own handler. One hook at a time: a new call
+     * replaces the old one, and a hook that throws falls back to the default. Returns a function that removes the hook.
+     */
+    onForegroundNotification(hook: ForegroundHook): () => void;
     /**
      * Removes all auto-tracking listeners. Call this when unmounting your root
      * component if you need to clean up (e.g., during hot reload in development).
@@ -1143,7 +1361,7 @@ export declare class Devices {
     private readonly _identityTokenProvider;
     /** Where `espresso.deviceId` is kept: register reads (or creates) the install id there when the app passes none. */
     private readonly _idStore;
-    /** `PushClient.wipeLocalData`: what `forgetDevice` runs once the server no longer holds the device. */
+    /** What `forgetDevice` runs once the server no longer holds the device: the local wipe and the drop of the id, the key and the token. */
     private readonly _wipeLocal;
     /** `requireConsent`: while it is closed the delivery events go to the queue, which holds them, not to the batcher. */
     private readonly _gate;
@@ -1152,7 +1370,7 @@ export declare class Devices {
     constructor(_request: RequestFn, _getToken: TokenGetter, _getPlatform: PlatformGetter, _getProvider: ProviderGetter, _deviceInfo: DeviceInfoAdapter, _displayAdapter: DisplayAdapter, _signingSession?: SigningSession | null, _attestationProvider?: AttestationProvider | null, _queue?: EventQueue | null, _batcher?: TrackBatcher | null, _identityTokenProvider?: IdentityTokenProvider | null, 
     /** Where `espresso.deviceId` is kept: register reads (or creates) the install id there when the app passes none. */
     _idStore?: KeyStore | null, 
-    /** `PushClient.wipeLocalData`: what `forgetDevice` runs once the server no longer holds the device. */
+    /** What `forgetDevice` runs once the server no longer holds the device: the local wipe and the drop of the id, the key and the token. */
     _wipeLocal?: (() => Promise<void>) | null, 
     /** `requireConsent`: while it is closed the delivery events go to the queue, which holds them, not to the batcher. */
     _gate?: {
@@ -1184,7 +1402,7 @@ export declare class Devices {
     private readonly _identityTokens;
     /** @internal The in-app messages, told about the identity, the registration and the events of the app. */
     _inApp: {
-        identityChanged(externalId: string | null): void;
+        identityChanged(externalId: string | null, incoming?: string): void;
         registered(answer: unknown): void;
         track(name: string): void;
     } | null;
@@ -1200,6 +1418,8 @@ export declare class Devices {
     private readonly _renewals;
     /** Changes at every logout, so a renewal that ends after it does not bring a token back. */
     private _identityEpoch;
+    /** Gives up the provider calls under way, at a logout: the calls waiting for them go on at once, with no new token. */
+    private _abandonRenewals;
     /**
      * Runs a call that carries an identity token. The token is the one the app passed, else the one kept for
      * `externalId`. A 401 `identity_token_expired` with a provider asks it for a new token once and repeats the call
@@ -1233,14 +1453,98 @@ export declare class Devices {
      * does not pass one.
      */
     private _externalId;
+    private _leftUser;
+    /** @internal The linked user and the unlink mark; the client puts them in its `KeyStore`. */
+    _userLinks: UserLinks;
+    /** @internal Set by the client: why the SDK may not make a call now (consent, disabled), once the stored answers are read. */
+    _gateRefusal: (() => Promise<Error | null>) | undefined;
+    /** @internal Set by the client: forgets that an `identify` was remembered, so the next one runs. */
+    _forgetIdentifyRecord: (() => Promise<void>) | undefined;
+    /** The identity changes under way, the last one asked: they run one at a time. Null when there is none. */
+    private _identityChange;
+    /** Resolves when the switch of user in flight ends; null when there is none. */
+    private _switching;
+    /** The attempt of the unlink mark a client makes once, the first time it may send, is still to be made. */
+    private _unlinkDue;
+    /** Runs `change` after the identity changes asked before it; at once when there is none. */
+    private _oneIdentityChange;
+    /**
+     * @internal What a new client does about the unlink mark: a user still kept while the mark names the token of the
+     * client (or the client holds none) is forgotten, because the last run did not finish a switch; and, as soon as the
+     * client may send, one unregister per marked token. An identity change asked meanwhile waits for it.
+     */
+    _startUnlink(): void;
+    /** @internal The consent and disabled gates opened: the attempt that could not be made is made now. */
+    _unlinkWhenOpen(): Promise<void>;
+    private _attemptDueUnlink;
+    private _refusal;
+    /** One unregister per marked token, when the SDK may send. It sends nothing else. */
+    private _releaseMarked;
+    /** One unregister of `token`; true when the server released it, which ends its mark. Never throws. */
+    private _release;
+    /** Whether linking `externalId` moves the device from another user: the one held, else the one an earlier run kept. */
+    private _isSwitch;
+    /**
+     * A switch of user, which fails closed. `link` is the request (identify, or register with the new user) and what the
+     * client keeps when it works.
+     *
+     * 1. An older unlink mark gets its attempt.
+     * 2. From here what the app reports is kept and not sent; the requests already asked get their answers; every pending
+     *    event is recorded as the previous user's, and the in-app messages of that user go.
+     * 3. One attempt sends those events while the token is still the previous user's; right after it every one still
+     *    pending is deleted. A switch the consent or disabled gate refuses deletes them with no attempt.
+     * 4. The unlink mark (`marked`) is written, before the request goes out and before anything of the user is cleared.
+     * 5. `link`. When it fails, for any reason, the previous user is cleared like a logout, one unregister of `token` is
+     *    sent (200 or 404 `token_not_found` ends its mark) and the error of the call reaches the app unchanged.
+     */
+    private _switchUser;
+    /** The previous user leaves the client as at a logout, and the next identify of anyone runs. */
+    private _signOutForSwitch;
+    /** What follows a switch whose request failed; true when the server released the token from the previous user. */
+    private _failSwitch;
     /** The `espresso.deviceId` of the install, created once; undefined when the store cannot be read. Never throws. */
     private _installId;
     /**
      * Registers a device token with the CMS.
      * Call this when your app starts or when the token changes.
+     *
+     * With a user other than the one the device is linked to, the call is a switch of user and follows the rules of
+     * `identify`: when it fails, the previous user is signed out and the error of the register reaches you.
      */
     register(data: Partial<PushUser>): Promise<unknown>;
     private _registerDevice;
+    /**
+     * A register refused with 403 `signature_device_mismatch`: a row of another device id holds the push token (for example
+     * a new install whose storage was lost while the push token survived). Recovery is checked, never assumed. The first
+     * time, the app's provider is asked for another token (`PushProvider.renewToken`: it drops the token and reads it
+     * again) and the register is sent once more, only when the token differs from the refused one. In every other case
+     * (no renewal, the same token, an error, a second refusal, a mismatch after the renewal was spent) the client stops:
+     * no further register of that token in this process, the typed error rejects, and one fixed-code error names the way
+     * out. The server never moves the row and never replaces a key because of a public key and a push token.
+     */
+    private _afterRegisterMismatch;
+    /** Remembers the refused token so nothing more is sent for it, logs the way out once and rejects with the typed error. */
+    private _stopAfterMismatch;
+    /**
+     * Sets the number on the app icon. `0` clears it. A negative or non-numeric count is ignored with one warning, and a
+     * count with decimals is cut to the integer. Best effort: where the platform has no badge (or the permission is off)
+     * nothing changes, and a failure never throws.
+     *
+     * @example
+     * await push.devices.setBadgeCount(3)
+     */
+    setBadgeCount(count: number): Promise<void>;
+    /** Clears the badge of the app icon (the same as `setBadgeCount(0)`). */
+    clearBadge(): Promise<void>;
+    /**
+     * Opens the settings of your app in the system settings, where the user can turn notifications on again: after a
+     * refusal the system does not show the permission prompt a second time. It sends nothing and never throws; where
+     * React Native cannot open the settings it writes one warning.
+     *
+     * @example
+     * await push.devices.openNotificationSettings()
+     */
+    openNotificationSettings(): Promise<void>;
     /**
      * Sets the language the app lets the person choose, such as `pt-BR` or `es`, and sends it to the server as the
      * `language` of the device and of its user. It is the only way `language` is written: the SDK never fills it with the
@@ -1259,8 +1563,53 @@ export declare class Devices {
      */
     setLanguage(language: string | null, pushToken?: string): Promise<void>;
     /**
+     * The same registration again, with the identity the client holds now, never the one of the earlier register, and
+     * without a name when there is none (`requireName` false); the token is the one `_withIdentityToken` keeps.
+     */
+    private _registerAgain;
+    /**
+     * The time zone of the device as the last registration of this client sent it. The zone is never set by the app: it
+     * follows the device, and `_checkTimeZone` sends it again when it changes.
+     */
+    private _sentTimeZone;
+    /** Set by the client: runs after each registration, so the client starts watching the zone. @internal */
+    _onRegistered: (() => void) | undefined;
+    /**
+     * Set by the client when the app gave a way to read a new push token: what a `register` refused with 403
+     * `signature_device_mismatch` asks (`renew`) and how the client takes the new token (`adopt`). @internal
+     */
+    _tokenRenewal: {
+        renew(refused: string): Promise<PushProviderToken | null>;
+        adopt(fresh: PushProviderToken): void;
+    } | undefined;
+    /** The one renewal of a refused register that this client makes is spent (it is never made twice). */
+    private _mismatchRenewalSpent;
+    /** The push tokens whose register ended refused with 403 `signature_device_mismatch`, with that error: no further register of them is sent. */
+    private readonly _mismatchStopped;
+    private _mismatchLogged;
+    private _zoneTimer;
+    private _deviceZone;
+    /**
+     * Called when the app comes to the foreground. When the time zone of the device is not the one the last registration
+     * sent, the device registers again once, five seconds later (changes close together make one call), after the
+     * consent and disabled checks. A device with no registration, no zone sent or a closed gate sends nothing; the next
+     * foreground looks again. Never throws. @internal
+     */
+    _checkTimeZone(): void;
+    private _resendTimeZone;
+    /**
      * Identifies a user for the current device.
      * Call this after the user logs in.
+     *
+     * To switch users, call it with the new `externalId`: that one call moves the device, and `unregister` before it is
+     * optional. Before the call the SDK sends the events still waiting on the device once, while the token is still the
+     * previous user's, and deletes the ones it could not send: they are never credited to the new user.
+     *
+     * When the switch fails, for any reason (the server, the network, a refused argument, missing consent or a disabled
+     * SDK), the previous user is signed out on the device as by `unregister`, the SDK asks the server to detach the
+     * device from them, and this call rejects with its own error. If the server could not be reached for that, the SDK
+     * asks again at the next start of the app or before the next identify. The same applies to a `register` that carries
+     * another user.
      */
     identify(user: {
         externalId: string;
@@ -1269,6 +1618,10 @@ export declare class Devices {
         /** The proof of identity, as in `PushUser.user.identityToken`. Sent as `identity_token`. */
         identityToken?: string;
     }, pushToken?: string): Promise<unknown>;
+    /** The push token of an `identify`; throws for the arguments the call refuses before any request. */
+    private _checkIdentify;
+    /** The identify request and what the client keeps once the server accepted it. */
+    private _sendIdentify;
     /**
      * Tells the server who the device belongs to now (`user.identified`): one `identity` lifecycle event with the user
      * before and after, through the offline queue. A value over 255 bytes is refused by the server, so nothing
@@ -1277,7 +1630,7 @@ export declare class Devices {
     private _recordIdentityChange;
     /**
      * Moves the device to anonymous state (user_id = NULL).
-     * Call this when the user logs out.
+     * Call this when the user logs out: what the device keeps for the user is erased first, also when the call then fails.
      *
      * The token is NOT deleted — the device continues receiving broadcast
      * notifications. Personalized sends (by user_id / external_id) are excluded
@@ -1390,9 +1743,10 @@ export declare class Devices {
      * `not_found` when nothing matched, and without a token or a `deviceId`.
      *
      * After it succeeds, and also after a 404 (the server no longer knows the device, and the call still throws), the
-     * client runs `wipeLocalData`: it forgets the user, the tokens, the offline queue, the install id and the signing
-     * key. After any other failure it keeps all of that, so the call can be repeated. The device is unknown to the
-     * server: stop calling the client, or call `register` again for a new device.
+     * client wipes the local data the way `wipeLocalData` does, without a second erase request, and drops the install id,
+     * the signing key and the push token it holds: the erase deleted the key the server held for that id. After any other
+     * failure it keeps all of that, so the call can be repeated. The device is unknown to the server: stop calling the
+     * client, or call `register` again, with a push token, for a new device.
      *
      * @example
      * await push.devices.forgetDevice({ identityToken: await myBackend.identityToken(userId), externalId: userId })
@@ -1490,7 +1844,11 @@ export declare class Devices {
  * @internal
  */
 export declare function describeMissingPushProvider(): string;
+import type { ForegroundHook } from './image-push';
+import type { SilentPushEvent, SilentPushListener } from './silent-push';
+export type { SilentPushEvent, SilentPushListener } from './silent-push';
 import { RegistrationTracker } from './registration';
+import { UserLinks } from './user-links';
 import { TrackBatcher } from './track-batch';
 export { createNotificationHandler, handleImagePushBackgroundEvent, handleImagePushInitialNotification, getForeignInitialNotification } from './image-push';
 export type { DefaultNotificationBehavior, ImagePushOptions, NotificationBehaviorLike, NotificationHandlerFn } from './image-push';

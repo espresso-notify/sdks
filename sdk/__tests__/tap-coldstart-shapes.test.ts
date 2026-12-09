@@ -225,14 +225,15 @@ describe('a launch that is not a tap', () => {
     expect(tracked()).toEqual([])
   })
 
-  it('still hands a push that has an identifier but no notification id (a push sent by another service)', async () => {
+  // Owner decision of 2026-11-30 (NV-13, FE-21): only a response whose push data carries the id the server writes is a
+  // tap on an Espresso Notify message. This test used to assert the opposite (the handler received it).
+  it('does not hand a push that has an identifier but no notification id (a push sent by another service)', async () => {
     const expo = expoMock({ last: response({ data: { screen: 'cart' } }, { id: 'g-msg-9' }) })
     const handler = jest.fn()
     makeClient(expo, { onNotificationOpened: handler })
     await flushPromises()
 
-    expect(handler).toHaveBeenCalledTimes(1)
-    expect(handler.mock.calls[0][0]).toMatchObject({ data: { screen: 'cart' } })
+    expect(handler).not.toHaveBeenCalled()
     expect(tracked()).toEqual([])
   })
 

@@ -100,6 +100,11 @@ export declare class TrackBatcher {
     flush(): Promise<void>;
     /** Gives what waits to the offline queue as single events (the client is being destroyed) and sends nothing. */
     handOff(): Promise<void>;
+    /**
+     * A switch of user: gives every report that waits to `take`, which is called for the first one in the tick of this
+     * call, and resolves when the requests the batcher had already started have ended. Never rejects.
+     */
+    handOver(take: (path: string, body: Record<string, unknown>) => Promise<void>): Promise<void>;
     destroy(): void;
     private _clearTimer;
     /** One timer, for the soonest moment something can go: its time, and not before the gap after the last flush. */

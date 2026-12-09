@@ -30,4 +30,27 @@ export declare class EspressoNotifyHttpError extends Error {
     readonly retryAfter?: number;
     constructor(message: string, status: number, code?: string, path?: string, retryAfter?: number);
 }
+/**
+ * 403 `signature_device_mismatch`: the call is signed by a device other than the device that holds the push token (a
+ * new install whose token a row of another device id still holds, for example when the storage of the app was lost
+ * while the push token survived). Nothing was written. `register` tries once to get a new token (see the React Native
+ * reference); every other signed call surfaces this error with no retry. The way out is to remove the device in the
+ * dashboard, or to erase it from the backend of the app with `DELETE /v1/devices` and the secret key.
+ */
+export declare class EspressoNotifySignatureDeviceMismatchError extends EspressoNotifyHttpError {
+    constructor(message: string, path?: string, retryAfter?: number);
+}
+/**
+ * 401 `unknown_signing_key`: the server holds no signing key for the device id of the call. A new push token cannot fix
+ * it, so the SDK changes nothing and retries nothing; the call rejects with this error.
+ */
+export declare class EspressoNotifyUnknownSigningKeyError extends EspressoNotifyHttpError {
+    constructor(message: string, path?: string, retryAfter?: number);
+}
+/**
+ * The error of an answer the server refused: the typed class when the status and the `code` are one of the two signing
+ * refusals, else a plain {@link EspressoNotifyHttpError}. Every other 403 and 401 code keeps the generic error.
+ * @internal
+ */
+export declare function httpErrorFor(message: string, status: number, code?: string, path?: string, retryAfter?: number): EspressoNotifyHttpError;
 export declare const EXPO_PROJECT_ID_MISSING_MESSAGE: string;

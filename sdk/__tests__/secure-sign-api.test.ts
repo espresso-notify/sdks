@@ -39,7 +39,15 @@ function boot(mod: unknown) {
   jest.resetModules()
   jest.doMock('react-native-secure-sign', () => mod, { virtual: true })
   jest.doMock('expo-secure-store', () => { throw new Error('absent') }, { virtual: true })
-  jest.doMock('@react-native-async-storage/async-storage', () => { throw new Error('absent') }, { virtual: true })
+  // The SDK signs only when a storage package keeps the device id and the key (T136): AsyncStorage stands in for it.
+  const stored = new Map<string, string>()
+  jest.doMock('@react-native-async-storage/async-storage', () => ({
+    default: {
+      getItem: async (k: string) => stored.get(k) ?? null,
+      setItem: async (k: string, v: string) => void stored.set(k, v),
+      removeItem: async (k: string) => void stored.delete(k),
+    },
+  }), { virtual: true })
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require('../src/index')
 }

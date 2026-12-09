@@ -3,12 +3,18 @@
 // from the identity token provider and its single renewal; it is asked for every call and never stored, logged or queued here.
 import { createInboxClient } from './core/inbox'
 import type { InboxClient } from './core/inbox'
+import { eraseDeviceInbox } from './core/inbox/erase'
 import { createStorageAdapter } from './core/storage'
 import { apiFetch } from './inapp/network'
-import type { InboxApi, NativeInboxOptions } from './inbox'
+import type { InboxApi, InboxEnv, NativeInboxOptions } from './inbox'
 
 const ORIGIN_HELP = 'origin_not_allowed: add the origin of this app to the allowed origins of the project in the dashboard.'
 const CALLS = 'refresh loadMore summary counts markSeen markRead markUnread archive unarchive remove click markAllSeen markAllRead archiveRead archiveAll removeAll getConfig hint'.split(' ')
+
+/** Erases the stored inbox of every person but `keep`, with or without a client. */
+export async function eraseStored(storage: InboxEnv['asyncStorage'] extends () => infer S ? S : never, projectKey: string, keep?: string | null): Promise<void> {
+  if (storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function') await eraseDeviceInbox(storage as never, projectKey, [keep])
+}
 
 export function createInboxImpl(options: NativeInboxOptions): InboxApi {
   const c = options.client
@@ -19,6 +25,15 @@ export function createInboxImpl(options: NativeInboxOptions): InboxApi {
   }
   const storage = options.asyncStorage()
   const state = options.appState()
+  // The person the inbox was given last. `setUser(null)` is a sign out and erases what is stored, so it goes only after a person: an app that has
+  // identified nobody yet since it opened says nothing.
+  let given = user() ?? null
+  const follow = (): void => {
+    const next = user() ?? null
+    if (next === null && given === null) return
+    given = next
+    client.setUser(next)
+  }
   const client: InboxClient = createInboxClient({
     baseUrl: c.baseURL,
     projectKey: c.projectId,
@@ -37,7 +52,7 @@ export function createInboxImpl(options: NativeInboxOptions): InboxApi {
       },
       renew: () => c.devices._renewIdentityTokenForInApp(),
     },
-    user: user() ?? null,
+    user: given,
     storage: storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function' ? createStorageAdapter(storage as never) : undefined,
     lifecycle: (handlers) => {
       if (!state || typeof state.addEventListener !== 'function') return () => undefined
@@ -63,16 +78,16 @@ export function createInboxImpl(options: NativeInboxOptions): InboxApi {
   const hook = c.devices._inApp
   if (hook) {
     const identityChanged = hook.identityChanged
-    hook.identityChanged = (externalId) => {
-      identityChanged.call(hook, externalId)
-      client.setUser(user() ?? null)
+    hook.identityChanged = (externalId, incoming) => {
+      identityChanged.call(hook, externalId, incoming)
+      follow()
     }
   }
 
   const api: Record<string, unknown> = { subscribe: client.subscribe, getSnapshot: client.getSnapshot }
   for (const name of CALLS) {
     api[name] = async (...args: unknown[]) => {
-      client.setUser(user() ?? null)
+      follow()
       try {
         return await (client as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[name](...args)
       } catch (error) {

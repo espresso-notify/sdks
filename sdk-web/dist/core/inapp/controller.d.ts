@@ -86,8 +86,11 @@ export interface InAppControl {
     /** What the host reports to. */
     sink: HostSink;
     renderer(): CustomRenderer | null;
-    /** The user changed (`identify`) or went (`null`, logout): the cache of the person who left is erased. */
-    identityChanged(externalId: string | null): Promise<void>;
+    /**
+     * The user changed (`identify`) or went (`null`, logout): every cache of a person is erased, with or without an engine, also what an earlier run
+     * left. The one of the new user stays; a switch that signs the previous user out before the new one is in names them in `incoming`.
+     */
+    identityChanged(externalId: string | null, incoming?: string): Promise<void>;
     pushReceived(): void;
     pushOpened(category?: string): void;
     /** Web: the address of the page changed. */

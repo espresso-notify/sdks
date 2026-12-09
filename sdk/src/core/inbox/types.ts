@@ -8,6 +8,8 @@ import type { Hint, Transport } from '../transport'
 
 /** Every failure of the inbox: a machine-readable `code`, the HTTP `status` (0 for the network) and never a text for the user (INB-17.7). */
 export class InboxError extends CoreError {
+  /** Set when a call that sends its ids in several requests stopped at a refusal: how many of the ids were not changed (the refused request and the ones after it). */
+  remaining?: number
   constructor(code: string, status: number, retryAfterSeconds?: number) {
     super(code, status, retryAfterSeconds)
     this.name = 'InboxError'
@@ -147,14 +149,22 @@ export interface InboxClient {
   click(id: string): Promise<void>
   markAllSeen(filter?: InboxBulkFilter): Promise<void>
   markAllRead(filter?: InboxBulkFilter): Promise<void>
-  archiveRead(filter?: InboxBulkFilter): Promise<void>
-  archiveAll(filter?: InboxBulkFilter): Promise<void>
+  /**
+   * Archives the read messages. Resolves with the ids of the messages that call archived, at most 500 (the API lists them, so an "Undo" can restore
+   * all of them, loaded or not); when the request waits in the offline queue, with the ids the screen archived at once.
+   */
+  archiveRead(filter?: InboxBulkFilter): Promise<string[]>
+  /** Archives every active message; resolves with the ids it archived like `archiveRead`. */
+  archiveAll(filter?: InboxBulkFilter): Promise<string[]>
   /** Deletes for good; rejects with `confirmation_required` unless `confirm` is true. */
   removeAll(options: { confirm: boolean; filter?: InboxBulkFilter }): Promise<void>
   getConfig(): Promise<InboxConfig>
   /** Tells the client why fresh data may be needed (a push arrived, the app came back, the inbox opened). Resolves when the refresh it caused is done. */
   hint(hint: Hint): Promise<void>
-  /** Binds the inbox to a person; another user or null clears the cache, the queue and the memory of the previous one. */
+  /**
+   * Binds the inbox to a person; another user or null clears the cache, the queue and the memory of the previous one, also what an earlier run stored.
+   * Call `setUser(null)` for a sign out only: while the session of the app is still loading, make the client with no `user` and wait.
+   */
   setUser(externalId: string | null): void
   subscribe(listener: () => void): () => void
   getSnapshot(): InboxSnapshot

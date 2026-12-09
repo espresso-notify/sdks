@@ -4,7 +4,7 @@
  *
  * This file imports nothing from `index.ts`: the transports sit above it, the helpers below.
  */
-import { EspressoNotifyHttpError } from './errors';
+import { EspressoNotifyHttpError, httpErrorFor } from './errors';
 import type { Transport } from './index';
 
 /**
@@ -63,7 +63,7 @@ export function buildHttpError(
   retryAfterHeader: string | null | undefined,
 ): EspressoNotifyHttpError {
   const shown = redactPath(path);
-  return new EspressoNotifyHttpError(
+  return httpErrorFor(
     `[espresso-notify] HTTP ${status}: ${statusText || 'request failed'} — ${shown}`,
     status,
     readErrorCode(bodyText),
@@ -101,7 +101,7 @@ export const SUPPORTED_CONTRACTS: number[] = [1];
 export const NATIVE_TIMEOUT_MS = 30000;
 
 /** The version of this package; `package.json` says the same (a test keeps the two equal). */
-export const SDK_VERSION = '0.2.0';
+export const SDK_VERSION = '0.2.2';
 
 /** The header that names the SDK and its version on every request, as `react-native/<version>`. */
 export const SDK_HEADER = 'X-Espresso-SDK';

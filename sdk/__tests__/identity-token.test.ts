@@ -408,6 +408,8 @@ describe('logout clears the token (JWT-28)', () => {
     await c.devices.identify({ externalId: 'u1', identityToken: 'tkn' });
     await c.devices.forgetDevice();
     expect(sent(1).body.identity_token).toBe('tkn'); // it used the kept token
+    // The erase dropped the push token of the client (native-parity T135): the provider gives a new one.
+    c.pushToken = 'ExponentPushToken[new]';
     await c.devices.identify({ externalId: 'u1' });
 
     expect(sent(2).raw).not.toContain('identity_token');

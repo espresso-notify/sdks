@@ -140,12 +140,12 @@ export interface ImagePushOptions {
   installListeners?: boolean;
 }
 
-/** What the handler returns for a push when the app has no handler of its own: show it, no sound, no badge. */
+/** What the handler returns when the app has no handler of its own: the default shared by every SDK, all four on. */
 const DEFAULT_BEHAVIOR: DefaultNotificationBehavior = {
   shouldShowBanner: true,
   shouldShowList: true,
-  shouldPlaySound: false,
-  shouldSetBadge: false,
+  shouldPlaySound: true,
+  shouldSetBadge: true,
 };
 
 /** The marker the SDK puts in the `data` of a notification it draws, and the key that holds the original data as JSON. */
@@ -269,7 +269,7 @@ async function presentBigPicture(notification: any, imageUrl: string, options: I
  *
  *     Notifications.setNotificationHandler({ handleNotification: createNotificationHandler(myHandler) })
  *
- * It calls `userHandler` (when there is none, it shows the push with no sound and no badge). If the app chose to show
+ * It calls `userHandler` (when there is none, it shows the push with banner, list, sound and badge on). If the app chose to show
  * the notification, the platform is Android, the push has an https image and `react-native-notify-kit` is installed,
  * notify-kit draws the notification with `AndroidStyle.BIGPICTURE` and the handler tells expo-notifications to draw
  * nothing, so the push shows once. In every other case the behavior of the app is returned unchanged, and a refusal
@@ -292,7 +292,7 @@ export function createNotificationHandler(
   // Listen for the taps now: the app creates the handler at the top of its root file, before a tap that launches it.
   if (options.bigPicture !== false && options.installListeners !== false && isAndroid()) installImagePush();
   return async (notification: any) => {
-    const behavior: NotificationBehaviorLike = userHandler ? await userHandler(notification) : { ...DEFAULT_BEHAVIOR };
+    const behavior = await behaviorWithHook(notification, userHandler);
     if (options.bigPicture === false || !isAndroid()) return behavior;
     const imageUrl = pickPushImage(notification);
     if (!imageUrl || behaviorHides(behavior)) return behavior;
@@ -338,7 +338,7 @@ function isImagePushNotification(notification: any): boolean {
 
 /** The id an Espresso Notify push carries in its data. */
 function notificationIdOf(data: Record<string, unknown>): string | number | undefined {
-  const id = data.notificationId ?? data.notification_id;
+  const id = data.notificationId;
   return typeof id === 'string' || typeof id === 'number' ? id : undefined;
 }
 
@@ -487,4 +487,99 @@ export function installImagePush(): void {
       })
       .catch(() => { /* best-effort */ });
   } catch { /* best-effort */ }
+}
+
+// ─── The per-message foreground hook (`client.onForegroundNotification`) ───────────────────────────────────────
+
+/** What `onForegroundNotification` hands to the app: the push that arrived while the app is open. */
+export interface ForegroundNotification {
+  /** The Espresso Notify message id of the push; undefined when the payload carries none. */
+  notificationId?: string | number;
+  title?: string;
+  body?: string;
+  /** The data of the push. */
+  data: Record<string, unknown>;
+}
+
+/** How one push shows while the app is open: what the hook returns. A flag left out stays on. */
+export interface ForegroundPresentation {
+  banner?: boolean;
+  list?: boolean;
+  sound?: boolean;
+  badge?: boolean;
+}
+
+/** Decides, push by push, how a visible push shows with the app open. `null` shows nothing. */
+export type ForegroundHook = (notification: ForegroundNotification) => ForegroundPresentation | null | undefined;
+
+/** The one hook (a new call replaces the old one) and whether its failure was already logged. */
+let foregroundHook: ForegroundHook | null = null;
+let foregroundHookErrorLogged = false;
+
+/**
+ * Sets the per-message foreground hook, used by `createNotificationHandler` for every push that arrives with the app
+ * open. One hook at a time: a new call replaces the old one. Returns the function that removes it.
+ * @internal
+ */
+export function setForegroundHook(hook: ForegroundHook): () => void {
+  if (typeof hook !== 'function') return () => { /* nothing to remove */ };
+  foregroundHook = hook;
+  return () => { if (foregroundHook === hook) foregroundHook = null; };
+}
+
+/** The input of the hook, read from an expo-notifications notification. */
+function foregroundInputOf(notification: any): ForegroundNotification {
+  const content = notification?.request?.content;
+  const data = unwrapPushData(content);
+  const id = notificationIdOf(data);
+  return {
+    ...(id !== undefined ? { notificationId: id } : {}),
+    ...(typeof content?.title === 'string' ? { title: content.title } : {}),
+    ...(typeof content?.body === 'string' ? { body: content.body } : {}),
+    data,
+  };
+}
+
+/**
+ * Runs the hook for a push. `undefined` when there is no hook or it threw (the default applies, and the failure is
+ * logged once as `foreground_hook_error`); `null` when the hook says to show nothing; the presentation otherwise.
+ */
+function runForegroundHook(notification: any): ForegroundPresentation | null | undefined {
+  const hook = foregroundHook;
+  if (!hook) return undefined;
+  try {
+    const result = hook(foregroundInputOf(notification));
+    if (result === null) return null;
+    return isObject(result) ? (result as ForegroundPresentation) : undefined;
+  } catch {
+    if (!foregroundHookErrorLogged) {
+      foregroundHookErrorLogged = true;
+      try { console.warn('[espresso-notify] foreground_hook_error: the onForegroundNotification hook threw; the default presentation applies.'); } catch { /* a logger that throws changes nothing */ }
+    }
+    return undefined;
+  }
+}
+
+/**
+ * The behavior for a push: the hook runs first and decides how this push shows. `null` shows nothing, and the handler
+ * of the app is not asked. Otherwise the behavior of the app (or the default) is the base and the flags the hook gives
+ * replace the four presentation ones (a flag it leaves out is on).
+ */
+async function behaviorWithHook(notification: any, userHandler?: NotificationHandlerFn): Promise<NotificationBehaviorLike> {
+  const hooked = runForegroundHook(notification);
+  if (hooked === null) {
+    return { shouldShowBanner: false, shouldShowList: false, shouldShowAlert: false, shouldPlaySound: false, shouldSetBadge: false };
+  }
+  const behavior: NotificationBehaviorLike = userHandler ? await userHandler(notification) : { ...DEFAULT_BEHAVIOR };
+  if (!hooked) return behavior;
+  const banner = hooked.banner !== false;
+  const list = hooked.list !== false;
+  return {
+    ...behavior,
+    shouldShowBanner: banner,
+    shouldShowList: list,
+    shouldShowAlert: banner || list,
+    shouldPlaySound: hooked.sound !== false,
+    shouldSetBadge: hooked.badge !== false,
+  };
 }

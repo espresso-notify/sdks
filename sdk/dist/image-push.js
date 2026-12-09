@@ -30,6 +30,7 @@ exports.handleImagePushBackgroundEvent = handleImagePushBackgroundEvent;
 exports.handleImagePushInitialNotification = handleImagePushInitialNotification;
 exports.getForeignInitialNotification = getForeignInitialNotification;
 exports.installImagePush = installImagePush;
+exports.setForegroundHook = setForegroundHook;
 /** True for a plain object (not null, not an array). */
 function isObject(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -119,12 +120,12 @@ function pickPushImage(notification) {
     catch ( /* an unreadable notification has no image */_f) { /* an unreadable notification has no image */ }
     return undefined;
 }
-/** What the handler returns for a push when the app has no handler of its own: show it, no sound, no badge. */
+/** What the handler returns when the app has no handler of its own: the default shared by every SDK, all four on. */
 const DEFAULT_BEHAVIOR = {
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
 };
 /** The marker the SDK puts in the `data` of a notification it draws, and the key that holds the original data as JSON. */
 exports.IMAGE_PUSH_MARKER = '_espressoImage';
@@ -236,7 +237,7 @@ function createNotificationHandler(userHandler, options = {}) {
     if (options.bigPicture !== false && options.installListeners !== false && isAndroid())
         installImagePush();
     return (notification) => __awaiter(this, void 0, void 0, function* () {
-        const behavior = userHandler ? yield userHandler(notification) : Object.assign({}, DEFAULT_BEHAVIOR);
+        const behavior = yield behaviorWithHook(notification, userHandler);
         if (options.bigPicture === false || !isAndroid())
             return behavior;
         const imageUrl = pickPushImage(notification);
@@ -264,8 +265,7 @@ function isImagePushNotification(notification) {
 }
 /** The id an Espresso Notify push carries in its data. */
 function notificationIdOf(data) {
-    var _a;
-    const id = (_a = data.notificationId) !== null && _a !== void 0 ? _a : data.notification_id;
+    const id = data.notificationId;
     return typeof id === 'string' || typeof id === 'number' ? id : undefined;
 }
 /** True when the tap `key` was seen less than the window ago; records it otherwise. */
@@ -434,4 +434,71 @@ function installImagePush() {
             .catch(() => { });
     }
     catch ( /* best-effort */_f) { /* best-effort */ }
+}
+/** The one hook (a new call replaces the old one) and whether its failure was already logged. */
+let foregroundHook = null;
+let foregroundHookErrorLogged = false;
+/**
+ * Sets the per-message foreground hook, used by `createNotificationHandler` for every push that arrives with the app
+ * open. One hook at a time: a new call replaces the old one. Returns the function that removes it.
+ * @internal
+ */
+function setForegroundHook(hook) {
+    if (typeof hook !== 'function')
+        return () => { };
+    foregroundHook = hook;
+    return () => { if (foregroundHook === hook)
+        foregroundHook = null; };
+}
+/** The input of the hook, read from an expo-notifications notification. */
+function foregroundInputOf(notification) {
+    var _a;
+    const content = (_a = notification === null || notification === void 0 ? void 0 : notification.request) === null || _a === void 0 ? void 0 : _a.content;
+    const data = unwrapPushData(content);
+    const id = notificationIdOf(data);
+    return Object.assign(Object.assign(Object.assign(Object.assign({}, (id !== undefined ? { notificationId: id } : {})), (typeof (content === null || content === void 0 ? void 0 : content.title) === 'string' ? { title: content.title } : {})), (typeof (content === null || content === void 0 ? void 0 : content.body) === 'string' ? { body: content.body } : {})), { data });
+}
+/**
+ * Runs the hook for a push. `undefined` when there is no hook or it threw (the default applies, and the failure is
+ * logged once as `foreground_hook_error`); `null` when the hook says to show nothing; the presentation otherwise.
+ */
+function runForegroundHook(notification) {
+    const hook = foregroundHook;
+    if (!hook)
+        return undefined;
+    try {
+        const result = hook(foregroundInputOf(notification));
+        if (result === null)
+            return null;
+        return isObject(result) ? result : undefined;
+    }
+    catch (_a) {
+        if (!foregroundHookErrorLogged) {
+            foregroundHookErrorLogged = true;
+            try {
+                console.warn('[espresso-notify] foreground_hook_error: the onForegroundNotification hook threw; the default presentation applies.');
+            }
+            catch ( /* a logger that throws changes nothing */_b) { /* a logger that throws changes nothing */ }
+        }
+        return undefined;
+    }
+}
+/**
+ * The behavior for a push: the hook runs first and decides how this push shows. `null` shows nothing, and the handler
+ * of the app is not asked. Otherwise the behavior of the app (or the default) is the base and the flags the hook gives
+ * replace the four presentation ones (a flag it leaves out is on).
+ */
+function behaviorWithHook(notification, userHandler) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const hooked = runForegroundHook(notification);
+        if (hooked === null) {
+            return { shouldShowBanner: false, shouldShowList: false, shouldShowAlert: false, shouldPlaySound: false, shouldSetBadge: false };
+        }
+        const behavior = userHandler ? yield userHandler(notification) : Object.assign({}, DEFAULT_BEHAVIOR);
+        if (!hooked)
+            return behavior;
+        const banner = hooked.banner !== false;
+        const list = hooked.list !== false;
+        return Object.assign(Object.assign({}, behavior), { shouldShowBanner: banner, shouldShowList: list, shouldShowAlert: banner || list, shouldPlaySound: hooked.sound !== false, shouldSetBadge: hooked.badge !== false });
+    });
 }

@@ -8,6 +8,8 @@ const store_1 = require("./store");
 const types_1 = require("./types");
 exports.COALESCE_MS = 250;
 exports.MAX_IDS = 100;
+/** The most ids a bulk archive lists: the cap of messages per user. */
+const MAX_LISTED = 500;
 const FIELDS = ['seen', 'seenAt', 'read', 'readAt', 'clicked', 'clickedAt', 'archived'];
 function transform(action, m, now) {
     const seen = { seen: true, seenAt: m.seenAt || now };
@@ -86,6 +88,8 @@ function createActions(deps) {
         const ids = store.all().filter((m) => (0, store_1.counted)(f, m) && (action !== 'archive_read' || m.read)).map((m) => m.id);
         return apply(BULK_ACTION[action], ids);
     }
+    // The ids the API listed for a bulk archive that went through, by entry, until the call that asked reads them.
+    const archived = new Map();
     function post(entry) {
         if ('ids' in entry)
             return deps.http.request({ method: 'POST', path: '/v1/inbox/messages/actions', body: { action: entry.action, ids: entry.ids } });
@@ -99,7 +103,13 @@ function createActions(deps) {
     async function send(entry) {
         const settle = ops.get(entry.id);
         try {
-            await post(entry);
+            const answer = await post(entry);
+            if (!('ids' in entry) && (entry.action === 'archive_all' || entry.action === 'archive_read')) {
+                const body = answer ? answer.body : undefined;
+                const listed = body && typeof body === 'object' ? body.ids : undefined;
+                if (Array.isArray(listed))
+                    archived.set(entry.id, listed.filter((id) => typeof id === 'string').slice(0, MAX_LISTED));
+            }
         }
         catch (e) {
             const err = (0, feeds_1.toInboxError)(e);
@@ -235,13 +245,40 @@ function createActions(deps) {
             if (action === 'seen' || action === 'read')
                 return coalesce(action, list);
             const change = apply(action, list);
-            return Promise.all(chunks(list).map((part) => track({ id: ports.uuid(), action, ids: part }, change, new Set(part)))).then(() => undefined);
+            const parts = chunks(list);
+            if (parts.length === 1)
+                return track({ id: ports.uuid(), action, ids: parts[0] }, change, new Set(parts[0])).then(() => undefined);
+            // More than 100 ids: one request after the other, in order, and the first refusal stops the rest. What the refused request and the ones
+            // after it would have changed goes back on the screen, and the error says how many ids were left.
+            return (async () => {
+                for (let i = 0; i < parts.length; i++) {
+                    try {
+                        await track({ id: ports.uuid(), action, ids: parts[i] }, change, new Set(parts[i]));
+                    }
+                    catch (e) {
+                        const rest = parts.slice(i + 1).flat();
+                        if (rest.length)
+                            revert(change, new Set(rest));
+                        if (e instanceof types_1.InboxError)
+                            e.remaining = parts.slice(i).flat().length;
+                        throw e;
+                    }
+                }
+            })();
         },
         bulk(action, filter, confirm) {
             if (action === 'delete_all' && confirm !== true)
                 return Promise.reject(new types_1.InboxError('confirmation_required', 0));
             const entry = { id: ports.uuid(), action, filter, confirm: confirm === true ? true : undefined };
-            return track(entry, localBulk(action, filter));
+            const change = localBulk(action, filter);
+            return track(entry, change).then(() => {
+                const listed = archived.get(entry.id);
+                archived.delete(entry.id);
+                if (action !== 'archive_all' && action !== 'archive_read')
+                    return [];
+                // Queued offline: the API has not answered, so the ids are the ones this screen archived.
+                return listed || Array.from(change.before.keys());
+            });
         },
         send,
         applyRemote(entry) {

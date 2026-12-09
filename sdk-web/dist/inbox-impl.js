@@ -26,6 +26,17 @@ function createInboxImpl(options) {
         local = null;
     }
     const BroadcastChannelCtor = win && win.BroadcastChannel;
+    // The person the inbox was given last. `setUser(null)` is a sign out and erases what is stored, so it goes only after a person: a page that has
+    // identified nobody yet (a session still loading) says nothing.
+    let given = (_a = user()) !== null && _a !== void 0 ? _a : null;
+    const follow = () => {
+        var _a;
+        const next = (_a = user()) !== null && _a !== void 0 ? _a : null;
+        if (next === null && given === null)
+            return;
+        given = next;
+        client.setUser(next);
+    };
     const client = (0, inbox_1.createInboxClient)({
         baseUrl: options.apiUrl,
         projectKey: c.projectId,
@@ -43,7 +54,7 @@ function createInboxImpl(options) {
                 return fresh;
             },
         },
-        user: (_a = user()) !== null && _a !== void 0 ? _a : null,
+        user: given,
         storage: local ? (0, storage_1.createStorageAdapter)(local) : undefined,
         broadcast: BroadcastChannelCtor ? (name) => new BroadcastChannelCtor(name) : undefined,
         headers: { "X-Espresso-SDK": `web/${options.version}` },
@@ -76,8 +87,7 @@ function createInboxImpl(options) {
     const api = { subscribe: client.subscribe, getSnapshot: client.getSnapshot };
     for (const name of CALLS) {
         api[name] = async (...args) => {
-            var _a;
-            client.setUser((_a = user()) !== null && _a !== void 0 ? _a : null);
+            follow();
             try {
                 return await client[name](...args);
             }
@@ -89,5 +99,5 @@ function createInboxImpl(options) {
             }
         };
     }
-    return { api: api, userChanged: () => { var _a; return client.setUser((_a = user()) !== null && _a !== void 0 ? _a : null); } };
+    return { api: api, userChanged: follow };
 }

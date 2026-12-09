@@ -165,6 +165,7 @@ describe('the native transport in the manifest (sdk-private-transport T16, SPT-5
       'expo-localization',
       'expo-notifications',
       'expo-secure-store',
+      'expo-task-manager',
       'react',
       'react-native',
       'react-native-ios-appattest',

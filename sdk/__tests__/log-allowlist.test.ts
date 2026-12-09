@@ -6,7 +6,7 @@
  * A static scan of `sdk/src/**\/*.ts` finds every use of `console` (outside comments and strings) and the helper that
  * forwards a message to it, and compares the `{file, method, start of the text, shape of the argument}` of each with
  * the list below. A new call, a changed text start, a value interpolated into a message that is not listed, or any
- * method other than `warn` fails the test until the list is edited on purpose, which puts the change in front of a
+ * method other than `warn` (and the two fixed `error` calls of T136 and T137) fails the test until the list is edited on purpose, which puts the change in front of a
  * reviewer. The shape replaces each string literal by `S` and keeps every other piece of the argument, so a template
  * with `${token}` or a concatenation with a variable shows up as such.
  *
@@ -178,11 +178,29 @@ const ALLOWED: { call: Call; why?: string }[] = [
     call: { file: 'image-push.ts', method: 'warn', start: '[espresso-notify] A push with an image arrived w', shape: 'S' },
   },
   {
+    // The foreground hook of the app threw (a fixed text, no value; logged once).
+    call: { file: 'image-push.ts', method: 'warn', start: '[espresso-notify] foreground_hook_error: the onF', shape: 'S' },
+  },
+  {
     // The in-app messages, development only (a fixed text, no value): a message waited 5 seconds and no InAppHost is mounted.
     call: { file: 'inapp/index.ts', method: 'warn', start: '[espresso-notify] host_not_mounted: an in-app me', shape: 'S' },
   },
   {
-    call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] Neither expo-secure-store nor ', shape: 'S' },
+    // setBadgeCount got a negative or non-numeric count (a fixed text, no value).
+    call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] setBadgeCount ignored: the cou', shape: 'S' },
+  },
+  {
+    // openNotificationSettings: React Native could not open the settings (a fixed text, no error text).
+    call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] openNotificationSettings: the ', shape: 'S' },
+  },
+  {
+    // enableSigning with no storage package: the one error of the SDK (a fixed text, no value; logged once per process; T136).
+    call: { file: 'index.ts', method: 'error', start: '[espresso-notify] enableSigning is on but neithe', shape: 'S' },
+  },
+  {
+    // A register refused with 403 signature_device_mismatch that the checked renewal could not fix: a fixed text with a code,
+    // no value, logged once per client; it names the way out (the dashboard, or the secret-key erase; T137).
+    call: { file: 'index.ts', method: 'error', start: '[espresso-notify] SIGNATURE_DEVICE_MISMATCH: the', shape: 'S' },
   },
   {
     call: { file: 'random.ts', method: 'warn', start: '[espresso-notify] crypto.getRandomValues is not ', shape: 'S' },
@@ -192,6 +210,10 @@ const ALLOWED: { call: Call; why?: string }[] = [
   },
   {
     call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] request signing failed (SIGNIN', shape: 'S' },
+  },
+  {
+    // wipeLocalData: the erase of the device was not confirmed (a fixed text with a code, no id, token or answer).
+    call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] device_erase_not_confirmed: wi', shape: 'S' },
   },
   {
     call: { file: 'index.ts', method: 'warn', start: '', shape: 'message' },
@@ -247,6 +269,9 @@ const ALLOWED: { call: Call; why?: string }[] = [
   {
     call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] trackConversion: the value pas', shape: 'S' },
   },
+  {
+    call: { file: 'index.ts', method: 'warn', start: '[espresso-notify] unlink_not_confirmed: the serv', shape: 'S' },
+  },
 ];
 
 const key = (c: Call) => `${c.file} | ${c.method} | ${c.start} | ${c.shape}`;
@@ -256,8 +281,12 @@ describe('the console calls of the SDK (SPT-52)', () => {
     expect(found.map(key).sort()).toEqual(ALLOWED.map((a) => key(a.call)).sort());
   });
 
-  it('use only console.warn, and name console nowhere else (no alias, no other method)', () => {
-    expect(found.filter((c) => c.method !== 'warn' && c.method !== '_queueWarnOnce')).toEqual([]);
+  it('use only console.warn (and the two fixed errors: enableSigning with no storage package, and a register that stays refused by another device id), and name console nowhere else (no alias, no other method)', () => {
+    // The only exceptions are the error of `enableSigning` with no storage package (T136) and the one of a register that stays
+    // refused with 403 `signature_device_mismatch` (T137): two calls, listed above.
+    const errors = ALLOWED.filter((a) => a.call.method === 'error');
+    expect(errors).toHaveLength(2);
+    expect(found.filter((c) => c.method !== 'warn' && c.method !== '_queueWarnOnce').map(key)).toEqual(errors.map((a) => key(a.call)));
     expect(found.filter((c) => c.method === 'warn')).toHaveLength(ALLOWED.filter((a) => a.call.method === 'warn').length);
     expect(scanned.reduce((n, s) => n + s.strayConsole, 0)).toBe(0);
   });

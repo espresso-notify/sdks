@@ -39,7 +39,7 @@ describe('ExpoPushProvider.onTokenRefresh()', () => {
 
   // SSF-01.1: expo-notifications delivers the raw DEVICE token (FCM or APNs) in this event, never an Expo token
   // (see expo-notifications/build/TokenEmitter.d.ts: `DevicePushToken = { type, data }`). In the default mode the SDK
-  // asks Expo for the Expo token again and hands that one to the hook.
+  // asks Expo for the Expo token of that device token and hands that one to the hook.
   it('asks Expo for the token again on the device-token event and fires cb with the Expo token (default strategy)', async () => {
     let capturedCb: ((t: any) => void) | null = null
     const mockRemove = jest.fn()
@@ -68,7 +68,8 @@ describe('ExpoPushProvider.onTokenRefresh()', () => {
     capturedCb!({ type: 'ios', data: 'a1b2c3d4-apns-device-token' })
     await flush()
 
-    expect(getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'eas-project' })
+    // The device token of the event goes along, so expo-notifications does not read it (and emit it) again.
+    expect(getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'eas-project', devicePushToken: { type: 'ios', data: 'a1b2c3d4-apns-device-token' } })
     expect(cb).toHaveBeenCalledTimes(1)
     expect(cb).toHaveBeenCalledWith({ token: 'ExponentPushToken[rotated]', provider: 'expo' })
     expect(JSON.stringify(cb.mock.calls)).not.toContain('apns-device-token')

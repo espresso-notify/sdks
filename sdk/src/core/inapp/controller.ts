@@ -119,8 +119,11 @@ export interface InAppControl {
   /** What the host reports to. */
   sink: HostSink
   renderer(): CustomRenderer | null
-  /** The user changed (`identify`) or went (`null`, logout): the cache of the person who left is erased. */
-  identityChanged(externalId: string | null): Promise<void>
+  /**
+   * The user changed (`identify`) or went (`null`, logout): every cache of a person is erased, with or without an engine, also what an earlier run
+   * left. The one of the new user stays; a switch that signs the previous user out before the new one is in names them in `incoming`.
+   */
+  identityChanged(externalId: string | null, incoming?: string): Promise<void>
   pushReceived(): void
   pushOpened(category?: string): void
   /** Web: the address of the page changed. */
@@ -463,14 +466,14 @@ export function createInAppController(env: InAppEnv): InAppController {
   const control: InAppControl = {
     sink,
     renderer: () => renderer,
-    async identityChanged(externalId) {
-      const previous = engine
-      if (!previous || previous.externalId === externalId) return
+    async identityChanged(externalId, incoming) {
+      const previous = engine, keep = externalId ?? incoming
+      if (!previous || previous.externalId === externalId) return store.eraseUsers(keep)
       stopEngine(previous)
       env.hide()
       shownNow = null
-      // A person who left (logout, identify(null)) takes the bundle, state, grants and queued events with them; the anonymous cache stays (IAM-12.5).
-      if (previous.externalId !== null) await store.eraseUser(previous.externalId)
+      // A person who left (logout, identify(null)) takes the bundle, state, grants and queued events with them, as does anyone an earlier run left (IAM-12.5).
+      await store.eraseUsers(keep)
       if (!enabledFlag) {
         engine = null
         startedFlag = false

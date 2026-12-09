@@ -89,8 +89,9 @@ yarn add @espresso-notify/react-native
 # the SDK works without them, but the device then registers without its app version,
 # OS version, language and time zone (without expo-localization, quiet hours and
 # best-hour sending cannot use the time zone of the device). expo-secure-store keeps
-# the device id and the signing key across restarts; without it (and without
-# @react-native-async-storage/async-storage) they live in memory only, with a warning.
+# the device id and the signing key across restarts; request signing needs it or
+# @react-native-async-storage/async-storage: with neither, the SDK signs no request,
+# sends no signing key and logs one error.
 npx expo install expo-notifications expo-constants expo-device expo-application expo-localization expo-secure-store
 ```
 
@@ -415,6 +416,8 @@ client.transportKind // 'native' | 'js' | 'custom' — read only, which stack se
 
 **`client.onNotificationOpened(handler)`** — Calls `handler` once for every tap on a notification, with `{ notificationId, data, url, actionId }`. Returns a function that removes the handler. See [Taps and links](#taps-and-links).
 
+**`client.onSilentPush(listener)`** — Calls `listener` for every silent push (data only, no title and no body) with `{ notificationId, data }`. Returns a function that removes the listener. A silent push that arrives before the first listener waits in memory (10 at most, 60 seconds) and goes to the first listener that registers. Background pushes need the optional peer `expo-task-manager`. A silent push is never reported as `received`.
+
 **`client.flush()`** — Sends the delivery reports that wait their delay and the events the offline queue holds, now. **`client.queueStats()`** — `{ pending, dropped }` of the offline queue. See [Offline queue](#offline-queue).
 
 **`client.destroy()`** — Removes all auto-tracking listeners, stops the timer of the offline queue and hands to it the delivery reports that wait. Call this when unmounting your root component if you manage `PushClient` manually (not needed when using `usePushNotifications`).
@@ -437,6 +440,8 @@ await client.devices.register({
   deviceId: 'optional-device-id',
   appVersion: '1.2.3',                    // auto-collected from expo-application if omitted
   osVersion: '17.0',                      // auto-collected from expo-device if omitted
+  deviceBrand: 'Samsung',                 // auto-collected from expo-device if omitted
+  deviceModel: 'Galaxy S23',              // auto-collected from expo-device if omitted
   user: {                                 // optional immediate user linking
     externalId: 'user_123',
     name: 'João',
@@ -446,6 +451,8 @@ await client.devices.register({
 ```
 
 Device metadata (`locale`, `timezone`, `app_version`, `os_version`) is collected automatically from `expo-localization`, `expo-application`, and `expo-device` when those packages are installed. Developer-provided values take precedence.
+
+The brand and the model of the device (`device_brand`, `device_model`) are collected too, so the dashboard can tell which phone each user has. They come from `expo-device` (`brand`, and `manufacturer` when there is no brand; `modelName`) and, for an app without `expo-device`, from the constants of the platform: the manufacturer and the model on Android, nothing on iOS, where the model stays empty rather than a guess. The name the person gave the device is never read, stored or sent.
 
 #### `identify(user, pushToken?)`
 
@@ -474,6 +481,8 @@ const client = new PushClient({
 **Breaking:** the option `identityHash` of `register`, `identify`, `forgetDevice` and `usePushNotifications` is gone, and the server answers 400 `identity_hash_unsupported` to a call that still sends the old field. Replace it with `identityToken` (a JWT signed by your backend) and, to renew an expired one, `identityTokenProvider`.
 
 `metadata` is capped at 4096 bytes serialized: a larger one throws `EspressoNotifyError` with the code `METADATA_TOO_LARGE`, and the server answers 400 `metadata_too_large`.
+
+**Switching users.** Call `identify` with the new `externalId`; `unregister` first is optional. The SDK sends the events still waiting on the device once, while the token is still the previous user's, and deletes the ones it could not send. When the switch fails, for any reason, the previous user is signed out on the device as by `unregister`, the SDK sends one unregister of the token and the call rejects with its own error; if the server does not confirm that unregister, the SDK tries it again at the next start of the app or before the next `identify`. A `register` that carries another user follows the same rules.
 
 #### `unregister(pushToken?)`
 
@@ -505,7 +514,7 @@ When the project verifies identities, pass `options.identityToken` (else the cli
 
 #### `forgetDevice(options?)`
 
-Erases the device and its data from Espresso Notify, for good (LGPD, GDPR). Sends the push token of the client unless `options.pushToken` is given, plus `options.deviceId` and `options.identityToken` when present (else the token the client kept for the user). The user is `options.externalId`, else the one of the last `identify`: pass it when the app restarted since the login, so an expired token can be renewed. After it succeeds, and after a 404, the client runs `wipeLocalData`; after a 403, a 5xx or a network failure nothing is deleted on the device, so the call can be repeated. Throws on any answer that is not 2xx, including 404 `not_found`.
+Erases the device and its data from Espresso Notify, for good (LGPD, GDPR). Sends the push token of the client unless `options.pushToken` is given, plus `options.deviceId` and `options.identityToken` when present (else the token the client kept for the user). The user is `options.externalId`, else the one of the last `identify`: pass it when the app restarted since the login, so an expired token can be renewed. After it succeeds, and after a 404, the client wipes the local data as `wipeLocalData` does, without a second erase request, and drops the install id, the signing key and the push token it holds (the next `register` starts a new device and needs a push token); after a 403, a 5xx or a network failure nothing is deleted on the device, so the call can be repeated. Throws on any answer that is not 2xx, including 404 `not_found`.
 
 ```ts
 await client.devices.forgetDevice({ identityToken, externalId: userId })
@@ -514,7 +523,7 @@ client.destroy() // the device no longer exists
 
 #### `wipeLocalData()`
 
-Deletes what the SDK keeps on the device and calls no server: the events of the offline queue, the install id, the request signing key, the record of what the hook registered, and the user and identity tokens the client holds. Resolves when done and never rejects. `forgetDevice` calls it after the server confirms the erase.
+Deletes what the SDK keeps for the user on the device at once (the events of the offline queue, the record of what the hook registered, the consent, and the user and identity tokens the client holds), then erases the device on the server in one request: `DELETE /v1/devices` with the old `device_id` only, signed with the current key, with the identity token the client held for the old user (read before the wipe, never stored). When the server answers 204, or 404 `not_found`, the SDK drops the install id, the signing key and the push token the client holds, and the next `register` starts a new device. Any other answer, a timeout or no network keeps them, logs one warning (`device_erase_not_confirmed`) and sends the erase no second time: remove the device from your backend with the secret key (`DELETE /v1/devices`) or in the dashboard. With the signing key in memory only (no `expo-secure-store` and no AsyncStorage) the request goes unsigned. Resolves when the local data is gone and the request has its answer, and never rejects. `forgetDevice` does the same local wipe after its own erase, and never sends a second one.
 
 #### `requireConsent` and `setConsent(granted)`
 
@@ -582,6 +591,12 @@ Notifications.setNotificationHandler({
 
 For a push with an https image, with the app open on Android, notify-kit draws the notification with `AndroidStyle.BIGPICTURE` and the handler tells `expo-notifications` to draw nothing, so it shows once. Every other push, iOS, and an app without notify-kit keep what your handler returns (without notify-kit, a development build logs one warning). Options: `{ bigPicture: false }` turns it off, `{ smallIcon: 'my_icon' }` names the drawable tried first (then `notification_icon`, the icon of the `expo-notifications` plugin, then `ic_launcher`). Taps on that notification reach `onNotificationOpened` and the `opened` tracking exactly like any other tap, with the original `data`. notify-kit keeps one background-event handler: the SDK registers it when the handler is created, so an app that registers its own `notifee.onBackgroundEvent` calls `handleImagePushBackgroundEvent(event)` inside it. iOS needs a Notification Service Extension in your app: see `sdk/examples/notification-service/` in the repository and the page "Images in push" of the documentation.
 
+Without a handler of your own, `createNotificationHandler()` shows a push with the banner, the list, the sound and the badge on, the default of the iOS and Android SDKs. To decide push by push, call `client.onForegroundNotification(hook)`: the hook receives `{ notificationId, title, body, data }` and returns `{ banner, list, sound, badge }` (a flag you leave out stays on) or `null` to show nothing. It runs before your handler, one hook at a time, and a hook that throws falls back to the default. It returns a function that removes the hook.
+
+By default the SDK sets the badge of the app icon to `0` when the app comes to the foreground and when a notification of Espresso Notify is tapped (`clearBadgeOnOpen`, on by default; pass `false` to keep the badge until your app clears it). `clearNotificationsOnOpen: true` also removes, at the same moments, the delivered notifications that carry an Espresso Notify id. To set the number yourself, call `client.devices.setBadgeCount(n)` (`0` clears it) or `client.devices.clearBadge()`. The badge needs `expo-notifications`.
+
+A user who refused the permission can only turn notifications on in the system settings: `client.devices.openNotificationSettings()` opens the page of your app there. It sends nothing and never throws.
+
 #### Offline queue
 
 With the queue on (the default), the delivery reports are spread and batched: `opened` and `clicked` go at once, `received` and `dismissed` wait a random 0 to 30 s, and what goes out together is sent in requests of up to 20 events to `POST /v1/notifications/track/batch` (at most one such request every 5 s; a lone event goes to `/v1/notifications/track`). A server that answers 404 to the batch route gets one request per event for the rest of the session. The app leaving the foreground and `client.flush()` send what waits; `client.destroy()` hands it to the queue. `offlineQueue: { enabled: false }` sends every report at once, one request each.
@@ -625,7 +640,7 @@ import { usePushNotifications } from '@espresso-notify/react-native/hooks'
 | `tokenStrategy` | `'expo' \| 'device'` | `'expo'` | Token acquisition strategy for `ExpoPushProvider`. `'device'` returns raw FCM/APNs token. Ignored if `pushToken` is provided. |
 | `expoProjectId` | `string` | `extra.eas.projectId`, then `easConfig.projectId` | EAS project id for `getExpoPushTokenAsync({ projectId })`. Only used by the `'expo'` strategy. |
 | `provider` | `PushProvider` | auto | Override the `PushProvider` entirely (for testing or custom token sources). |
-| `enableSigning` | `boolean` | `false` | Sign every request with a per-install key (needs the optional peer `react-native-secure-sign`; without it the client logs one warning and sends unsigned). Same option as `PushClient`. The server only checks signatures for projects that require them. |
+| `enableSigning` | `boolean` | `false` | Sign every request with a per-install key (needs the optional peer `react-native-secure-sign`, and `expo-secure-store` or `@react-native-async-storage/async-storage` to keep the device id and the key; without the first the client logs one warning and sends unsigned, without the second it logs one error and sends unsigned). Same option as `PushClient`. The server only checks signatures for projects that require them. |
 | `onNotificationOpened` | `(event) => void \| Promise<void>` | — | Called once for every tap on a notification, also for the tap that opened the app. Pass it from the first render. |
 | `handleDeepLinks` | `boolean` | `false` | Let the SDK open the `url` of a tap, only for `deepLinkAllowList`. |
 | `deepLinkAllowList` | `string[]` | — | Schemes and HTTPS origins `handleDeepLinks` may open. |

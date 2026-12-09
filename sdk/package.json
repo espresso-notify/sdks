@@ -1,6 +1,6 @@
 {
   "name": "@espresso-notify/react-native",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Push notifications for React Native and Expo apps on iOS and Android, through FCM and APNs, with one API and a dashboard.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -103,6 +103,7 @@
     "expo-localization": ">=16.1.0",
     "expo-notifications": ">=0.31.0",
     "expo-secure-store": ">=14.2.0",
+    "expo-task-manager": ">=13.1.0",
     "react": ">=19.0.0",
     "react-native": ">=0.79.0",
     "react-native-ios-appattest": ">=0.10.0",
@@ -143,6 +144,9 @@
       "optional": true
     },
     "expo-secure-store": {
+      "optional": true
+    },
+    "expo-task-manager": {
       "optional": true
     },
     "react": {

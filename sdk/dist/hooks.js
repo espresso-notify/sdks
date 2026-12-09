@@ -102,7 +102,7 @@ function settleLogout(client, state, token, after, isCancelled) {
  *                             recordLifecycle('subscription'), one rotation after the other
  *   unmount                 → destroy() — cleanup listeners
  */
-function usePushNotifications({ projectId, externalId = null, userName = null, identityToken = null, identityTokenProvider, metadata, pushToken: externalToken, pushTokenProvider: externalTokenProvider, platform: externalPlatform, autoRequestPermission = true, tokenStrategy = 'expo', expoProjectId, provider: injectedProvider, enableSigning = false, enableAttestation = false, onNotificationOpened, handleDeepLinks, deepLinkAllowList, offlineQueue, privateTransport = 'auto', }) {
+function usePushNotifications({ projectId, externalId = null, userName = null, identityToken = null, identityTokenProvider, metadata, pushToken: externalToken, pushTokenProvider: externalTokenProvider, platform: externalPlatform, autoRequestPermission = true, tokenStrategy = 'expo', expoProjectId, provider: injectedProvider, enableSigning = false, enableAttestation = false, onNotificationOpened, handleDeepLinks, deepLinkAllowList, offlineQueue, clearBadgeOnOpen, clearNotificationsOnOpen, privateTransport = 'auto', }) {
     const [pushToken, setPushToken] = (0, react_1.useState)(externalToken !== null && externalToken !== void 0 ? externalToken : null);
     const [isReady, setIsReady] = (0, react_1.useState)(false);
     const [error, setError] = (0, react_1.useState)(null);
@@ -213,8 +213,8 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                     console.warn('[espresso-notify] enableAttestation has no effect without enableSigning: ' +
                         'attestation is bound to the signing key. Set enableSigning: true.');
                 }
-                const client = new index_1.PushClient(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ projectId, pushToken: token, platform, provider: resolvedProvider, enableSigning,
-                    enableAttestation }, (handleDeepLinks !== undefined ? { handleDeepLinks } : {})), (deepLinkAllowList !== undefined ? { deepLinkAllowList } : {})), (offlineQueue !== undefined ? { offlineQueue } : {})), { privateTransport, 
+                const client = new index_1.PushClient(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ projectId, pushToken: token, platform, provider: resolvedProvider, enableSigning,
+                    enableAttestation }, (handleDeepLinks !== undefined ? { handleDeepLinks } : {})), (deepLinkAllowList !== undefined ? { deepLinkAllowList } : {})), (offlineQueue !== undefined ? { offlineQueue } : {})), (clearBadgeOnOpen !== undefined ? { clearBadgeOnOpen } : {})), (clearNotificationsOnOpen !== undefined ? { clearNotificationsOnOpen } : {})), { privateTransport }), ((activeProvider === null || activeProvider === void 0 ? void 0 : activeProvider.renewToken) ? { renewPushToken: (refused) => activeProvider.renewToken(refused) } : {})), { 
                     // Asks the latest provider of the component and remembers what it returned (see renewedRef).
                     identityTokenProvider: (id) => __awaiter(this, void 0, void 0, function* () {
                         const provide = tokenProviderRef.current;
@@ -292,7 +292,7 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                 // Registers (when the tracker says the server may not have this state), attests, turns ready and starts the token
                 // listener. A failure that can pass (no network, 408, 429, 5xx) is tried again inside withRetry, up to 6 times.
                 const complete = () => __awaiter(this, void 0, void 0, function* () {
-                    var _a, _b;
+                    var _a, _b, _c;
                     yield runOnce(client, 'register', { token: (_b = (_a = client.pushToken) !== null && _a !== void 0 ? _a : token) !== null && _b !== void 0 ? _b : '', userId: latestRef.current.externalId }, () => (0, retry_1.withRetry)(() => client.devices.register({ metadata }), stopped));
                     // Attest before isReady: the identity writes that follow (identify, unregister,
                     // metadata) are gated by the attestation of the key that register just provisioned.
@@ -302,6 +302,8 @@ function usePushNotifications({ projectId, externalId = null, userName = null, i
                         if (cancelled)
                             return;
                     }
+                    // A register refused by another device id may have moved the client to a new token (checked renewal).
+                    token = (_c = client.pushToken) !== null && _c !== void 0 ? _c : token;
                     setPushToken(token !== null && token !== void 0 ? token : null);
                     setPermStatus('granted');
                     permStatusRef.current = 'granted';

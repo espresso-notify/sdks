@@ -149,8 +149,8 @@ export interface UsePushNotificationsConfig {
    * Hardware-bound request signing (#813). Same option, same default and same
    * behavior as `ClientConfig.enableSigning`: the client signs every request
    * (register carries the public key) with X-KM-* headers. Default: false.
-   * Needs the optional peer `react-native-secure-sign`; without it the client
-   * logs one warning and sends unsigned. Read once, when the hook starts.
+   * Needs `react-native-secure-sign` and `expo-secure-store` (or async-storage);
+   * without either the client logs one message and sends unsigned. Read once.
    * The server only enforces it for projects with `require_signing`; a project
    * that does not require it accepts signed requests as well.
    */
@@ -188,6 +188,16 @@ export interface UsePushNotificationsConfig {
    * Read once, when the hook starts.
    */
   offlineQueue?: OfflineQueueConfig
+  /**
+   * Set the badge of the app icon to 0 when the app comes to the foreground and when a notification of Espresso Notify
+   * is tapped. Same option and default as `ClientConfig.clearBadgeOnOpen`: on. Read once, when the hook starts.
+   */
+  clearBadgeOnOpen?: boolean
+  /**
+   * Also remove, at the same moments, the delivered notifications the SDK created. Same option and default as
+   * `ClientConfig.clearNotificationsOnOpen`: off. Read once, when the hook starts.
+   */
+  clearNotificationsOnOpen?: boolean
   /**
    * Which stack sends the requests of the client: the native module of the SDK, `fetch`, or the native module with a
    * `fetch` fallback. Same option and default as `ClientConfig.privateTransport`: `'auto'`. Read once, when the hook
@@ -268,6 +278,8 @@ export function usePushNotifications({
   handleDeepLinks,
   deepLinkAllowList,
   offlineQueue,
+  clearBadgeOnOpen,
+  clearNotificationsOnOpen,
   privateTransport = 'auto',
 }: UsePushNotificationsConfig): UsePushNotificationsResult {
   const [pushToken, setPushToken]           = useState<string | null>(externalToken ?? null)
@@ -408,7 +420,11 @@ export function usePushNotifications({
           ...(handleDeepLinks !== undefined ? { handleDeepLinks } : {}),
           ...(deepLinkAllowList !== undefined ? { deepLinkAllowList } : {}),
           ...(offlineQueue !== undefined ? { offlineQueue } : {}),
+          ...(clearBadgeOnOpen !== undefined ? { clearBadgeOnOpen } : {}),
+          ...(clearNotificationsOnOpen !== undefined ? { clearNotificationsOnOpen } : {}),
           privateTransport,
+          // After a register refused with 403 `signature_device_mismatch` the client asks the provider for another token.
+          ...(activeProvider?.renewToken ? { renewPushToken: (refused: string) => activeProvider!.renewToken!(refused) } : {}),
           // Asks the latest provider of the component and remembers what it returned (see renewedRef).
           identityTokenProvider: async (id: string) => {
             const provide = tokenProviderRef.current
@@ -497,6 +513,8 @@ export function usePushNotifications({
             if (cancelled) return
           }
 
+          // A register refused by another device id may have moved the client to a new token (checked renewal).
+          token = client.pushToken ?? token
           setPushToken(token ?? null)
           setPermStatus('granted')
           permStatusRef.current = 'granted'

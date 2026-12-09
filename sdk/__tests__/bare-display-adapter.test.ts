@@ -69,10 +69,18 @@ describe('BareDisplayAdapter.onResponse()', () => {
     new BareDisplayAdapter().onResponse(cb);
     nk._listeners[0]({
       type: 2,
-      detail: { notification: { data: { notification_id: 7 } }, pressAction: { id: 'reply' } },
+      detail: { notification: { data: { notificationId: 7 } }, pressAction: { id: 'reply' } },
     });
 
     expect(cb).toHaveBeenCalledWith({ notificationId: 7, actionId: 'reply' });
+
+    // Owner decision of 2026-11-30: the key notification_id is no longer read as the id of a push.
+    cb.mockClear();
+    nk._listeners[0]({
+      type: 2,
+      detail: { notification: { data: { notification_id: 7 } }, pressAction: { id: 'reply' } },
+    });
+    expect(cb).toHaveBeenCalledWith({ notificationId: undefined, actionId: 'reply' });
   });
 
   it('fires the callback for a cold-start notification (getInitialNotification)', async () => {
@@ -89,6 +97,22 @@ describe('BareDisplayAdapter.onResponse()', () => {
     await flush();
 
     expect(cb).toHaveBeenCalledWith({ notificationId: 99, actionId: 'open' });
+  });
+
+  it('does not read notification_id in a cold-start notification (owner decision of 2026-11-30)', async () => {
+    const nk = makeNotifyKitModule({
+      getInitialNotification: jest
+        .fn()
+        .mockResolvedValue({ notification: { data: { notification_id: 99 } }, pressAction: { id: 'open' } }),
+    });
+    mockBareEnv(nk);
+    const { BareDisplayAdapter } = require('../src/index');
+
+    const cb = jest.fn();
+    new BareDisplayAdapter().onResponse(cb);
+    await flush();
+
+    expect(cb).toHaveBeenCalledWith({ notificationId: undefined, actionId: 'open' });
   });
 
   it('returns a working unsubscribe function', () => {

@@ -796,7 +796,8 @@ describe('turned off (OFQ-10)', () => {
 
   it('adds no listener of the foreground', () => {
     const appState = { currentState: 'background', addEventListener: jest.fn(() => ({ remove: jest.fn() })) }
-    boot({ appState, config: { offlineQueue: { enabled: false } } })
+    // clearBadgeOnOpen is on by default and listens to the foreground too (NPA-06), so it is off here: this test is about the queue
+    boot({ appState, config: { offlineQueue: { enabled: false }, clearBadgeOnOpen: false } })
     expect(appState.addEventListener).not.toHaveBeenCalled()
   })
 

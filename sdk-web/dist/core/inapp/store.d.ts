@@ -62,8 +62,11 @@ export interface InAppStore {
     isReady(item: BundleItem): Promise<boolean>;
     /** logout and identify(null): erases the bundle, the state, the grants and the queued events of that person; the anonymous cache stays. */
     eraseUser(externalId: string): Promise<void>;
-    /** A change of project key: erases every person's partition, keeps the anonymous one. */
-    eraseUsers(): Promise<void>;
+    /**
+     * A change of project key or a switch of person: erases every person's partition but the one of `keepExternalId`, keeps the anonymous one.
+     * It also finds what an earlier page or run left in the storage.
+     */
+    eraseUsers(keepExternalId?: string): Promise<void>;
     /** Erases the whole cache of the project (forget the device). */
     eraseAll(): Promise<void>;
 }

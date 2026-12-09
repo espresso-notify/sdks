@@ -356,16 +356,15 @@ function createInAppController(env) {
     const control = {
         sink,
         renderer: () => renderer,
-        async identityChanged(externalId) {
-            const previous = engine;
+        async identityChanged(externalId, incoming) {
+            const previous = engine, keep = externalId !== null && externalId !== void 0 ? externalId : incoming;
             if (!previous || previous.externalId === externalId)
-                return;
+                return store.eraseUsers(keep);
             stopEngine(previous);
             env.hide();
             shownNow = null;
-            // A person who left (logout, identify(null)) takes the bundle, state, grants and queued events with them; the anonymous cache stays (IAM-12.5).
-            if (previous.externalId !== null)
-                await store.eraseUser(previous.externalId);
+            // A person who left (logout, identify(null)) takes the bundle, state, grants and queued events with them, as does anyone an earlier run left (IAM-12.5).
+            await store.eraseUsers(keep);
             if (!enabledFlag) {
                 engine = null;
                 startedFlag = false;

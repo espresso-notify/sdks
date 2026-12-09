@@ -1,4 +1,6 @@
 export { createInboxClient } from './client'
+export { eraseInboxStorage } from './erase'
+export type { InboxEraseOptions } from './erase'
 export { InboxError } from './types'
 export type {
   InboxBulkFilter,

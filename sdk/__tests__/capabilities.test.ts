@@ -23,6 +23,15 @@ describe('capabilities()', () => {
       sslPinning: false,
       pinningActive: false,
       nativeTransport: false, // SPEC_AMENDMENT (sdk-private-transport T21, SPT-10): the new key; every other value is unchanged
+      // NPA-05: the shared keys, before any client exists
+      initialized: false,
+      provider: 'EXPO',
+      autoTrack: true,
+      requireConsent: false,
+      consentGiven: false,
+      logLevel: 'WARN',
+      signingEnabled: false,
+      sdkVersion: '0.2.2',
     });
   });
 
@@ -41,6 +50,15 @@ describe('capabilities()', () => {
       sslPinning: false,
       pinningActive: false,
       nativeTransport: false, // SPEC_AMENDMENT (sdk-private-transport T21, SPT-10): the new key; every other value is unchanged
+      // NPA-05: the shared keys, before any client exists
+      initialized: false,
+      provider: 'FCM',
+      autoTrack: true,
+      requireConsent: false,
+      consentGiven: false,
+      logLevel: 'WARN',
+      signingEnabled: false,
+      sdkVersion: '0.2.2',
     });
   });
 
@@ -59,6 +77,15 @@ describe('capabilities()', () => {
       sslPinning: false,
       pinningActive: false,
       nativeTransport: false, // SPEC_AMENDMENT (sdk-private-transport T21, SPT-10): the new key; every other value is unchanged
+      // NPA-05: the shared keys, before any client exists
+      initialized: false,
+      provider: 'EXPO',
+      autoTrack: true,
+      requireConsent: false,
+      consentGiven: false,
+      logLevel: 'WARN',
+      signingEnabled: false,
+      sdkVersion: '0.2.2',
     });
   });
 });
@@ -119,6 +146,54 @@ describe('capabilities() and the native transport (sdk-private-transport T21, SP
     expect(sdk.capabilities().pinningActive).toBe(true);
     await sdk.disableCertificatePinning();
     expect(sdk.capabilities().pinningActive).toBe(false);
+  });
+});
+
+// feature: platform.capabilities
+describe('capabilities() carries the shared key set (NPA-05)', () => {
+  beforeEach(() => jest.resetModules());
+  const shared = require('./fixtures/parity-constants.json').constants['capabilities.keys'].value as string[];
+  const quiet = () => {
+    jest.doMock('expo-notifications', () => { throw new Error('x'); }, { virtual: true });
+    jest.doMock('@react-native-firebase/messaging', () => { throw new Error('x'); }, { virtual: true });
+    jest.doMock('react-native-notify-kit', () => { throw new Error('x'); }, { virtual: true });
+  };
+
+  it('has every shared key, next to the integration keys', () => {
+    quiet();
+    const keys = Object.keys(require('../src/index').capabilities());
+    for (const key of shared) expect(keys).toContain(key);
+    expect(keys).toEqual(expect.arrayContaining(['expoNotifications', 'sslPinning', 'nativeTransport']));
+  });
+
+  it('reports sdkVersion equal to package.json', () => {
+    quiet();
+    expect(require('../src/index').capabilities().sdkVersion).toBe(require('../package.json').version);
+  });
+
+  it('follows the live client: initialized, provider, autoTrack, consent and signing, then back after destroy', async () => {
+    quiet();
+    const { PushClient, capabilities } = require('../src/index');
+    const client = new PushClient({
+      projectId: 'pk_test_example',
+      provider: 'fcm',
+      autoTrack: false,
+      requireConsent: true,
+      _queueStore: { getItem: async () => null, setItem: async () => undefined, removeItem: async () => undefined },
+    });
+    expect(capabilities()).toMatchObject({ initialized: true, provider: 'FCM', autoTrack: false, requireConsent: true, consentGiven: false, signingEnabled: false });
+    await client.setConsent(true);
+    expect(capabilities().consentGiven).toBe(true);
+    client.destroy();
+    expect(capabilities()).toMatchObject({ initialized: false, requireConsent: false, consentGiven: false });
+  });
+
+  it('never holds the project id', () => {
+    quiet();
+    const { PushClient, capabilities } = require('../src/index');
+    const client = new PushClient({ projectId: 'pk_test_example' });
+    expect(JSON.stringify(capabilities())).not.toContain('pk_test_example');
+    client.destroy();
   });
 });
 

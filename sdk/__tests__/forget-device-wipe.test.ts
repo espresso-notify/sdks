@@ -63,6 +63,9 @@ async function fill(client: any, sdk: any, stores: FakeStore[]) {
   await client.registration.commit(ticket)
   await client.queueStats()
   await client._inApp.credential.adopt({ in_app_device_secret: 'secret-of-the-device-0123456789abcdefghijklmnop' }) // the secret of the in-app messages (esp.inapp.)
+  // The linked user and the unlink mark of a switch (native-parity T140).
+  await client.devices._userLinks.remember('user-of-before')
+  await client.devices._userLinks.mark(['ExponentPushToken[earlier-token]'])
   for (const entry of Object.values(sdk.RN_STORAGE_KEYS) as string[]) expect(held(stores, entry)).toBe(true)
 }
 
@@ -81,7 +84,7 @@ describe('forgetDevice and the local data (PAR-90, PAR-91)', () => {
 
     for (const entry of Object.values(sdk.RN_STORAGE_KEYS) as string[]) expect(held(stores, entry)).toBe(false)
     expect(signer.deleteKey).toHaveBeenCalledWith('espresso-signing-key')
-    expect(client.pushToken).toBe('ExponentPushToken[forget-device]') // the SDK stores none; the one in memory stays
+    expect(client.pushToken).toBeUndefined() // the erase dropped the push token the client held (native-parity T135)
     expect(await client.queueStats()).toEqual({ pending: 0, dropped: 0 })
   })
 
@@ -96,6 +99,7 @@ describe('forgetDevice and the local data (PAR-90, PAR-91)', () => {
     expect(err.status).toBe(404)
     for (const entry of Object.values(sdk.RN_STORAGE_KEYS) as string[]) expect(held(stores, entry)).toBe(false)
     expect(signer.deleteKey).toHaveBeenCalled()
+    expect(client.pushToken).toBeUndefined()
   })
 
   it.each([

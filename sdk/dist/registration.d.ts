@@ -49,6 +49,8 @@ export interface RegistrationOptions {
 }
 /** How long the app must be out of the foreground for its return to start a new session (30 seconds). */
 export declare const SESSION_GAP_MS = 30000;
+/** A 53-bit hash of a text (cyrb53) as 14 hex characters: enough to tell two fingerprints apart, not a secret. */
+export declare function hashText(text: string): string;
 export declare class RegistrationTracker {
     private readonly _store;
     private readonly _key;

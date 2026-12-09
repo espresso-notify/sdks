@@ -54,14 +54,37 @@ export function attachInbox(client: Patched, env: { apiUrl: string; version: str
   for (const name of ["identify", "forgetDevice", "unsubscribe"] as const) {
     const original = client.prototype[name];
     client.prototype[name] = async function (this: object, ...args: unknown[]): Promise<void> {
+      let failure: unknown;
       try {
         return await original.apply(this, args);
+      } catch (error) {
+        throw (failure = error);
       } finally {
         const inbox = made.get(this);
         if (inbox) inbox.userChanged();
+        // Then what the inbox stored for anyone else goes: `unsubscribe` and `forgetDevice` leave nobody's copy, `identify` the one of the user it
+        // was asked for and of the user the page is left with. A `forgetDevice` the API refused erases nothing, so it can be repeated; a browser
+        // with no subscription has only this to erase. Code that does not load changes none of it, and the call keeps its own result.
+        if (name !== "forgetDevice" || !failure || (failure as { code?: unknown }).code === "no_subscription") {
+          const { projectId, identifiedExternalId } = this as ClientView;
+          const keep = name === "identify" ? [args[0] as string, identifiedExternalId] : [];
+          await import("./inbox-erase").then((m) => m.eraseKept(projectId, keep), () => eraseHere(projectId, keep)).catch(() => undefined);
+        }
       }
     };
   }
+}
+
+// The erase of src/core/inbox/erase.ts when the code that carries it did not load, straight on `localStorage`: the list of the people of the project
+// with a copy, and the two entries of each.
+function eraseHere(projectId: string, keep: unknown[]): void {
+  const prefix = "espresso:inbox:v1:" + encodeURIComponent(projectId) + ":";
+  const local = window.localStorage;
+  const users: string[] = JSON.parse(local.getItem(prefix + "users") || "[]");
+  const stay = users.filter((user) => keep.indexOf(user) >= 0);
+  for (const user of users) if (stay.indexOf(user) < 0) for (const name of ["cache", "queue"]) local.removeItem(prefix + encodeURIComponent(user) + ":" + name);
+  if (stay.length) local.setItem(prefix + "users", JSON.stringify(stay));
+  else local.removeItem(prefix + "users");
 }
 
 function facade(options: WebInboxOptions): WebInbox {

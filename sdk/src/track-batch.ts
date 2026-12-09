@@ -125,6 +125,21 @@ export class TrackBatcher {
     }
   }
 
+  /**
+   * A switch of user: gives every report that waits to `take`, which is called for the first one in the tick of this
+   * call, and resolves when the requests the batcher had already started have ended. Never rejects.
+   */
+  async handOver(take: (path: string, body: Record<string, unknown>) => Promise<void>): Promise<void> {
+    this._clearTimer()
+    const waiting = this._pending
+    this._pending = []
+    const running = this._running
+    for (const { body } of waiting) {
+      try { await take(SINGLE_PATH, { ...body }) } catch { /* best-effort */ }
+    }
+    await running
+  }
+
   destroy(): void {
     this._destroyed = true
     this._clearTimer()

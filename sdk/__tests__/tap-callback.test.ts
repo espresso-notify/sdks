@@ -94,15 +94,17 @@ describe('Expo mode', () => {
     expect(Object.keys(handler.mock.calls[0][0]).sort()).toEqual(['actionId', 'data', 'notificationId', 'url'])
   })
 
-  it('reads notification_id as a fallback and passes the action button id (TAP-01)', async () => {
+  it('passes the action button id (TAP-01), and does not take notification_id for the id of a push (owner decision of 2026-11-30)', async () => {
     const expo = expoMock()
     const { client } = makeClient({ expo })
     const handler = jest.fn()
     client.onNotificationOpened(handler)
 
-    expo.fire(expoResponse({ notification_id: 7 }, { action: 'reply' }))
+    expo.fire(expoResponse({ notificationId: 7 }, { action: 'reply' }))
+    expo.fire(expoResponse({ notification_id: 8 }, { action: 'reply', id: 'req-2' }))
     await flushPromises()
 
+    expect(handler).toHaveBeenCalledTimes(1)
     expect(handler.mock.calls[0][0]).toMatchObject({ notificationId: 7, actionId: 'reply' })
   })
 
@@ -575,6 +577,33 @@ describe('React Native CLI mode, react-native-notify-kit', () => {
 
     expect(handler).toHaveBeenCalledTimes(1)
     expect(tracked()).toHaveLength(1)
+  })
+
+  // NV-13 verification, finding 1: a launch notification that is not Espresso's must not use up the single launch place.
+  it('a notify-kit launch notification that is not from Espresso does not take the launch place from the Firebase launch push', async () => {
+    const nk = notifyKitMock({ initial: { notification: { id: 'n1', data: { screen: 'x' } }, pressAction: { id: 'default' } } })
+    const fcm = fcmInstanceMock({ initial: fcmMessage({ notificationId: '21' }, 'm-launch') })
+    const { client } = makeClient({ extra: { 'react-native-notify-kit': nk.mod, '@react-native-firebase/messaging': fcm.mod } })
+    const handler = jest.fn()
+    client.onNotificationOpened(handler)
+    await flushPromises()
+
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler.mock.calls[0][0]).toMatchObject({ notificationId: '21' })
+    expect(tracked()).toEqual([{ notification_id: 21, event: 'opened', push_token: 'ExponentPushToken[abc]' }])
+  })
+
+  it('a Firebase launch message that is not from Espresso does not take the launch place from the notify-kit launch notification', async () => {
+    const nk = notifyKitMock({ initial: { notification: { id: 'n1', data: { notificationId: '22' } }, pressAction: { id: 'default' } } })
+    const fcm = fcmInstanceMock({ initial: fcmMessage({ screen: 'x' }, 'm-foreign') })
+    const { client } = makeClient({ extra: { 'react-native-notify-kit': nk.mod, '@react-native-firebase/messaging': fcm.mod } })
+    const handler = jest.fn()
+    client.onNotificationOpened(handler)
+    await flushPromises()
+
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(handler.mock.calls[0][0]).toMatchObject({ notificationId: '22' })
+    expect(tracked()).toEqual([{ notification_id: 22, event: 'opened', push_token: 'ExponentPushToken[abc]' }])
   })
 
   it('unsubscribes both sources on destroy() (TAP-09)', async () => {

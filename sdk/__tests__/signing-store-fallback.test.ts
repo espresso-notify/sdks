@@ -2,6 +2,7 @@
  * @jest-environment node
  *
  * rn-sdk-v1-calls T11 (RNV-20, RNV-21): where the signing identity (device id and public key) is kept.
+ * native-parity T136: with neither store there is no signing identity at all (the SDK never signs with memory).
  */
 
 const mockFetch = jest.fn();
@@ -105,22 +106,28 @@ describe('the signing identity without expo-secure-store (RNV-20, RNV-21)', () =
     expect(asyncStorage.setItem).not.toHaveBeenCalled();
   });
 
-  it('with neither store the device id changes on every cold start, and the warning says so (AC 2)', async () => {
+  it('with neither store the SDK signs nothing, makes no signing key, and one error names both packages (AC 2, T136)', async () => {
     jest.doMock('expo-secure-store', absent('expo-secure-store'), { virtual: true });
     jest.doMock('@react-native-async-storage/async-storage', absent('@react-native-async-storage/async-storage'), { virtual: true });
+    const error = jest.spyOn(console, 'error').mockImplementation();
+    signer.generate.mockClear();
 
-    const first = await coldStartDeviceId();
-    const second = await coldStartDeviceId();
+    try {
+      await coldStartDeviceId();
+      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+      expect(body).not.toHaveProperty('signing_public_key');
+      expect(mockFetch.mock.calls[0][1].headers['X-KM-Signature']).toBeUndefined();
+      expect(signer.generate).not.toHaveBeenCalled();
 
-    expect(second).not.toBe(first);
-    const message = warn.mock.calls.map((c) => String(c[0])).find((m) => m.includes('memory only'));
-    expect(message).toBeDefined();
-    expect(message).toMatch(/^\[espresso-notify\]/);
-    expect(message).toContain('device id');
-    expect(message).toContain('every cold start');
-    expect(message).toContain('expo-secure-store');
-    expect(message).toContain('@react-native-async-storage/async-storage');
-    expect(message).not.toMatch(/protected/i);
+      const message = error.mock.calls.map((c) => String(c[0])).find((m) => m.includes('expo-secure-store'));
+      expect(message).toBeDefined();
+      expect(message).toMatch(/^\[espresso-notify\]/);
+      expect(message).toContain('@react-native-async-storage/async-storage');
+      expect(message).not.toMatch(/protected/i);
+      expect(warn.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('memory only'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
   });
 });
 

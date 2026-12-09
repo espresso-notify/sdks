@@ -43,10 +43,11 @@ export interface Booted {
   logs: string[]
 }
 
-export function boot(options: { provider?: (id: string) => Promise<string>; asyncStorage?: boolean; rows?: number; handler?: (call: any) => any } = {}): Booted {
+export function boot(options: { provider?: (id: string) => Promise<string>; asyncStorage?: boolean; stores?: { a: FakeStore; k: FakeStore }; rows?: number; handler?: (call: any) => any; down?: string[] } = {}): Booted {
   jest.resetModules()
   const state = { listener: null as null | ((s: string) => void) }
-  const asyncStorage = options.asyncStorage ? new FakeStore() : null
+  // `stores` are the AsyncStorage and the key store of an earlier boot: the next one is the same app opened again.
+  const asyncStorage = options.stores ? options.stores.a : options.asyncStorage ? new FakeStore() : null
   jest.doMock('react-native', () => ({ Platform: { OS: 'ios', Version: 17 }, AppState: { currentState: 'active', addEventListener: (_: string, fn: (s: string) => void) => ((state.listener = fn), { remove: () => undefined }) }, Linking: {} }), { virtual: true })
   jest.doMock('expo-notifications', () => ({ getPermissionsAsync: async () => ({ status: 'granted' }), addNotificationResponseReceivedListener: () => ({ remove: () => undefined }), addNotificationReceivedListener: () => ({ remove: () => undefined }), getLastNotificationResponseAsync: async () => null }), { virtual: true })
   jest.doMock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }], getCalendars: () => [] }), { virtual: true })
@@ -59,6 +60,7 @@ export function boot(options: { provider?: (id: string) => Promise<string>; asyn
   const transport = {
     request: jest.fn(async (path: string, init: any = {}) => {
       const [p, q = ''] = path.split('?')
+      if (options.down?.includes(p)) throw new Error('offline')
       if (!p.startsWith('/v1/inbox')) return {}
       const query: Record<string, string> = {}
       for (const pair of q.split('&').filter(Boolean)) {
@@ -81,10 +83,11 @@ export function boot(options: { provider?: (id: string) => Promise<string>; asyn
     supportsCategories: () => false,
     setCategories: async () => undefined,
   }
-  const store = new FakeStore()
+  const store = options.stores ? options.stores.k : new FakeStore()
   const logs: string[] = []
   for (const level of ['log', 'warn', 'error', 'debug', 'info'] as const) jest.spyOn(console, level).mockImplementation((...args: unknown[]) => void logs.push(args.map(String).join(' ')))
-  jest.spyOn(Math, 'random').mockReturnValue(0)
+  // A request that fails builds error stacks, and the source map of jest recurses without end on a `Math.random` stuck at 0.
+  jest.spyOn(Math, 'random').mockReturnValue(options.down ? 0.5 : 0)
   const client = new sdk.PushClient({
     projectId: 'pk_live_inbox',
     pushToken: 'ExponentPushToken[inbox]',

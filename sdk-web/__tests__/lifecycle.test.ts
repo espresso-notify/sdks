@@ -94,7 +94,8 @@ describe("subscribe, identify and unsubscribe from end to end", () => {
     await client.identify("user-42", { name: "Ana" });
 
     expect(subscriptions.get(ENDPOINT)).toEqual({ external_id: "user-42" });
-    expect(idb.data.get("web-push")).toEqual({ projectKey: PROJECT, endpoint: ENDPOINT });
+    // The identify leaves the hash of the linked user (a switch is found by it), never the id.
+    expect(idb.data.get("web-push")).toEqual({ projectKey: PROJECT, endpoint: ENDPOINT, linkedUser: expect.stringMatching(/^s[0-9a-f]{32}$/) });
     expect(browser.current).not.toBeNull();
 
     await client.unsubscribe();

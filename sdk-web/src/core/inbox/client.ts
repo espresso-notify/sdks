@@ -2,19 +2,17 @@ import { createHttp } from '../http'
 import { defaultPorts, Ports } from '../ports'
 import { createSession, WEB_SESSION_INACTIVITY_MS } from '../session'
 import { bindSessionToUser, createUserBinding } from '../session-user'
-import { resilientStorage } from '../storage'
-import { createCleanup, scopeStorage, storageScope } from '../storage-scoped'
+import { StorageAdapter, resilientStorage } from '../storage'
+import { ScopedStorage, createCleanup, scopeStorage, storageScope } from '../storage-scoped'
 import { BroadcastSync, createBroadcastSync } from '../sync'
 import { createDefaultTransport } from '../transport'
 import { Actions, createActions } from './actions'
+import { INBOX_NAMES, INBOX_NAMESPACE, eraseInboxStorage, rememberInboxUser } from './erase'
 import { DEFAULT_FEED, Feeds, createFeeds } from './feeds'
 import { EntryQueue, Entry, createEntryQueue } from './queue'
 import { Refresh, createRefresh } from './refresh'
 import { CacheRecord, createInboxStore } from './store'
 import { InboxClient, InboxClientOptions, InboxError, InboxFilter } from './types'
-
-const NAMESPACE = 'espresso:inbox:v1'
-const NAMES = ['cache', 'queue']
 
 /** Everything that belongs to one person: it is built when the user is set and dropped when the user changes. */
 interface Scope {
@@ -57,12 +55,31 @@ export function createInboxClient(options: InboxClientOptions): InboxClient {
     return scope
   }
 
+  /**
+   * The storage of this person. Taking it erases what any other person left, also in an earlier run, and notes them in the index of the project; a
+   * write notes them again, so a copy erased from elsewhere (another tab) and written back is still found.
+   */
+  function personStorage(inner: StorageAdapter, user: string, stillMine: () => boolean): ScopedStorage {
+    const projectKey = options.projectKey
+    const own = scopeStorage(inner, storageScope(INBOX_NAMESPACE, projectKey, user), INBOX_NAMES)
+    void eraseInboxStorage({ projectKey, storage: inner, keep: [user] }).catch(() => undefined)
+    const remember = (): void => void rememberInboxUser(inner, projectKey, user).catch(() => undefined)
+    remember()
+    return {
+      ...own,
+      set: async (key, value) => {
+        await own.set(key, value)
+        if (stillMine()) remember()
+      },
+    }
+  }
+
   function setup(user: string): void {
     const cleanup = createCleanup()
-    const scoped = storage ? scopeStorage(storage, storageScope(NAMESPACE, options.projectKey, user), NAMES) : undefined
-    const sync = createBroadcastSync({ factory: options.broadcast, name: storageScope(NAMESPACE, options.projectKey, user), ports, visible: session.isForeground() })
-    const holder: { queue?: EntryQueue } = {}
     const stillMine = alive()
+    const scoped = storage ? personStorage(storage, user, stillMine) : undefined
+    const sync = createBroadcastSync({ factory: options.broadcast, name: storageScope(INBOX_NAMESPACE, options.projectKey, user), ports, visible: session.isForeground() })
+    const holder: { queue?: EntryQueue } = {}
 
     const persist = (): void => {
       if (scoped && stillMine()) void scoped.set('cache', JSON.stringify(store.toCache())).catch(() => undefined)
@@ -175,6 +192,7 @@ export function createInboxClient(options: InboxClientOptions): InboxClient {
 
   const ids = (run: (s: Scope, list: string | string[]) => Promise<void>) => async (list: string | string[]) => run(need(), list)
   const bulk = (action: 'seen_all' | 'read_all' | 'archive_all' | 'archive_read') => async (filter?: { category?: string[]; severity?: InboxFilter['severity'] }) => need().actions.bulk(action, filter)
+  const bulkDone = (action: 'seen_all' | 'read_all') => async (filter?: { category?: string[]; severity?: InboxFilter['severity'] }): Promise<void> => void (await need().actions.bulk(action, filter))
 
   return {
     async refresh(feed, filter) {
@@ -196,15 +214,20 @@ export function createInboxClient(options: InboxClientOptions): InboxClient {
     markRead: ids((s, l) => s.actions.ids('read', l)),
     markUnread: ids((s, l) => s.actions.ids('unread', l)),
     archive: ids((s, l) => s.actions.ids('archive', l)),
-    unarchive: ids((s, l) => s.actions.ids('unarchive', l)),
+    unarchive: ids(async (s, l) => {
+      // An id the screen never loaded (a bulk archive reaches the whole inbox) comes back on the server only: the feeds are asked again.
+      const unknown = (typeof l === 'string' ? [l] : l).some((id) => !store.get(id))
+      await s.actions.ids('unarchive', l)
+      if (unknown) void s.refresh.all().catch(() => undefined)
+    }),
     remove: ids((s, l) => s.actions.ids('delete', l)),
     click: ids((s, l) => s.actions.ids('click', l)),
-    markAllSeen: bulk('seen_all'),
-    markAllRead: bulk('read_all'),
+    markAllSeen: bulkDone('seen_all'),
+    markAllRead: bulkDone('read_all'),
     archiveRead: bulk('archive_read'),
     archiveAll: bulk('archive_all'),
     async removeAll(o) {
-      return need().actions.bulk('delete_all', o && o.filter, o && o.confirm)
+      await need().actions.bulk('delete_all', o && o.filter, o && o.confirm)
     },
     async getConfig() {
       const config = await need().feeds.config()
@@ -215,7 +238,10 @@ export function createInboxClient(options: InboxClientOptions): InboxClient {
       if (scope && !destroyed) await transport.hint(hint)
     },
     setUser(externalId) {
-      if (!destroyed) binding.set(externalId)
+      if (destroyed) return
+      binding.set(externalId)
+      // A sign out also reaches what an earlier run stored, when this client never knew that person.
+      if (externalId === null && storage) void eraseInboxStorage({ projectKey: options.projectKey, storage }).catch(() => undefined)
     },
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,

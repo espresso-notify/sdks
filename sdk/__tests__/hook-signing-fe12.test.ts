@@ -29,6 +29,19 @@ const mockAttestKey = jest.fn(async (_keyId: string, _challengeHashBase64: strin
 
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }), { virtual: true })
 jest.mock('expo-notifications', () => ({}), { virtual: true })
+// The SDK signs only when a storage package keeps the device id and the key (T136): AsyncStorage stands in for it.
+const mockStored = new Map<string, string>()
+jest.mock(
+  '@react-native-async-storage/async-storage',
+  () => ({
+    default: {
+      getItem: async (k: string) => mockStored.get(k) ?? null,
+      setItem: async (k: string, v: string) => void mockStored.set(k, v),
+      removeItem: async (k: string) => void mockStored.delete(k),
+    },
+  }),
+  { virtual: true },
+)
 jest.mock(
   'react-native-secure-sign',
   () => ({
@@ -94,6 +107,7 @@ let warn: jest.SpyInstance
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockStored.clear()
   installFetch()
   warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
 })
@@ -240,8 +254,15 @@ describe('enableAttestation on the hook (SDKS-03)', () => {
       challenge: 'SERVER_CHALLENGE',
     })
     expect(verify.device_id).toBe(JSON.parse(calls[0].body).device_id)
-    // The native call takes the base64 of the SHA-256 of the challenge (clientDataHash); the backend hashes the same bytes.
-    expect(mockAttestKey).toHaveBeenCalledWith('KEY_ID==', createHash('sha256').update('SERVER_CHALLENGE', 'utf8').digest('base64'))
+    // The native call takes the base64 of the SHA-256 of the client data (clientDataHash): the challenge, the device id and
+    // the kid of the signing key (lowercase hex SHA-256 of its SPKI DER bytes), one per line; the backend hashes the same bytes.
+    // The key this test registers, 'SPKI_B64==', is not base64 (the backend reads no kid from such a key either): the kid is empty.
+    const registered = JSON.parse(calls[0].body)
+    const kid = ''
+    expect(mockAttestKey).toHaveBeenCalledWith(
+      'KEY_ID==',
+      createHash('sha256').update(`SERVER_CHALLENGE\n${registered.device_id}\n${kid}`, 'utf8').digest('base64'),
+    )
     expect(result.current.error).toBeNull()
   })
 

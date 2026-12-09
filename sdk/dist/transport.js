@@ -76,7 +76,7 @@ function readErrorCode(bodyText) {
  */
 function buildHttpError(status, statusText, path, bodyText, retryAfterHeader) {
     const shown = redactPath(path);
-    return new errors_1.EspressoNotifyHttpError(`[espresso-notify] HTTP ${status}: ${statusText || 'request failed'} — ${shown}`, status, readErrorCode(bodyText), shown, parseRetryAfter(retryAfterHeader));
+    return (0, errors_1.httpErrorFor)(`[espresso-notify] HTTP ${status}: ${statusText || 'request failed'} — ${shown}`, status, readErrorCode(bodyText), shown, parseRetryAfter(retryAfterHeader));
 }
 /**
  * The parsed body of a 2xx answer: `{}` when it is empty. A body that is not JSON throws an `Error` that says so and
@@ -103,7 +103,7 @@ exports.SUPPORTED_CONTRACTS = [1];
 /** The time the native module gives one request, from the start of the call to the last byte of the answer. */
 exports.NATIVE_TIMEOUT_MS = 30000;
 /** The version of this package; `package.json` says the same (a test keeps the two equal). */
-exports.SDK_VERSION = '0.2.0';
+exports.SDK_VERSION = '0.2.2';
 /** The header that names the SDK and its version on every request, as `react-native/<version>`. */
 exports.SDK_HEADER = 'X-Espresso-SDK';
 exports.SDK_HEADER_VALUE = `react-native/${exports.SDK_VERSION}`;

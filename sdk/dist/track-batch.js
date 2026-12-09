@@ -96,6 +96,25 @@ class TrackBatcher {
             }
         });
     }
+    /**
+     * A switch of user: gives every report that waits to `take`, which is called for the first one in the tick of this
+     * call, and resolves when the requests the batcher had already started have ended. Never rejects.
+     */
+    handOver(take) {
+        return __awaiter(this, void 0, void 0, function* () {
+            this._clearTimer();
+            const waiting = this._pending;
+            this._pending = [];
+            const running = this._running;
+            for (const { body } of waiting) {
+                try {
+                    yield take(exports.SINGLE_PATH, Object.assign({}, body));
+                }
+                catch ( /* best-effort */_a) { /* best-effort */ }
+            }
+            yield running;
+        });
+    }
     destroy() {
         this._destroyed = true;
         this._clearTimer();

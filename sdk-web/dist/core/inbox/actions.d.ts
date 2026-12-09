@@ -8,7 +8,8 @@ export declare const MAX_IDS = 100;
 type Outcome = 'ok' | 'queued' | InboxError;
 export interface Actions {
     ids(action: IdAction, ids: string | string[]): Promise<void>;
-    bulk(action: BulkAction, filter?: InboxBulkFilter, confirm?: boolean): Promise<void>;
+    /** Resolves with the ids an archive action archived (the API's list, else the ones the screen archived); `[]` for the other bulk actions. */
+    bulk(action: BulkAction, filter?: InboxBulkFilter, confirm?: boolean): Promise<string[]>;
     /** The queue's sender: one request for one entry. */
     send(entry: Entry): Promise<void>;
     /** Applies what another tab did, with no request. */

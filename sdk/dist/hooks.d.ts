@@ -78,8 +78,8 @@ export interface UsePushNotificationsConfig {
      * Hardware-bound request signing (#813). Same option, same default and same
      * behavior as `ClientConfig.enableSigning`: the client signs every request
      * (register carries the public key) with X-KM-* headers. Default: false.
-     * Needs the optional peer `react-native-secure-sign`; without it the client
-     * logs one warning and sends unsigned. Read once, when the hook starts.
+     * Needs `react-native-secure-sign` and `expo-secure-store` (or async-storage);
+     * without either the client logs one message and sends unsigned. Read once.
      * The server only enforces it for projects with `require_signing`; a project
      * that does not require it accepts signed requests as well.
      */
@@ -117,6 +117,16 @@ export interface UsePushNotificationsConfig {
      * Read once, when the hook starts.
      */
     offlineQueue?: OfflineQueueConfig;
+    /**
+     * Set the badge of the app icon to 0 when the app comes to the foreground and when a notification of Espresso Notify
+     * is tapped. Same option and default as `ClientConfig.clearBadgeOnOpen`: on. Read once, when the hook starts.
+     */
+    clearBadgeOnOpen?: boolean;
+    /**
+     * Also remove, at the same moments, the delivered notifications the SDK created. Same option and default as
+     * `ClientConfig.clearNotificationsOnOpen`: off. Read once, when the hook starts.
+     */
+    clearNotificationsOnOpen?: boolean;
     /**
      * Which stack sends the requests of the client: the native module of the SDK, `fetch`, or the native module with a
      * `fetch` fallback. Same option and default as `ClientConfig.privateTransport`: `'auto'`. Read once, when the hook
@@ -175,7 +185,7 @@ export interface UsePushNotificationsResult {
  *                             recordLifecycle('subscription'), one rotation after the other
  *   unmount                 → destroy() — cleanup listeners
  */
-export declare function usePushNotifications({ projectId, externalId, userName, identityToken, identityTokenProvider, metadata, pushToken: externalToken, pushTokenProvider: externalTokenProvider, platform: externalPlatform, autoRequestPermission, tokenStrategy, expoProjectId, provider: injectedProvider, enableSigning, enableAttestation, onNotificationOpened, handleDeepLinks, deepLinkAllowList, offlineQueue, privateTransport, }: UsePushNotificationsConfig): UsePushNotificationsResult;
+export declare function usePushNotifications({ projectId, externalId, userName, identityToken, identityTokenProvider, metadata, pushToken: externalToken, pushTokenProvider: externalTokenProvider, platform: externalPlatform, autoRequestPermission, tokenStrategy, expoProjectId, provider: injectedProvider, enableSigning, enableAttestation, onNotificationOpened, handleDeepLinks, deepLinkAllowList, offlineQueue, clearBadgeOnOpen, clearNotificationsOnOpen, privateTransport, }: UsePushNotificationsConfig): UsePushNotificationsResult;
 /**
  * Lightweight hook for apps that manage PushClient manually and only want
  * reactive identity management (identify on login, unregister on logout).

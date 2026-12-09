@@ -120,7 +120,7 @@ describe("CHANGELOG", () => {
   });
 
   it("keeps the package at the version the changelog and the README of the SDK agree on", () => {
-    expect(manifest.version).toBe("0.2.1");
+    expect(manifest.version).toBe("0.2.2");
     expect(require("../src/registration").SDK_VERSION).toBe(manifest.version);
   });
 
@@ -213,6 +213,8 @@ describe("tarball (npm pack --dry-run)", () => {
       "dist/core/inbox/actions.js",
       "dist/core/inbox/client.d.ts",
       "dist/core/inbox/client.js",
+      "dist/core/inbox/erase.d.ts",
+      "dist/core/inbox/erase.js",
       "dist/core/inbox/feeds.d.ts",
       "dist/core/inbox/feeds.js",
       "dist/core/inbox/index.d.ts",
@@ -241,6 +243,8 @@ describe("tarball (npm pack --dry-run)", () => {
       "dist/core/sync.js",
       "dist/core/transport.d.ts",
       "dist/core/transport.js",
+      "dist/device.d.ts",
+      "dist/device.js",
       "dist/errors.d.ts",
       "dist/errors.js",
       "dist/inapp/a11y.d.ts",
@@ -257,6 +261,8 @@ describe("tarball (npm pack --dry-run)", () => {
       "dist/inapp/storage.js",
       "dist/inapp/wiring.d.ts",
       "dist/inapp/wiring.js",
+      "dist/inbox-erase.d.ts",
+      "dist/inbox-erase.js",
       "dist/inbox-impl.d.ts",
       "dist/inbox-impl.js",
       "dist/inbox.d.ts",

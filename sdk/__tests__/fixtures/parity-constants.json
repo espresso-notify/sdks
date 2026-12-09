@@ -133,6 +133,24 @@
         }
       }
     },
+    "silent_push.queue_max": {
+      "value": 10,
+      "applies_to": [
+        "rn",
+        "ios",
+        "android"
+      ],
+      "note": "silent pushes kept in memory until the first listener registers (never written to disk)"
+    },
+    "silent_push.queue_ttl_ms": {
+      "value": 60000,
+      "applies_to": [
+        "rn",
+        "ios",
+        "android"
+      ],
+      "note": "how long a queued silent push waits for the first listener"
+    },
     "inapp.queue_max": {
       "value": 5,
       "applies_to": [],
@@ -167,6 +185,31 @@
       "value": 100,
       "applies_to": [],
       "note": "shared core engine (sdk-core), read by its tests: events per request"
+    },
+    "capabilities.keys": {
+      "value": [
+        "initialized",
+        "provider",
+        "autoTrack",
+        "requireConsent",
+        "consentGiven",
+        "logLevel",
+        "pinningActive",
+        "signingEnabled",
+        "sdkVersion"
+      ],
+      "applies_to": [],
+      "note": "keys every SDK capabilities() report carries (iOS and Android assert it); the report may add integration-specific keys"
+    },
+    "attestation.providers": {
+      "value": [
+        "apple-appattest",
+        "firebase-app-check",
+        "play-integrity",
+        "play-integrity-standard"
+      ],
+      "applies_to": [],
+      "note": "the provider names the server accepts on the attestation verify route (any other name answers unknown_provider); every attesting SDK sends one of them"
     }
   }
 }

@@ -6,8 +6,10 @@ const errors_1 = require("./errors");
 Object.defineProperty(exports, "EspressoNotifyError", { enumerable: true, get: function () { return errors_1.EspressoNotifyError; } });
 Object.defineProperty(exports, "EspressoNotifyHttpError", { enumerable: true, get: function () { return errors_1.EspressoNotifyHttpError; } });
 const registration_1 = require("./registration");
+const sha256_1 = require("./core/sha256");
 const retry_1 = require("./retry");
 const device_1 = require("./inapp/device");
+const device_2 = require("./device");
 const inapp_1 = require("./inapp");
 const privacy_1 = require("./privacy");
 Object.defineProperty(exports, "isValidEventName", { enumerable: true, get: function () { return privacy_1.isValidEventName; } });
@@ -30,6 +32,8 @@ function browserTimeZone() {
         return undefined;
     }
 }
+// How long a changed time zone waits before it is sent, so changes close together make one call.
+const TIME_ZONE_RESEND_DELAY_MS = 5000;
 /** Whether a failed call is the API saying the identity token ran out (401 `identity_token_expired`). */
 function isExpiredIdentityToken(error) {
     return error instanceof errors_1.EspressoNotifyHttpError && error.status === 401 && error.code === "identity_token_expired";
@@ -113,11 +117,18 @@ class WebPushClient {
         this.vapidPublicKey = "";
         this.registration = null;
         this.subscription = null;
+        this.zoneWatching = false;
         this.tracker = null;
         // The in-app messages: made when the page runs in a browser (or at the first use of `inApp`). Its device credential is
         // sent with the registration, so the API can issue the secret of this browser.
         this.inAppController = null;
         this.inAppCredential = null;
+        // The state record (IndexedDB) as this page sees it, and what a switch of user needs (src: startSwitch): the number of switches so far,
+        // the event requests on the wire and the delete of an unlink mark that is running.
+        this.state = pageState();
+        this.identityGeneration = 0;
+        this.eventsOnWire = new Set();
+        this.unlinking = null;
         // A secret key (sk_...) in a page is published to every visitor of it. The API refuses it from a browser
         // too (403 secret_key_in_browser); the client refuses to be built with it at all.
         if (typeof options.projectId === "string" && options.projectId.startsWith("sk_")) {
@@ -136,6 +147,9 @@ class WebPushClient {
             if (this.inAppAutoStart)
                 void Promise.resolve().then(() => controller.start()).catch(() => undefined);
         }
+        // A switch of user that failed and could not delete the subscription is finished here, once per page load.
+        if (typeof indexedDB !== "undefined")
+            void this.retryUnlink();
     }
     /**
      * The in-app messages of this page: `start`, `pause`, `resume`, `setEnabled`, `screen`, `track`, `setContext`, `refresh`, `explain`,
@@ -280,6 +294,7 @@ class WebPushClient {
         }
         try {
             await this.register(options.consent);
+            await this.sendHeldIdentity();
             return { ok: true };
         }
         catch (err) {
@@ -303,13 +318,30 @@ class WebPushClient {
             // subscribe() has always thrown what the browser raised; keep doing that.
             throw err instanceof support_1.SubscribeError && err.original !== undefined ? err.original : err;
         }
+        await this.sendHeldIdentity();
         return true;
+    }
+    // The user of an identify() that came before the subscription goes to the server once the subscription exists. A failure leaves it held
+    // for the next call, and never turns a subscription that worked into a failure.
+    async sendHeldIdentity() {
+        const held = this.heldIdentity;
+        if (!held || !this.subscription || this.identifiedExternalId !== held.externalId)
+            return;
+        try {
+            await this.identify(held.externalId, held.name ? { name: held.name } : {});
+        }
+        catch (_a) {
+            // Held for the next subscribe call; the page can also call identify again.
+        }
     }
     // The steps of a subscription, in the order the browser needs them. A failure throws a
     // SubscribeError that names the step; `subscribe()` lets it through and `trySubscribe()` turns it
     // into a result.
     async register(consent) {
         var _a, _b, _c;
+        // The delete a failed switch of user still owes goes before the subscription is posted. A browser with no subscription yet does not
+        // wait for it before it subscribes, so the click that allowed the prompt is still fresh.
+        const unlinked = this.retryUnlink();
         try {
             this.registration = await navigator.serviceWorker.register(this.swPath, { scope: this.swScope });
         }
@@ -317,8 +349,12 @@ class WebPushClient {
             throw new support_1.SubscribeError("no_service_worker", err instanceof Error ? err.message : String(err), err);
         }
         const existing = await this.registration.pushManager.getSubscription();
-        // A run of the service worker that could not finish left the endpoint the API still holds.
-        const pending = (await readState()).pendingReplace;
+        if (existing)
+            await unlinked;
+        // A run of the service worker that could not finish left the endpoint the API still holds. The endpoint of an unlink mark is never
+        // sent as one to replace: the API would hand the previous user to the new subscription.
+        const { pendingReplace, unlinkPending } = await this.state.read();
+        const pending = pendingReplace === unlinkPending ? undefined : pendingReplace;
         // A browser the API already knows in this session needs no call at all, and the key of the project is not read
         // either (a rotation of the key is noticed in the next session). A consent record, or an endpoint to replace, is
         // always sent.
@@ -327,8 +363,7 @@ class WebPushClient {
         if (existing && !consent && !needsSecret && !(typeof pending === "string" && pending && pending !== existing.endpoint)) {
             if (!(await this.registrationTracker.plan("register", this.registrationParts(existing)))) {
                 this.subscription = existing;
-                if (this.projectId.startsWith("pk_"))
-                    await writeState(Object.assign({ projectKey: this.projectId, endpoint: existing.endpoint }, fallbackTitleState(this)));
+                await this.rememberEndpoint(existing.endpoint);
                 return;
             }
         }
@@ -342,7 +377,7 @@ class WebPushClient {
             const bound = this.keyOf(existing);
             if (serverKey && bound && !this.sameKey(bound, serverKey)) {
                 this.subscription = await this.moveToKey(existing, serverKey);
-                if (this.subscription.endpoint !== existing.endpoint)
+                if (this.subscription.endpoint !== existing.endpoint && existing.endpoint !== unlinkPending)
                     replaces = existing.endpoint;
             }
         }
@@ -363,6 +398,7 @@ class WebPushClient {
         // subscription the worker made that the API never heard of.
         if (typeof pending === "string" && pending && pending !== this.subscription.endpoint)
             replaces = pending;
+        await unlinked;
         const sub = this.subscription.toJSON();
         const usedKey = this.keyOf(this.subscription);
         const ticket = await this.registrationTracker.plan("register", this.registrationParts(this.subscription), {
@@ -370,11 +406,15 @@ class WebPushClient {
         });
         if (ticket) {
             try {
+                // Which browser and which phone the visitor has (device-model COLL-05): the UA Client Hints, asked once and
+                // waited at most 200 ms for. A browser with no hints, a refusal or a slow answer gives empty fields and the
+                // subscription goes on as it was; nothing is probed and nothing is retried.
+                const device = await (0, device_2.collectDeviceBrandModel)();
                 // Tried again when the failure can pass (no answer, 408, 429, 5xx), with a full-jitter wait or the Retry-After of the server.
                 const registered = await this.request("/v1/web-push/subscribe", {
                     method: "POST",
                     headers: this.headers,
-                    body: JSON.stringify(Object.assign(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh, auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth, timezone: browserTimeZone() }, languageFields(this)), this.inAppDeviceFields()), { vapid_public_key: usedKey || undefined, replaces_endpoint: replaces }), (consent ? { consent: Object.assign(Object.assign({}, (consent.version !== undefined ? { version: consent.version } : {})), (consent.source !== undefined ? { source: consent.source } : {})) } : {}))),
+                    body: JSON.stringify(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.p256dh, auth: (_c = sub.keys) === null || _c === void 0 ? void 0 : _c.auth, timezone: browserTimeZone() }, languageFields(this)), { device_brand: device.brand, device_model: device.model }), this.inAppDeviceFields()), { vapid_public_key: usedKey || undefined, replaces_endpoint: replaces }), (consent ? { consent: Object.assign(Object.assign({}, (consent.version !== undefined ? { version: consent.version } : {})), (consent.source !== undefined ? { source: consent.source } : {})) } : {}))),
                 }, (status, body) => { var _a; return (_a = body.error) !== null && _a !== void 0 ? _a : `Subscribe failed with status ${status}`; });
                 await this.adoptInAppDevice(registered);
             }
@@ -385,8 +425,15 @@ class WebPushClient {
             }
             await this.registrationTracker.commit(ticket);
         }
-        if (this.projectId.startsWith("pk_"))
-            await writeState(Object.assign({ projectKey: this.projectId, endpoint: this.subscription.endpoint }, fallbackTitleState(this)));
+        this.sentTimeZone = browserTimeZone();
+        this.watchTimeZone();
+        await this.rememberEndpoint(this.subscription.endpoint);
+    }
+    // What the service worker needs after a registration that worked. Only a public key is stored for it.
+    async rememberEndpoint(endpoint) {
+        if (!this.projectId.startsWith("pk_"))
+            return;
+        await this.state.write({ projectKey: this.projectId, endpoint, pendingReplace: undefined, fallbackTitle: fallbackTitles.get(this) });
     }
     // The current VAPID public key of the project. A browser that has no subscription cannot subscribe
     // without it, so a failure to read it throws; a browser that already has one goes on with what it
@@ -479,29 +526,138 @@ class WebPushClient {
      * `identityToken` is a JWT (ES256) signed by YOUR backend for this user. Send it when the project verifies
      * identities. When the API answers 401 `identity_token_expired` and the client has an `identityTokenProvider`,
      * the client asks it for a new token once and repeats the call once; the token is kept in memory only.
+     *
+     * A switch of user fails closed. When the browser's subscription is linked to another user and this call fails, the
+     * page forgets that user and the subscription is deleted at Espresso Notify, so it receives nothing of them. The
+     * browser keeps its subscription and permission: the next `identify` or `subscribe` that works sends it again,
+     * with no prompt. The error of the call is thrown as usual.
      */
     async identify(externalId, options = {}) {
-        var _a, _b;
-        if (!this.subscription)
-            return;
-        // The same user, name and proof, on the same subscription, in the same session: the server already has them, but the later calls still need the user and the token to carry and renew.
-        const ticket = await this.registrationTracker.plan("identify", Object.assign(Object.assign({}, this.registrationParts(this.subscription)), { userId: externalId, userName: options.name || null, identityToken: options.identityToken || null }));
-        if (!ticket) {
+        var _a, _b, _c;
+        await this.retryUnlink();
+        const switching = await this.subscriptionOfOtherUser(externalId);
+        if (switching)
+            this.subscription = switching;
+        const subscription = this.subscription;
+        if (!subscription) {
+            // No subscription yet: the page keeps the user and the token in memory, so `push.inbox` serves this visitor, and nothing goes to the API.
             await this.identityTokens.run(externalId, options.identityToken, async () => void (this.identifiedExternalId = externalId));
+            this.heldIdentity = Object.assign({ externalId }, (options.name ? { name: options.name } : {}));
             await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(externalId));
             return;
         }
+        if (this.heldIdentity && this.heldIdentity.externalId !== externalId)
+            this.heldIdentity = undefined;
+        // The same user, name and proof, on the same subscription, in the same session: the server already has them, but the later calls still need the user and the token to carry and renew. A switch is always sent.
+        const ticket = await this.registrationTracker.plan("identify", Object.assign(Object.assign({}, this.registrationParts(subscription)), { userId: externalId, userName: options.name || null, identityToken: options.identityToken || null }), { force: switching !== null });
+        if (!ticket) {
+            await this.identityTokens.run(externalId, options.identityToken, async () => void (this.identifiedExternalId = externalId));
+            this.heldIdentity = undefined;
+            await this.state.write({ linkedUser: this.userFingerprint(externalId) });
+            await ((_b = this.inAppController) === null || _b === void 0 ? void 0 : _b.control.identityChanged(externalId));
+            return;
+        }
         try {
+            if (switching)
+                await this.startSwitch(externalId);
             await this.identityTokens.run(externalId, options.identityToken, (identityToken) => this.postSubscriptionRaw(Object.assign(Object.assign({ external_id: externalId }, (options.name ? { name: options.name } : {})), (identityToken ? { identity_token: identityToken } : {})), "Identify", true));
         }
         catch (err) {
+            if (switching)
+                await this.failSwitch(subscription.endpoint, externalId);
             if (err instanceof errors_1.EspressoNotifyHttpError)
                 throw new Error(err.message);
             throw err;
         }
         this.identifiedExternalId = externalId;
+        this.heldIdentity = undefined;
+        const linkedUser = this.userFingerprint(externalId);
+        const { unlinkPending } = await this.state.read();
+        // A mark of this endpoint is settled: its row is this user's now.
+        await this.state.write(unlinkPending === subscription.endpoint ? { linkedUser, unlinkPending: undefined } : { linkedUser });
         await this.registrationTracker.commit(ticket);
-        await ((_b = this.inAppController) === null || _b === void 0 ? void 0 : _b.control.identityChanged(externalId));
+        await ((_c = this.inAppController) === null || _c === void 0 ? void 0 : _c.control.identityChanged(externalId));
+    }
+    // What is stored of the linked user: a hash of the project and the external id, never the id. The same text as the hashes of
+    // src/registration.ts (`s` and 32 hex characters of SHA-256), computed at once.
+    userFingerprint(externalId) {
+        return "s" + (0, sha256_1.sha256Hex)(JSON.stringify(["linked-user", this.projectId, externalId])).slice(0, 32);
+    }
+    // The subscription of this browser when it is linked to a user other than this one, so identifying this one is a switch; else null (no
+    // subscription, an anonymous one or the same user). Does not prompt. The user a page only holds in memory never counts as linked.
+    async subscriptionOfOtherUser(externalId) {
+        const { linkedUser } = await this.state.read();
+        if (!linkedUser || linkedUser === this.userFingerprint(externalId))
+            return null;
+        return this.getSubscription().catch(() => null);
+    }
+    // Before the request of the new user goes out: the retries of the previous user's events are given up, a request of theirs already on
+    // the wire is waited for, and their in-app messages and queued in-app events are erased, also when an earlier page load left them.
+    async startSwitch(externalId) {
+        var _a;
+        this.identityGeneration += 1;
+        this.identifiedExternalId = undefined;
+        await Promise.all([...this.eventsOnWire].map((request) => request.catch(() => undefined)));
+        // Nobody is signed in until the request answers; the anonymous cache and the new user's are the ones that stay.
+        await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(null, externalId));
+    }
+    // A switch that failed: nobody stays signed in, here or at the API. The subscription of the browser and its permission are left alone.
+    async failSwitch(endpoint, incoming) {
+        var _a;
+        this.identityTokens.forget();
+        this.identifiedExternalId = undefined;
+        this.heldIdentity = undefined;
+        await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(null, incoming).catch(() => undefined));
+        await this.registrationTracker.forget();
+        // The mark is written before the delete goes out, so a page closed meanwhile still owes it.
+        await this.state.write({ linkedUser: undefined, unlinkPending: endpoint });
+        await this.retryUnlink();
+    }
+    // One delete of the endpoint of the unlink mark, when there is one; a call that comes while it runs shares it. Never rejects, and a
+    // delete with no answer holds the calls at most UNLINK_WAIT_MS: it goes on after that.
+    retryUnlink() {
+        if (!this.unlinking) {
+            let release = () => undefined;
+            this.unlinking = new Promise((resolve) => (release = resolve));
+            let timer;
+            const sent = () => {
+                var _a, _b;
+                timer = setTimeout(release, UNLINK_WAIT_MS);
+                (_b = (_a = timer).unref) === null || _b === void 0 ? void 0 : _b.call(_a);
+            };
+            void this.deleteMarked(sent)
+                .catch((err) => console.debug(`[espresso-notify] the subscription of the previous user is not deleted yet: ${err instanceof Error ? err.message : String(err)}`))
+                .then(() => {
+                clearTimeout(timer);
+                this.unlinking = null;
+                release();
+            });
+        }
+        return this.unlinking;
+    }
+    async deleteMarked(sent) {
+        const endpoint = (await this.state.read()).unlinkPending;
+        if (!endpoint)
+            return;
+        sent();
+        try {
+            await this.request("/v1/web-push/subscribe", { method: "DELETE", headers: this.headers, body: JSON.stringify({ endpoint }) }, (status, body) => { var _a, _b; return (_b = (_a = body.code) !== null && _a !== void 0 ? _a : body.error) !== null && _b !== void 0 ? _b : `Delete failed with status ${status}`; }, false);
+        }
+        catch (err) {
+            if (!(err instanceof errors_1.EspressoNotifyHttpError && err.status === 404 && err.code === "subscription_not_found"))
+                throw err;
+        }
+        if ((await this.state.read()).unlinkPending === endpoint)
+            await this.state.write({ unlinkPending: undefined });
+        // The API has no row of this endpoint now: the next subscribe or identify has to send it again.
+        await this.registrationTracker.forget();
+    }
+    // Keeps a request that reports something of the current user in sight until it ends, so a switch can wait for it.
+    onWire(request) {
+        this.eventsOnWire.add(request);
+        const done = () => void this.eventsOnWire.delete(request);
+        request.then(done, done);
+        return request;
     }
     async updateMetadata(metadata) {
         await this.postSubscription({ metadata }, "UpdateMetadata");
@@ -525,47 +681,87 @@ class WebPushClient {
         if (!this.subscription)
             return;
         const sub = this.subscription.toJSON();
+        const zone = browserTimeZone();
         const res = await this.request("/v1/web-push/subscribe", {
             method: "POST",
             headers: this.headers,
-            body: JSON.stringify(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: browserTimeZone() }, languageFields(this)), this.inAppDeviceFields()), extra)),
+            body: JSON.stringify(Object.assign(Object.assign(Object.assign({ endpoint: sub.endpoint, p256dh: (_a = sub.keys) === null || _a === void 0 ? void 0 : _a.p256dh, auth: (_b = sub.keys) === null || _b === void 0 ? void 0 : _b.auth, timezone: zone }, languageFields(this)), this.inAppDeviceFields()), extra)),
         }, (status, body) => { var _a; return (_a = body.error) !== null && _a !== void 0 ? _a : `${action} failed with status ${status}`; }, retry);
+        this.sentTimeZone = zone;
         await this.adoptInAppDevice(res);
+    }
+    // The page never sets the time zone: it follows the browser. When the page gets the focus (or becomes visible) and the browser
+    // reports a zone other than the last one sent, the subscription is posted again once, 5 s later so changes close together make one call.
+    watchTimeZone() {
+        var _a, _b;
+        if (this.zoneWatching)
+            return;
+        const target = globalThis;
+        if (typeof target.addEventListener !== "function")
+            return;
+        this.zoneWatching = true;
+        const check = () => this.checkTimeZone();
+        target.addEventListener("focus", check);
+        (_b = (_a = target.document) === null || _a === void 0 ? void 0 : _a.addEventListener) === null || _b === void 0 ? void 0 : _b.call(_a, "visibilitychange", () => { var _a; if (((_a = target.document) === null || _a === void 0 ? void 0 : _a.visibilityState) !== "hidden")
+            check(); });
+    }
+    checkTimeZone() {
+        var _a, _b;
+        if (this.zoneTimer || !this.subscription)
+            return;
+        const now = browserTimeZone();
+        if (!now || !this.sentTimeZone || now === this.sentTimeZone)
+            return;
+        const timer = setTimeout(() => {
+            this.zoneTimer = undefined;
+            const current = browserTimeZone();
+            if (!this.subscription || !current || current === this.sentTimeZone)
+                return;
+            this.postSubscription({}, "TimeZone", true).catch(() => undefined); // the zone stays unsent: the next focus looks again
+        }, TIME_ZONE_RESEND_DELAY_MS);
+        (_b = (_a = timer).unref) === null || _b === void 0 ? void 0 : _b.call(_a);
+        this.zoneTimer = timer;
     }
     // One call to the API. An answer outside 2xx rejects with EspressoNotifyHttpError (the message is `describe(status,
     // body)`, the Retry-After of the answer is kept); a request that got no answer rejects with the error the browser
     // raised, marked `network`. With `retry` the call is tried again when the failure can pass: no answer, 408, 429, 5xx
-    // (src/retry.ts); any other 4xx is final.
-    request(path, init, describe, retry = true) {
-        return (0, retry_1.withRetry)(async () => {
-            var _a, _b;
-            let res;
-            try {
-                res = await fetch(`${this.apiUrl}${path}`, init);
-            }
-            catch (err) {
-                if (err instanceof Error)
-                    Object.assign(err, { network: true });
-                throw err;
-            }
-            if (!res.ok) {
-                const body = ((_a = (await res.json().catch(() => ({})))) !== null && _a !== void 0 ? _a : {});
-                throw new errors_1.EspressoNotifyHttpError(describe(res.status, body), res.status, (_b = body.code) !== null && _b !== void 0 ? _b : body.error, path, (0, retry_1.readRetryAfter)(res));
-            }
-            return res;
+    // (src/retry.ts); any other 4xx is final. With `generation` (an event of a user) no try goes out after a switch of user.
+    request(path, init, describe, retry = true, generation) {
+        return (0, retry_1.withRetry)(() => {
+            if (generation !== undefined && generation !== this.identityGeneration)
+                return Promise.reject(new Error("not sent: the user changed"));
+            const attempt = async () => {
+                var _a, _b;
+                let res;
+                try {
+                    res = await fetch(`${this.apiUrl}${path}`, init);
+                }
+                catch (err) {
+                    if (err instanceof Error)
+                        Object.assign(err, { network: true });
+                    throw err;
+                }
+                if (!res.ok) {
+                    const body = ((_a = (await res.json().catch(() => ({})))) !== null && _a !== void 0 ? _a : {});
+                    throw new errors_1.EspressoNotifyHttpError(describe(res.status, body), res.status, (_b = body.code) !== null && _b !== void 0 ? _b : body.error, path, (0, retry_1.readRetryAfter)(res));
+                }
+                return res;
+            };
+            return generation === undefined ? attempt() : this.onWire(attempt());
         }, retry ? {} : { attempts: 1 });
     }
     async unsubscribe() {
-        var _a;
+        var _a, _b;
         // The visitor leaves: the page keeps no identity token and no user, whether or not the calls below work.
         this.identityTokens.forget();
         this.identifiedExternalId = undefined;
+        this.heldIdentity = undefined;
         await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(null));
-        if (!this.subscription)
-            return;
+        if (!((_b = this.subscription) !== null && _b !== void 0 ? _b : (this.subscription = await this.getSubscription().catch(() => null))))
+            return void (await this.state.write({ linkedUser: undefined }));
         const endpoint = this.subscription.endpoint;
         await this.subscription.unsubscribe();
-        await writeState(undefined);
+        await this.state.write(undefined);
         await this.registrationTracker.forget();
         await fetch(`${this.apiUrl}/v1/web-push/subscribe`, {
             method: "DELETE",
@@ -591,7 +787,15 @@ class WebPushClient {
      */
     async forgetDevice(options = {}) {
         var _a, _b;
-        const subscription = await this.requireSubscription();
+        const subscription = await this.requireSubscription().catch(async (error) => {
+            var _a;
+            // A browser with no subscription has nothing at the API to erase, but what the page kept for the user goes: the in-app messages here, the inbox in src/inbox.ts.
+            this.identityTokens.forget();
+            this.identifiedExternalId = this.heldIdentity = undefined;
+            if (error.code === "no_subscription")
+                await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.control.identityChanged(null).catch(() => undefined));
+            throw error;
+        });
         const path = "/v1/web-push/device";
         await this.identityTokens.run(options.externalId || this.identifiedExternalId, options.identityToken, async (identityToken) => {
             const res = await fetch(`${this.apiUrl}${path}`, {
@@ -604,10 +808,11 @@ class WebPushClient {
         });
         this.identityTokens.forget();
         this.identifiedExternalId = undefined;
+        this.heldIdentity = undefined;
         // The device is gone for the API: its in-app cache, state and identity go too, and the next registration is a new device.
         await ((_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.clear());
         (_b = this.inAppCredential) === null || _b === void 0 ? void 0 : _b.reset();
-        await writeState(undefined);
+        await this.state.write(undefined);
         await this.registrationTracker.forget();
         try {
             await subscription.unsubscribe();
@@ -667,6 +872,7 @@ class WebPushClient {
                 "and not one of opened, clicked, received, dismissed, converted or app_opened.");
             return;
         }
+        const generation = this.identityGeneration;
         // The same call feeds the in-app messages: the app needs no second one.
         (_a = this.inAppController) === null || _a === void 0 ? void 0 : _a.track(name);
         try {
@@ -679,7 +885,7 @@ class WebPushClient {
                 headers: this.headers,
                 body,
                 keepalive: true,
-            }, (status, error) => { var _a, _b; return (_b = (_a = error.code) !== null && _a !== void 0 ? _a : error.error) !== null && _b !== void 0 ? _b : `HTTP ${status}`; });
+            }, (status, error) => { var _a, _b; return (_b = (_a = error.code) !== null && _a !== void 0 ? _a : error.error) !== null && _b !== void 0 ? _b : `HTTP ${status}`; }, true, generation);
         }
         catch (err) {
             console.debug(`[espresso-notify] trackEvent failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -700,12 +906,12 @@ class WebPushClient {
             const subscription = await this.getSubscription();
             if (!subscription)
                 return;
-            const res = await fetch(`${this.apiUrl}/v1/notifications/track-web`, {
+            const res = await this.onWire(fetch(`${this.apiUrl}/v1/notifications/track-web`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-Espresso-SDK": `web/${registration_1.SDK_VERSION}` },
                 body: JSON.stringify({ notification_id: id, event_type: "converted", endpoint: subscription.endpoint }),
                 keepalive: true,
-            });
+            }));
             if (!res.ok)
                 await this.logRefusal(res, "trackConversion");
         }
@@ -795,11 +1001,14 @@ function conversionNotificationId(value) {
     return null;
 }
 // What the service worker needs to subscribe again when the browser changes the subscription while the page
-// is closed (src/sw.ts uses the same three names): the PUBLIC key of the project (pk_...) and the endpoint the
-// API knows, and, after a failed run of the worker, the endpoint to send as replaces_endpoint. Nothing secret.
+// is closed (src/sw.ts uses the same names): the PUBLIC key of the project (pk_...) and the endpoint the
+// API knows, and, after a failed run of the worker, the endpoint to send as replaces_endpoint. For a switch of
+// user: a hash of the linked user and, after a switch that failed, the endpoint still to delete. Nothing secret.
 const STATE_DB = "espresso-notify";
 const STATE_STORE = "state";
 const STATE_KEY = "web-push";
+// The longest a call waits for the delete a failed switch of user owes; the delete goes on after it.
+const UNLINK_WAIT_MS = 5000;
 function openStateDb() {
     return new Promise((resolve, reject) => {
         const request = indexedDB.open(STATE_DB, 1);
@@ -810,6 +1019,7 @@ function openStateDb() {
         request.onerror = () => reject(request.error);
     });
 }
+// The stored record, or null when it cannot be read.
 async function readState() {
     try {
         const db = await openStateDb();
@@ -825,21 +1035,31 @@ async function readState() {
         }
     }
     catch (_a) {
-        return {};
+        return null;
     }
 }
-// Replaces the record (a value of undefined erases it). Never throws: a browser without IndexedDB, a private
-// window or a full disk only costs the worker its way to subscribe again.
-async function writeState(next) {
+// Merges `patch` into the record in one transaction, a key set to undefined is removed; `undefined` erases the record. Never throws:
+// false says a browser without IndexedDB, a private window or a full disk kept the old record.
+async function writeState(patch) {
     try {
         const db = await openStateDb();
         try {
             await new Promise((resolve, reject) => {
                 const tx = db.transaction(STATE_STORE, "readwrite");
-                if (next === undefined)
-                    tx.objectStore(STATE_STORE).delete(STATE_KEY);
-                else
-                    tx.objectStore(STATE_STORE).put(next, STATE_KEY);
+                const store = tx.objectStore(STATE_STORE);
+                if (patch === undefined)
+                    store.delete(STATE_KEY);
+                else {
+                    const current = store.get(STATE_KEY);
+                    current.onsuccess = () => {
+                        const base = current.result && typeof current.result === "object" ? current.result : {};
+                        const next = Object.assign(Object.assign({}, base), patch);
+                        for (const key of Object.keys(next))
+                            if (next[key] === undefined)
+                                delete next[key];
+                        store.put(next, STATE_KEY);
+                    };
+                }
                 tx.oncomplete = () => resolve();
                 tx.onerror = () => reject(tx.error);
                 tx.onabort = () => reject(tx.error);
@@ -848,8 +1068,39 @@ async function writeState(next) {
         finally {
             db.close();
         }
+        return true;
     }
-    catch (_a) { }
+    catch (_a) {
+        return false;
+    }
+}
+// The state record of one page: IndexedDB, with a copy in memory of what this page wrote, which answers where the database cannot be
+// read and for a key whose write failed.
+function pageState() {
+    let memory = {};
+    const unsaved = new Set();
+    return {
+        async read() {
+            const stored = await readState();
+            if (!stored)
+                return Object.assign({}, memory);
+            const view = Object.assign({}, stored);
+            for (const key of unsaved)
+                view[key] = memory[key];
+            return view;
+        },
+        async write(patch) {
+            const keys = Object.keys(patch !== null && patch !== void 0 ? patch : Object.assign(Object.assign({}, memory), { linkedUser: undefined, unlinkPending: undefined, pendingReplace: undefined }));
+            memory = patch ? Object.assign(Object.assign({}, memory), patch) : {};
+            const saved = await writeState(patch);
+            for (const key of keys) {
+                if (saved)
+                    unsaved.delete(key);
+                else
+                    unsaved.add(key);
+            }
+        },
+    };
 }
 // The language contract of the SDKs (i18n/sdk-locale-contract.json). `locale` is `navigator.language` ("pt-BR"), the language of the browser with
 // its region; `language` is only what the page chose with `setLanguage`. Both go at the top of every call to the subscription route, and the

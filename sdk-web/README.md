@@ -147,6 +147,8 @@ await push.identify("user_123", { name: "Ana" });
 
 `externalId` is your own id for the user, the same value you pass to the React Native SDK. Call it after the subscription exists (after `trySubscribe()` or `subscribe()`); it does nothing before. A repeated `subscribe()` never unlinks the user or erases the metadata. `identify` is sent only when the user, the name, the identity token, the subscription, the time zone or your `appVersion` changed, or in a new session (see below), so calling it on every page load is cheap.
 
+A switch to another user fails closed. When the browser's subscription is linked to another user and `identify` fails, the page forgets the previous user and the subscription is removed on the server, tried again until the API confirms it, so the browser stops receiving the previous user's notifications. The browser keeps its push subscription and permission: the next `identify` or `subscribe` that works subscribes it again with no prompt. The error of the call is thrown as usual.
+
 When the project verifies identities, your **server** signs a JWT (ES256) for the user, with the key you generated in the dashboard: `sub` is the `externalId`, `aud` is the public id of the project, and the header carries the `kid` of the key. Hand it to the page after the login and pass it as `identityToken`:
 
 ```ts
@@ -266,7 +268,7 @@ The client does not repeat what the server already knows, and it tries a call ag
 | `getPermissionState()` | `"default" \| "granted" \| "denied" \| "unsupported"` | The permission of the site. Never prompts. |
 | `requestPermission()` | `Promise<PermissionState>` | Prompts and returns the state afterwards. Call it from a user gesture. |
 | `trySubscribe(options?)` | `Promise<SubscribeResult>` | Subscribes the browser and reports why it could not. `options.consent` (`{ version?, source? }`) records the accept of the visitor; see Consent below. |
-| `subscribe(options?)` | `Promise<boolean>` | Subscribes; `false` when the browser has no service worker, throws on any other failure. Takes the same `options.consent`. |
+| `subscribe(options?)` | `Promise<boolean>` | Subscribes; `false` when the browser has no service worker, throws on any other failure. Takes the same `options.consent`. The subscription carries the brand of the browser and, when the browser answers the high-entropy `model` hint of the UA Client Hints, the model of the device (`device_brand`, `device_model`): the SDK asks the browser once and waits at most 200 ms for the answer, and a browser with no hints, a refusal or a slow answer leaves the fields empty. Nothing is probed, and the name of the device is never read. |
 | `unsubscribe()` | `Promise<void>` | Removes the subscription from the browser and from the project. |
 | `forgetDevice(options?)` | `Promise<void>` | Erases this browser, its delivery records, its events and its user (when no other device is left) from the project, then drops the local record and the browser subscription. `options`: `identityToken`, `externalId` (the user the token renews for). Rejects `no_subscription` when the browser has none. Cannot be undone. |
 | `getPreferences(options?)` | `Promise<{ categoryIdentifier, optedOut }[]>` | The category opt-outs of the person this browser is linked to by `identify`. Rejects `user_not_found` (404) before `identify`. `options`: `identityToken`, `externalId`. |

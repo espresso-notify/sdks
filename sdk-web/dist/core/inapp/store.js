@@ -153,12 +153,14 @@ function createInAppStore(opts) {
             if (!raw)
                 return;
             try {
+                // Added to what this run already holds: another page may have written since, and an erase must find everything.
                 const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed === 'object')
-                    index = { partitions: parsed.partitions || {}, resources: parsed.resources || [] };
+                for (const [partition, keys] of Object.entries(parsed.partitions || {}))
+                    index.partitions[partition] = Array.from(new Set([...(index.partitions[partition] || []), ...keys]));
+                index.resources = Array.from(new Set([...index.resources, ...(parsed.resources || [])]));
             }
             catch (_a) {
-                index = { partitions: {}, resources: [] };
+                /* a damaged index names nothing */
             }
         },
         partitionOf: (externalId) => (externalId ? 'u' + (0, sha256_1.sha256Hex)(externalId).slice(0, 16) : exports.ANON_PARTITION),
@@ -342,9 +344,11 @@ function createInAppStore(opts) {
         async eraseUser(externalId) {
             await dropPartition(store.partitionOf(externalId));
         },
-        async eraseUsers() {
+        async eraseUsers(keepExternalId) {
+            await store.init();
+            const keep = keepExternalId ? store.partitionOf(keepExternalId) : exports.ANON_PARTITION;
             for (const partition of Object.keys(index.partitions))
-                if (partition !== exports.ANON_PARTITION)
+                if (partition !== exports.ANON_PARTITION && partition !== keep)
                     await dropPartition(partition);
         },
         async eraseAll() {

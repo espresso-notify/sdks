@@ -9,15 +9,24 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.eraseStored = eraseStored;
 exports.createInboxImpl = createInboxImpl;
 // The inbox of the client, loaded the first time `client.inbox` is used (src/inbox.ts is the small part an app always carries).
 // The calls go out through the transport of the SDK like every other call (the key, the SDK header, the consent gate, request signing). The token comes
 // from the identity token provider and its single renewal; it is asked for every call and never stored, logged or queued here.
 const inbox_1 = require("./core/inbox");
+const erase_1 = require("./core/inbox/erase");
 const storage_1 = require("./core/storage");
 const network_1 = require("./inapp/network");
 const ORIGIN_HELP = 'origin_not_allowed: add the origin of this app to the allowed origins of the project in the dashboard.';
 const CALLS = 'refresh loadMore summary counts markSeen markRead markUnread archive unarchive remove click markAllSeen markAllRead archiveRead archiveAll removeAll getConfig hint'.split(' ');
+/** Erases the stored inbox of every person but `keep`, with or without a client. */
+function eraseStored(storage, projectKey, keep) {
+    return __awaiter(this, void 0, void 0, function* () {
+        if (storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function')
+            yield (0, erase_1.eraseDeviceInbox)(storage, projectKey, [keep]);
+    });
+}
 function createInboxImpl(options) {
     var _a;
     const c = options.client;
@@ -28,6 +37,17 @@ function createInboxImpl(options) {
     };
     const storage = options.asyncStorage();
     const state = options.appState();
+    // The person the inbox was given last. `setUser(null)` is a sign out and erases what is stored, so it goes only after a person: an app that has
+    // identified nobody yet since it opened says nothing.
+    let given = (_a = user()) !== null && _a !== void 0 ? _a : null;
+    const follow = () => {
+        var _a;
+        const next = (_a = user()) !== null && _a !== void 0 ? _a : null;
+        if (next === null && given === null)
+            return;
+        given = next;
+        client.setUser(next);
+    };
     const client = (0, inbox_1.createInboxClient)({
         baseUrl: c.baseURL,
         projectKey: c.projectId,
@@ -49,7 +69,7 @@ function createInboxImpl(options) {
             }),
             renew: () => c.devices._renewIdentityTokenForInApp(),
         },
-        user: (_a = user()) !== null && _a !== void 0 ? _a : null,
+        user: given,
         storage: storage && typeof storage.getItem === 'function' && typeof storage.setItem === 'function' ? (0, storage_1.createStorageAdapter)(storage) : undefined,
         lifecycle: (handlers) => {
             if (!state || typeof state.addEventListener !== 'function')
@@ -79,17 +99,15 @@ function createInboxImpl(options) {
     const hook = c.devices._inApp;
     if (hook) {
         const identityChanged = hook.identityChanged;
-        hook.identityChanged = (externalId) => {
-            var _a;
-            identityChanged.call(hook, externalId);
-            client.setUser((_a = user()) !== null && _a !== void 0 ? _a : null);
+        hook.identityChanged = (externalId, incoming) => {
+            identityChanged.call(hook, externalId, incoming);
+            follow();
         };
     }
     const api = { subscribe: client.subscribe, getSnapshot: client.getSnapshot };
     for (const name of CALLS) {
         api[name] = (...args) => __awaiter(this, void 0, void 0, function* () {
-            var _a;
-            client.setUser((_a = user()) !== null && _a !== void 0 ? _a : null);
+            follow();
             try {
                 return yield client[name](...args);
             }

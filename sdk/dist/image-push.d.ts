@@ -70,7 +70,7 @@ export declare const IMAGE_PUSH_DATA_KEY = "_espressoData";
  *
  *     Notifications.setNotificationHandler({ handleNotification: createNotificationHandler(myHandler) })
  *
- * It calls `userHandler` (when there is none, it shows the push with no sound and no badge). If the app chose to show
+ * It calls `userHandler` (when there is none, it shows the push with banner, list, sound and badge on). If the app chose to show
  * the notification, the platform is Android, the push has an https image and `react-native-notify-kit` is installed,
  * notify-kit draws the notification with `AndroidStyle.BIGPICTURE` and the handler tells expo-notifications to draw
  * nothing, so the push shows once. In every other case the behavior of the app is returned unchanged, and a refusal
@@ -127,4 +127,28 @@ export declare function getForeignInitialNotification(): Promise<any>;
  * consumes) `getInitialNotification()` once: a launch notification that is not the SDK's is kept for `getForeignInitialNotification()`.
  */
 export declare function installImagePush(): void;
+/** What `onForegroundNotification` hands to the app: the push that arrived while the app is open. */
+export interface ForegroundNotification {
+    /** The Espresso Notify message id of the push; undefined when the payload carries none. */
+    notificationId?: string | number;
+    title?: string;
+    body?: string;
+    /** The data of the push. */
+    data: Record<string, unknown>;
+}
+/** How one push shows while the app is open: what the hook returns. A flag left out stays on. */
+export interface ForegroundPresentation {
+    banner?: boolean;
+    list?: boolean;
+    sound?: boolean;
+    badge?: boolean;
+}
+/** Decides, push by push, how a visible push shows with the app open. `null` shows nothing. */
+export type ForegroundHook = (notification: ForegroundNotification) => ForegroundPresentation | null | undefined;
+/**
+ * Sets the per-message foreground hook, used by `createNotificationHandler` for every push that arrives with the app
+ * open. One hook at a time: a new call replaces the old one. Returns the function that removes it.
+ * @internal
+ */
+export declare function setForegroundHook(hook: ForegroundHook): () => void;
 export {};

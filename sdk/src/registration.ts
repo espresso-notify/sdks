@@ -60,7 +60,7 @@ interface Remembered { f: string; s: string }
 interface Stored { v: 1; register?: Remembered; identify?: Remembered }
 
 /** A 53-bit hash of a text (cyrb53) as 14 hex characters: enough to tell two fingerprints apart, not a secret. */
-function hashText(text: string): string {
+export function hashText(text: string): string {
   let h1 = 0xdeadbeef
   let h2 = 0x41c6ce57
   for (let i = 0; i < text.length; i++) {

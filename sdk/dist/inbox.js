@@ -33,9 +33,14 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.eraseStoredInbox = eraseStoredInbox;
 exports.attachInbox = attachInbox;
 const EMPTY = { feeds: {}, unseen: 0, unread: 0, badge: 0, capped: false, counts: {}, status: 'idle', error: null };
 const CALLS = 'refresh loadMore summary counts markSeen markRead markUnread archive unarchive remove click markAllSeen markAllRead archiveRead archiveAll removeAll getConfig hint'.split(' ');
+/** Erases what the inbox stored for every person but `keep`, also in an app that never read `client.inbox`. The code loads here, with the call. @internal */
+function eraseStoredInbox(storage, projectKey, keep) {
+    return Promise.resolve().then(() => __importStar(require('./inbox-impl'))).then((m) => m.eraseStored(storage, projectKey, keep)).catch(() => undefined); // the call of the client keeps its own result
+}
 /** Adds `inbox` to the client class. */
 function attachInbox(client, env) {
     const made = new WeakMap();

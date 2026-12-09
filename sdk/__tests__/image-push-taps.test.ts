@@ -196,7 +196,7 @@ describe('the funnel of taps', () => {
     expect(cb.mock.calls[0][0].actionId).toBe('reply');
   });
 
-  it('reads the notification id from notification_id too, and gives {} when the original data is unreadable', async () => {
+  it('does not read the key notification_id as the id (owner decision of 2026-11-30), and gives {} when the original data is unreadable', async () => {
     const nk = makeNotifyKit();
     const mod = load(nk);
     const cb = jest.fn();
@@ -210,7 +210,7 @@ describe('the funnel of taps', () => {
       type: EventType.PRESS,
       detail: { notification: drawn({ id: 'b', data: { _espressoImage: '1', _espressoData: '{broken' } }) },
     });
-    expect(cb.mock.calls[0][0].notificationId).toBe(5);
+    expect(cb.mock.calls[0][0].notificationId).toBeUndefined();
     expect(cb.mock.calls[1][0].data).toEqual({});
   });
 

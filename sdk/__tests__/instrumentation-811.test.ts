@@ -147,7 +147,7 @@ describe('BareDisplayAdapter.onReceived()', () => {
     expect(cb).toHaveBeenCalledWith({ notificationId: 77 });
   });
 
-  it('maps notification_id (snake_case) via DELIVERED event', () => {
+  it('does not read notification_id (snake_case) via DELIVERED event: only notificationId is the id of a push', () => {
     const nk = makeNotifyKitModule();
     mockBareEnv(nk);
     const { BareDisplayAdapter } = require('../src/index');
@@ -155,7 +155,9 @@ describe('BareDisplayAdapter.onReceived()', () => {
     const cb = jest.fn();
     new BareDisplayAdapter().onReceived(cb);
     nk._listeners[0]({ type: 4, detail: { notification: { data: { notification_id: 55 } } } });
-    expect(cb).toHaveBeenCalledWith({ notificationId: 55 });
+    expect(cb).toHaveBeenCalledWith({ notificationId: undefined });
+    nk._listeners[0]({ type: 4, detail: { notification: { data: { notificationId: 55 } } } });
+    expect(cb).toHaveBeenLastCalledWith({ notificationId: 55 });
   });
 
   it('does NOT fire cb for non-DELIVERED events', () => {
@@ -209,7 +211,7 @@ describe('BareDisplayAdapter.onDismissed()', () => {
     expect(cb).toHaveBeenCalledWith({ notificationId: 88 });
   });
 
-  it('maps notification_id (snake_case) via DISMISSED event', () => {
+  it('does not read notification_id (snake_case) via DISMISSED event: only notificationId is the id of a push', () => {
     const nk = makeNotifyKitModule();
     mockBareEnv(nk);
     const { BareDisplayAdapter } = require('../src/index');
@@ -217,7 +219,9 @@ describe('BareDisplayAdapter.onDismissed()', () => {
     const cb = jest.fn();
     new BareDisplayAdapter().onDismissed(cb);
     nk._listeners[0]({ type: 3, detail: { notification: { data: { notification_id: 66 } } } });
-    expect(cb).toHaveBeenCalledWith({ notificationId: 66 });
+    expect(cb).toHaveBeenCalledWith({ notificationId: undefined });
+    nk._listeners[0]({ type: 3, detail: { notification: { data: { notificationId: 66 } } } });
+    expect(cb).toHaveBeenLastCalledWith({ notificationId: 66 });
   });
 
   it('does NOT fire cb for non-DISMISSED events', () => {

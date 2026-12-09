@@ -21,7 +21,7 @@ var __rest = (this && this.__rest) || function (s, e) {
 };
 var _a, _b, _c, _d, _e, _f, _g, _h;
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getForeignInitialNotification = exports.handleImagePushInitialNotification = exports.handleImagePushBackgroundEvent = exports.createNotificationHandler = exports.Devices = exports.PushClient = exports.CONSENT_BUFFER_EVENTS = exports.BareDisplayAdapter = exports.FirebaseAppCheckProvider = exports.ExpoAppAttestProvider = exports.NullAttestationProvider = exports.RN_KEPT_STORAGE_KEYS = exports.RN_STORAGE_KEYS = exports.AsyncStorageKeyStore = exports.ExpoSecureKeyStore = exports.MemoryKeyStore = exports.BareProvider = exports.ExpoPushProvider = exports.EspressoNotifySigningError = exports.EspressoNotifyHttpError = exports.EspressoNotifyError = void 0;
+exports.getForeignInitialNotification = exports.handleImagePushInitialNotification = exports.handleImagePushBackgroundEvent = exports.createNotificationHandler = exports.Devices = exports.PushClient = exports.CONSENT_BUFFER_EVENTS = exports.BareDisplayAdapter = exports.FirebaseAppCheckProvider = exports.ExpoAppAttestProvider = exports.NullAttestationProvider = exports.RN_KEPT_STORAGE_KEYS = exports.RN_STORAGE_KEYS = exports.AsyncStorageKeyStore = exports.ExpoSecureKeyStore = exports.MemoryKeyStore = exports.BareProvider = exports.ExpoPushProvider = exports.EspressoNotifyUnknownSigningKeyError = exports.EspressoNotifySignatureDeviceMismatchError = exports.EspressoNotifySigningError = exports.EspressoNotifyHttpError = exports.EspressoNotifyError = void 0;
 exports.resolvePushProvider = resolvePushProvider;
 exports.sha256Hex = sha256Hex;
 exports.sha256HexUtf8 = sha256HexUtf8;
@@ -40,6 +40,8 @@ var errors_2 = require("./errors");
 Object.defineProperty(exports, "EspressoNotifyError", { enumerable: true, get: function () { return errors_2.EspressoNotifyError; } });
 Object.defineProperty(exports, "EspressoNotifyHttpError", { enumerable: true, get: function () { return errors_2.EspressoNotifyHttpError; } });
 Object.defineProperty(exports, "EspressoNotifySigningError", { enumerable: true, get: function () { return errors_2.EspressoNotifySigningError; } });
+Object.defineProperty(exports, "EspressoNotifySignatureDeviceMismatchError", { enumerable: true, get: function () { return errors_2.EspressoNotifySignatureDeviceMismatchError; } });
+Object.defineProperty(exports, "EspressoNotifyUnknownSigningKeyError", { enumerable: true, get: function () { return errors_2.EspressoNotifyUnknownSigningKeyError; } });
 // ─── Concrete PushProvider ────────────────────────────────────────────────────
 /**
  * ExpoPushProvider — PushProvider backed by expo-notifications.
@@ -61,6 +63,8 @@ class ExpoPushProvider {
         this.lastError = null;
         /** The last Expo push token this provider handed out; a rotation event delivers only a different one. */
         this._lastExpoToken = null;
+        /** The last device token this provider handed out in the 'device' strategy; an event with the same one is an echo. */
+        this._lastDeviceToken = null;
         this._tokenStrategy = (_a = options === null || options === void 0 ? void 0 : options.tokenStrategy) !== null && _a !== void 0 ? _a : 'expo';
         this._expoProjectId = (options === null || options === void 0 ? void 0 : options.expoProjectId) || undefined;
     }
@@ -106,6 +110,7 @@ class ExpoPushProvider {
                     const data = yield Notifications.getDevicePushTokenAsync();
                     // data.type: 'ios' | 'android' | string; data.data: raw token string
                     const provider = data.type === 'ios' ? 'apns' : 'fcm';
+                    this._lastDeviceToken = data.data;
                     return { token: data.data, provider };
                 }
                 const projectId = this._resolveExpoProjectId();
@@ -128,23 +133,42 @@ class ExpoPushProvider {
         });
     }
     /**
-     * The Expo push token, asked again after the device token rotated. `null` when it did not change, when the EAS
-     * project id is missing or when Expo does not answer (the next rotation event or the next start tries again).
+     * A token other than `refused`, or `null`. `getToken` alone gives the same token back for the same install, so
+     * expo-notifications is first asked to drop it (`unregisterForNotificationsAsync`: on Android it deletes the FCM
+     * token; on iOS it only unregisters for remote notifications, after which APNs usually gives the same token back and
+     * the Expo token follows the installation). The token is then read again and counts only when it differs. `null` when
+     * the module has no `unregisterForNotificationsAsync`, when it throws, or when the token did not change.
      */
-    _changedExpoToken() {
+    renewToken(refused) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (!Notifications || typeof Notifications.unregisterForNotificationsAsync !== 'function')
+                return null;
+            try {
+                yield Notifications.unregisterForNotificationsAsync();
+            }
+            catch (_a) {
+                return null;
+            }
+            const fresh = yield this.getToken();
+            return fresh && fresh.token && fresh.token !== refused ? fresh : null;
+        });
+    }
+    /**
+     * The Expo push token of `device`, the device token that a rotation event delivered. `device` is handed to
+     * expo-notifications, which then does not read the device token itself. That read is what must never happen here:
+     * expo-notifications emits the token event again after every read, so a listener that reads (with
+     * `getDevicePushTokenAsync`, or `getExpoPushTokenAsync` without `devicePushToken`) sets off its own event for ever.
+     * `null` when the EAS project id is missing or when Expo does not answer.
+     */
+    _expoTokenFor(device) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const projectId = this._resolveExpoProjectId();
                 if (projectId === null)
                     return null;
-                const data = projectId
-                    ? yield Notifications.getExpoPushTokenAsync({ projectId })
-                    : yield Notifications.getExpoPushTokenAsync();
+                const data = yield Notifications.getExpoPushTokenAsync(Object.assign(Object.assign({}, (projectId ? { projectId } : {})), { devicePushToken: device }));
                 const token = data === null || data === void 0 ? void 0 : data.data;
-                if (typeof token !== 'string' || !token || token === this._lastExpoToken)
-                    return null;
-                this._lastExpoToken = token;
-                return { token, provider: 'expo' };
+                return typeof token === 'string' && token ? token : null;
             }
             catch (_a) {
                 return null;
@@ -156,16 +180,42 @@ class ExpoPushProvider {
             if (!(Notifications === null || Notifications === void 0 ? void 0 : Notifications.addPushTokenListener))
                 return () => { };
             let active = true;
+            // The device token Expo already answered for, the one being asked now, and a count that tells an answer
+            // that was overtaken by a newer event. All of it belongs to this subscription.
+            let answered = null;
+            let asking = null;
+            let turn = 0;
             const subscription = Notifications.addPushTokenListener((t) => {
+                const raw = typeof (t === null || t === void 0 ? void 0 : t.data) === 'string' ? t.data : '';
+                if (!raw)
+                    return;
                 if (this._tokenStrategy === 'device') {
-                    cb({ token: t.data, provider: t.type === 'ios' ? 'apns' : 'fcm' });
+                    // The event that follows our own read of the token carries the token we already handed out.
+                    if (raw === this._lastDeviceToken)
+                        return;
+                    this._lastDeviceToken = raw;
+                    cb({ token: raw, provider: t.type === 'ios' ? 'apns' : 'fcm' });
                     return;
                 }
                 // The event carries the raw token of the device (FCM or APNs), which Expo does not accept as an Expo token.
-                // Ask Expo for its own token again and report it only when it changed.
-                void this._changedExpoToken().then((changed) => {
-                    if (active && changed)
-                        cb(changed);
+                // Ask Expo for its own token of that device token and report it only when it changed. The same device token
+                // is asked once: while the answer is on its way, and after it was given. A failed request is not remembered,
+                // so the next event of that token asks again.
+                if (raw === asking || (asking === null && raw === answered))
+                    return;
+                asking = raw;
+                const mine = ++turn;
+                void this._expoTokenFor({ type: String(t.type), data: raw }).then((token) => {
+                    if (mine !== turn)
+                        return; // a newer event came meanwhile; its answer counts
+                    asking = null;
+                    if (!active || !token)
+                        return;
+                    answered = raw;
+                    if (token === this._lastExpoToken)
+                        return;
+                    this._lastExpoToken = token;
+                    cb({ token, provider: 'expo' });
                 });
             });
             return () => {
@@ -555,6 +605,45 @@ function _challengeHashBase64(challenge) {
         binary += String.fromCharCode(digest[i]);
     return _toBase64(binary);
 }
+/**
+ * Base64 (standard alphabet, padded) to bytes; null when the text is not base64. It is as strict as the backend's decoder,
+ * so a key that one cannot read the other cannot read either (the kid is then empty on both sides). @internal
+ */
+function _fromBase64Bytes(input) {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    if (input.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(input))
+        return null;
+    const text = input.replace(/=+$/, '');
+    const out = [];
+    let buffer = 0;
+    let bits = 0;
+    for (let i = 0; i < text.length; i++) {
+        const value = alphabet.indexOf(text[i]);
+        if (value < 0)
+            return null;
+        buffer = (buffer << 6) | value;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out.push((buffer >> bits) & 0xff);
+            buffer &= (1 << bits) - 1;
+        }
+    }
+    return new Uint8Array(out);
+}
+/**
+ * The client data an App Attest proof is built over: the challenge, the device id and the kid of the signing key,
+ * each on its own line. The kid is the lowercase hex SHA-256 of the SPKI DER bytes of the ecdsa_p256 public key
+ * (base64 in `signingPublicKey`), and empty when the device has no such key. The backend rebuilds the same bytes
+ * from the body of `/v1/attest/verify` and the key it holds for the device, so a proof made for one device and key
+ * does not verify for another.
+ * @internal
+ */
+function _attestClientData(challenge, deviceId, signingPublicKey) {
+    const der = signingPublicKey ? _fromBase64Bytes(signingPublicKey) : null;
+    const kid = der && der.length > 0 ? _bytesToHex(_sha256Bytes(der)) : '';
+    return challenge + '\n' + deviceId + '\n' + kid;
+}
 /** Convert a byte array to a lowercase hex string. @internal */
 function _bytesToHex(bytes) {
     let hex = '';
@@ -799,8 +888,10 @@ try {
 }
 catch ( /* not installed */_o) { /* not installed */ }
 /**
- * Resolve the KeyStore: expo-secure-store, else AsyncStorage (both persist across cold
- * starts), else memory with a warning that says what that costs.
+ * Resolve the KeyStore: expo-secure-store, else AsyncStorage (both persist across cold starts), else `null`.
+ * The SDK never signs with a key store that lives in memory only: the device id and the public key it would hold
+ * change on every cold start, so each start would be a new signing identity (AD-298, Q22). With `null` the caller
+ * leaves request signing off and logs `_logSigningStorageMissing`.
  */
 function resolveKeyStore() {
     var _a;
@@ -812,12 +903,23 @@ function resolveKeyStore() {
     if ((storage === null || storage === void 0 ? void 0 : storage.getItem) && (storage === null || storage === void 0 ? void 0 : storage.setItem)) {
         return new AsyncStorageKeyStore(storage);
     }
-    if (process.env.NODE_ENV !== 'test') {
-        console.warn('[espresso-notify] Neither expo-secure-store nor @react-native-async-storage/async-storage is available; ' +
-            'the device id and the public key of request signing are kept in memory only, so they change on every cold start ' +
-            'and the device registers again with a new id. Install one of them to keep them.');
-    }
-    return new MemoryKeyStore();
+    return null;
+}
+let _signingStorageMissingLogged = false;
+/**
+ * One error per process when `enableSigning` is on and neither `expo-secure-store` nor
+ * `@react-native-async-storage/async-storage` is installed: the client then signs nothing and sends no
+ * `signing_public_key`. Silent under Jest (`NODE_ENV` `test`), like the warning it replaces.
+ */
+function _logSigningStorageMissing() {
+    if (_signingStorageMissingLogged)
+        return;
+    _signingStorageMissingLogged = true;
+    if (process.env.NODE_ENV === 'test')
+        return;
+    console.error('[espresso-notify] enableSigning is on but neither expo-secure-store nor @react-native-async-storage/async-storage is ' +
+        'installed, so the device id and the signing key cannot be kept between app starts. The SDK signs no request and sends ' +
+        'no signing key; a project that requires signing refuses these calls. Install one of them to sign.');
 }
 /** Resolve the Signer: wraps react-native-secure-sign, returns null when absent. */
 function resolveSecureSign() {
@@ -923,8 +1025,9 @@ function _toBase64(input) {
 // ─── Signing session (#813) ───────────────────────────────────────────────────
 const SIGNING_KEY_ID = 'espresso-signing-key';
 /**
- * Every key the SDK writes to the storage of the app. `wipeLocalData` deletes each of them (the test enumerates this
- * constant, so a key added here without a deletion fails it). A value that ends in `.` is a prefix: the real key
+ * Every key the SDK writes to the storage of the app. `wipeLocalData` deletes each of them, the install id and the public
+ * key of request signing once the server confirmed the erase (the test enumerates this constant, so a key added here
+ * without a deletion fails it). A value that ends in `.` is a prefix: the real key
  * follows it (the offline queue adds the project id, the device id and the chunk number).
  * @internal
  */
@@ -933,6 +1036,9 @@ exports.RN_STORAGE_KEYS = {
     signingPublicKey: 'espresso.signingPublicKey',
     eventQueue: 'espresso.eventQueue.',
     registration: 'espresso.registration.',
+    // The switch of user (src/user-links.ts): a hash of the linked user, and the push tokens still to unlink from the
+    // previous one. The mark goes with a confirmed erase only.
+    linkedUser: 'espresso.linkedUser.', unlinkPending: 'espresso.unlinkPending.',
     consent: 'espresso.consent', inApp: 'esp.inapp.', // the prefix of src/inapp/keys.ts (a test keeps the two equal)
 };
 /**
@@ -942,6 +1048,8 @@ exports.RN_STORAGE_KEYS = {
 exports.RN_KEPT_STORAGE_KEYS = {
     disabled: 'espresso.disabled',
 };
+/** How long the erase of `wipeLocalData` waits for its answer before it counts as not confirmed (30 s). @internal */
+const DEVICE_ERASE_TIMEOUT_MS = 30000;
 const SIGNING_DEVICE_ID_KEY = exports.RN_STORAGE_KEYS.deviceId;
 const SIGNING_PUBKEY_KEY = exports.RN_STORAGE_KEYS.signingPublicKey;
 /** Deletes a key of a store; a store without `removeItem` gets an empty text, which no reader takes for a value. @internal */
@@ -1027,8 +1135,10 @@ exports.NullAttestationProvider = NullAttestationProvider;
  * The expected native surface is the one `react-native-ios-appattest` exports:
  *   generateKeys(): Promise<string>                          // → keyId
  *   attestKeys(keyId, challengeHashBase64): Promise<string>  // → base64 CBOR attestation
- * `challengeHashBase64` is the base64 of the SHA-256 of the challenge (Apple's `clientDataHash`); the provider
- * computes it from the UTF-8 bytes of the challenge string, which is what the backend hashes when it verifies.
+ * `challengeHashBase64` is the base64 of the SHA-256 of the client data (Apple's `clientDataHash`); the provider
+ * computes it from the UTF-8 bytes of the client data, which is what the backend hashes when it verifies:
+ * `attestBound()`, which `Devices.attest()` calls, hashes the challenge, the device id and the kid of the signing key,
+ * and `attest()` hashes the challenge alone.
  *
  * `attest()` returns `{ provider: 'apple-appattest', keyId, attestation }`.
  * `isSupported()` is true only when the module resolves AND the platform is iOS.
@@ -1060,12 +1170,23 @@ class ExpoAppAttestProvider {
     }
     attest(challenge) {
         return __awaiter(this, void 0, void 0, function* () {
+            return this._attestOver(challenge);
+        });
+    }
+    /** The proof over the challenge, the device id and the kid of the signing key (`Devices.attest()` calls this one). */
+    attestBound(_challenge, clientData) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return this._attestOver(clientData);
+        });
+    }
+    _attestOver(clientData) {
+        return __awaiter(this, void 0, void 0, function* () {
             const mod = this._resolveModule();
             if (!mod) {
                 throw new Error('[espresso-notify] iOS App Attest native module is not available');
             }
             const keyId = yield mod.generateKeys();
-            const attestation = yield mod.attestKeys(keyId, _challengeHashBase64(challenge));
+            const attestation = yield mod.attestKeys(keyId, _challengeHashBase64(clientData));
             return { provider: 'apple-appattest', keyId, attestation };
         });
     }
@@ -1161,6 +1282,31 @@ try {
 catch (error) {
     Notifications = null;
 }
+// ─── Silent pushes in the background ──────────────────────────────────────────
+/**
+ * expo-notifications runs a task for a data-only push that reaches the app in the background. The task is defined when
+ * the module loads (the push can wake the app before any client exists) and feeds the same queue as the foreground
+ * listener. Needs expo-task-manager; without it only the foreground pushes arrive.
+ */
+const SILENT_TASK = 'ESPRESSO_NOTIFY_SILENT_PUSH';
+try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const TaskManager = require('expo-task-manager');
+    if (Notifications && TaskManager && typeof TaskManager.defineTask === 'function' && typeof Notifications.registerTaskAsync === 'function') {
+        TaskManager.defineTask(SILENT_TASK, ({ data, error }) => {
+            var _a, _b;
+            if (error || !data)
+                return;
+            const content = (_b = (_a = data === null || data === void 0 ? void 0 : data.notification) === null || _a === void 0 ? void 0 : _a.request) === null || _b === void 0 ? void 0 : _b.content;
+            const pushData = content ? _expoContentData(content) : _pushData(data === null || data === void 0 ? void 0 : data.data, data === null || data === void 0 ? void 0 : data.dataString);
+            if ((data === null || data === void 0 ? void 0 : data.notification) && !(0, silent_push_1.isSilentNotification)(data.notification))
+                return; // a visible push is the system's to show
+            silent_push_1.silentPushHub.push({ notificationId: _idOfData(pushData), data: pushData });
+        });
+        Promise.resolve(Notifications.registerTaskAsync(SILENT_TASK)).catch(() => { });
+    }
+}
+catch ( /* expo-task-manager not installed: foreground only */_p) { /* expo-task-manager not installed: foreground only */ }
 // expo-constants — source of the EAS project id for getExpoPushTokenAsync().
 // Ships with expo-notifications; optional so bare apps need not install it.
 let ExpoConstants = null;
@@ -1169,7 +1315,7 @@ try {
     const c = require("expo-constants");
     ExpoConstants = (_b = (_a = c === null || c === void 0 ? void 0 : c.default) !== null && _a !== void 0 ? _a : c) !== null && _b !== void 0 ? _b : null;
 }
-catch ( /* not installed — bare RN or test env */_p) { /* not installed — bare RN or test env */ }
+catch ( /* not installed — bare RN or test env */_q) { /* not installed — bare RN or test env */ }
 // ─── Firebase / React-Native lazy-load (bare RN, #803) ────────────────────────
 // FirebaseMessaging: a factory `FirebaseMessaging()` → messaging instance, with
 // `AuthorizationStatus` on it, whatever the installed major:
@@ -1207,6 +1353,7 @@ catch (err) {
 }
 // RNPlatform + PermissionsAndroid + AppState from react-native.
 // hooks.ts already lazy-requires Platform from react-native — same pattern here.
+// `Model`, `Manufacturer` and `Brand` are the constants the platform exposes on Android; iOS has none of them.
 let RNPlatform = null;
 let PermissionsAndroid = null;
 let RNAppState = null;
@@ -1219,7 +1366,7 @@ try {
     RNAppState = (_e = rn.AppState) !== null && _e !== void 0 ? _e : null;
     RNLinking = (_f = rn.Linking) !== null && _f !== void 0 ? _f : null;
 }
-catch ( /* not available — web/test env */_q) { /* not available — web/test env */ }
+catch ( /* not available — web/test env */_r) { /* not available — web/test env */ }
 // react-native-notify-kit — bare-RN display engine (maintained Notifee fork;
 // Notifee itself was archived 2026-04-07). Used by BareDisplayAdapter.
 let NotifyKit = null;
@@ -1230,7 +1377,7 @@ try {
     NotifyKit = (_g = nk.default) !== null && _g !== void 0 ? _g : null;
     NotifyKitEventType = (_h = nk.EventType) !== null && _h !== void 0 ? _h : null;
 }
-catch ( /* not available — bare RN without notify-kit, or web/test env */_r) { /* not available — bare RN without notify-kit, or web/test env */ }
+catch ( /* not available — bare RN without notify-kit, or web/test env */_s) { /* not available — bare RN without notify-kit, or web/test env */ }
 // react-native-ssl-public-key-pinning — optional TLS public-key pinning (#808).
 // Patches the global networking layer once at init; no per-call changes needed.
 let SslPinning = null;
@@ -1242,7 +1389,7 @@ try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     SslPinning = require("react-native-ssl-public-key-pinning");
 }
-catch ( /* not installed — pinning disabled */_s) { /* not installed — pinning disabled */ }
+catch ( /* not installed — pinning disabled */_t) { /* not installed — pinning disabled */ }
 // Lazy-load Expo device APIs — available in React Native / Expo environments
 let Localization = null;
 let Application = null;
@@ -1250,22 +1397,28 @@ try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     Localization = require("expo-localization");
 }
-catch ( /* not available — web/test env */_t) { /* not available — web/test env */ }
+catch ( /* not available — web/test env */_u) { /* not available — web/test env */ }
 try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     Application = require("expo-application");
 }
-catch ( /* not available — web/test env */_u) { /* not available — web/test env */ }
+catch ( /* not available — web/test env */_v) { /* not available — web/test env */ }
+// The `expo-device` module, when the app has it. `brand`, `manufacturer` and `modelName` say which phone the user
+// has; `deviceName` (the name the person gave the device) is never read (device-model DVM-07).
 let Device = null;
 try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     Device = require("expo-device");
 }
-catch ( /* not available */_v) { /* not available */ }
+catch ( /* not available */_w) { /* not available */ }
 // ─── Concrete adapter implementations ─────────────────────────────────────────
 /** Whether a failed call is the server saying the identity token ran out (401 `identity_token_expired`). @internal */
 function _isExpiredIdentityToken(error) {
     return error instanceof errors_1.EspressoNotifyHttpError && error.status === 401 && error.code === 'identity_token_expired';
+}
+/** Whether the server says it holds no such push token: nothing is linked to it any more. @internal */
+function _isUnknownToken(error) {
+    return error instanceof errors_1.EspressoNotifyHttpError && error.status === 404 && error.code === 'token_not_found';
 }
 /**
  * The error a Devices method that throws hands to the app: the message names the
@@ -1277,7 +1430,7 @@ function _operationError(operation, error) {
         // Whatever transport raised it, the path in the message and in `path` ends before any query string or fragment.
         const path = error.path === undefined ? undefined : (0, transport_1.redactPath)(error.path);
         const inner = error.path !== undefined && path !== error.path ? error.message.split(error.path).join(path !== null && path !== void 0 ? path : '') : error.message;
-        return new errors_1.EspressoNotifyHttpError(`[espresso-notify] ${operation} failed: ${inner}`, error.status, error.code, path, error.retryAfter);
+        return (0, errors_1.httpErrorFor)(`[espresso-notify] ${operation} failed: ${inner}`, error.status, error.code, path, error.retryAfter);
     }
     const message = `[espresso-notify] ${operation} failed: ${error instanceof Error ? error.message : String(error)}`;
     if (error instanceof errors_1.EspressoNotifySigningError)
@@ -1512,6 +1665,34 @@ function readLocalization() {
     return out;
 }
 /**
+ * The brand of the device: the marketing brand of `expo-device` (`brand`, and `manufacturer` when there is no brand).
+ * An app without `expo-device` takes it from the platform constants of React Native, which expose the manufacturer
+ * on Android and nothing on iOS. The personal name the person gave the device is never read (device-model DVM-07).
+ */
+function readDeviceBrand() {
+    const fromExpo = (Device === null || Device === void 0 ? void 0 : Device.brand) || (Device === null || Device === void 0 ? void 0 : Device.manufacturer);
+    if (typeof fromExpo === "string" && fromExpo.trim())
+        return fromExpo.trim();
+    const fromPlatform = (RNPlatform === null || RNPlatform === void 0 ? void 0 : RNPlatform.Manufacturer) || (RNPlatform === null || RNPlatform === void 0 ? void 0 : RNPlatform.Brand);
+    if (typeof fromPlatform === "string" && fromPlatform.trim())
+        return fromPlatform.trim();
+    return undefined;
+}
+/**
+ * The model of the device: the marketing name of `expo-device` (`modelName`). An app without `expo-device` takes it
+ * from the platform constants of React Native, which expose the model on Android; iOS exposes none there, so the model
+ * stays empty rather than invented (device-model COLL-02).
+ */
+function readDeviceModel() {
+    const fromExpo = Device === null || Device === void 0 ? void 0 : Device.modelName;
+    if (typeof fromExpo === "string" && fromExpo.trim())
+        return fromExpo.trim();
+    const fromPlatform = RNPlatform === null || RNPlatform === void 0 ? void 0 : RNPlatform.Model;
+    if (typeof fromPlatform === "string" && fromPlatform.trim())
+        return fromPlatform.trim();
+    return undefined;
+}
+/**
  * ExpoDeviceInfo — DeviceInfoAdapter backed by expo-localization/application/device.
  */
 class ExpoDeviceInfo {
@@ -1519,6 +1700,8 @@ class ExpoDeviceInfo {
         const meta = {};
         let appVersion;
         let osVersion;
+        let deviceBrand;
+        let deviceModel;
         try {
             const { locale, timezone } = readLocalization();
             if (locale)
@@ -1535,19 +1718,24 @@ class ExpoDeviceInfo {
                 meta.os_version = osVer;
                 osVersion = osVer;
             }
+            const brand = readDeviceBrand();
+            if (brand)
+                deviceBrand = brand;
+            const model = readDeviceModel();
+            if (model)
+                deviceModel = model;
         }
         catch ( /* best-effort */_a) { /* best-effort */ }
-        return { meta, appVersion, osVersion };
+        return { meta, appVersion, osVersion, deviceBrand, deviceModel };
     }
 }
 /** The data of a push as an object; `{}` when the library gave none; the wrapper of Expo is opened (end of file). @internal */
 function _pushData(raw, dataString) {
     return _unwrapPushData(raw, dataString);
 }
-/** The notification id a push carries (`notificationId`, else `notification_id`). @internal */
+/** The notification id a push carries (`notificationId` only). @internal */
 function _idOfData(data) {
-    var _a;
-    const id = (_a = data.notificationId) !== null && _a !== void 0 ? _a : data.notification_id;
+    const id = data.notificationId;
     return typeof id === 'string' || typeof id === 'number' ? id : undefined;
 }
 /** The identity of an expo-notifications response, for the launch read; undefined when it has none. @internal */
@@ -1601,6 +1789,11 @@ function _fcmOpenedApi() {
  * Wraps addNotificationResponseReceivedListener and setNotificationCategoryAsync.
  */
 class ExpoDisplayAdapter {
+    constructor() {
+        /** The one expo-notifications listener of received pushes; `onReceived` and `onSilent` share it. */
+        this._receivedSinks = new Set();
+        this._receivedSub = null;
+    }
     onResponse(cb) {
         try {
             const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
@@ -1629,7 +1822,7 @@ class ExpoDisplayAdapter {
             const data = _expoContentData((_b = (_a = response === null || response === void 0 ? void 0 : response.notification) === null || _a === void 0 ? void 0 : _a.request) === null || _b === void 0 ? void 0 : _b.content);
             const actionId = response === null || response === void 0 ? void 0 : response.actionIdentifier;
             const dismissId = Notifications === null || Notifications === void 0 ? void 0 : Notifications.DISMISS_ACTION_IDENTIFIER;
-            const info = Object.assign({ notificationId: _idOfData(data), actionId, data, coldStart }, (typeof ((_e = (_d = (_c = response === null || response === void 0 ? void 0 : response.notification) === null || _c === void 0 ? void 0 : _c.request) === null || _d === void 0 ? void 0 : _d.content) === null || _e === void 0 ? void 0 : _e.categoryIdentifier) === 'string' ? { category: response.notification.request.content.categoryIdentifier } : {}));
+            const info = Object.assign(Object.assign({ notificationId: _idOfData(data), actionId, data, coldStart }, (typeof (response === null || response === void 0 ? void 0 : response.userText) === 'string' && response.userText !== '' ? { replyText: response.userText } : {})), (typeof ((_e = (_d = (_c = response === null || response === void 0 ? void 0 : response.notification) === null || _c === void 0 ? void 0 : _c.request) === null || _d === void 0 ? void 0 : _d.content) === null || _e === void 0 ? void 0 : _e.categoryIdentifier) === 'string' ? { category: response.notification.request.content.categoryIdentifier } : {}));
             if (dismissId && actionId === dismissId)
                 info.dismissed = true;
             return info;
@@ -1675,18 +1868,46 @@ class ExpoDisplayAdapter {
             catch ( /* best-effort */_a) { /* best-effort */ }
         } };
     }
-    onReceived(cb) {
+    _onExpoReceived(sink) {
         try {
-            const subscription = Notifications.addNotificationReceivedListener((n) => {
-                var _a;
-                const notificationId = _idOfData(_expoContentData((_a = n === null || n === void 0 ? void 0 : n.request) === null || _a === void 0 ? void 0 : _a.content));
-                cb({ notificationId });
-            });
-            return () => { var _a; return (_a = subscription === null || subscription === void 0 ? void 0 : subscription.remove) === null || _a === void 0 ? void 0 : _a.call(subscription); };
+            if (this._receivedSinks.size === 0) {
+                this._receivedSub = Notifications.addNotificationReceivedListener((n) => {
+                    for (const s of Array.from(this._receivedSinks))
+                        s(n);
+                });
+            }
+            this._receivedSinks.add(sink);
         }
         catch (_a) {
             return () => { };
         }
+        return () => {
+            var _a, _b;
+            this._receivedSinks.delete(sink);
+            if (this._receivedSinks.size === 0) {
+                (_b = (_a = this._receivedSub) === null || _a === void 0 ? void 0 : _a.remove) === null || _b === void 0 ? void 0 : _b.call(_a);
+                this._receivedSub = null;
+            }
+        };
+    }
+    onReceived(cb) {
+        return this._onExpoReceived((n) => {
+            var _a;
+            if ((0, silent_push_1.isSilentNotification)(n))
+                return; // a silent push is never reported as received
+            const notificationId = _idOfData(_expoContentData((_a = n === null || n === void 0 ? void 0 : n.request) === null || _a === void 0 ? void 0 : _a.content));
+            cb({ notificationId });
+        });
+    }
+    /** The data-only pushes that reach the app in the foreground (the background ones come through the task, above). */
+    onSilent(cb) {
+        return this._onExpoReceived((n) => {
+            var _a;
+            if (!(0, silent_push_1.isSilentNotification)(n))
+                return;
+            const data = _expoContentData((_a = n === null || n === void 0 ? void 0 : n.request) === null || _a === void 0 ? void 0 : _a.content);
+            cb({ notificationId: _idOfData(data), data });
+        });
     }
     // Full dismiss tracking on Expo is platform-limited. On iOS,
     // DISMISS_ACTION_IDENTIFIER fires when the user explicitly dismisses a
@@ -1712,6 +1933,31 @@ class ExpoDisplayAdapter {
             return () => { };
         }
     }
+    setBadgeCount(count) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (typeof (Notifications === null || Notifications === void 0 ? void 0 : Notifications.setBadgeCountAsync) !== 'function')
+                return false;
+            return (yield Notifications.setBadgeCountAsync(count)) !== false;
+        });
+    }
+    /** Dismisses only the delivered notifications that carry an Espresso Notify id; the app's own stay. */
+    dismissDelivered() {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a, _b;
+            if (typeof (Notifications === null || Notifications === void 0 ? void 0 : Notifications.getPresentedNotificationsAsync) !== 'function' || typeof (Notifications === null || Notifications === void 0 ? void 0 : Notifications.dismissNotificationAsync) !== 'function')
+                return;
+            const presented = yield Notifications.getPresentedNotificationsAsync();
+            for (const n of Array.isArray(presented) ? presented : []) {
+                const id = (_a = n === null || n === void 0 ? void 0 : n.request) === null || _a === void 0 ? void 0 : _a.identifier;
+                if (typeof id !== 'string' || !(0, tap_origin_1.isEspressoNotificationId)(_idOfData(_expoContentData((_b = n === null || n === void 0 ? void 0 : n.request) === null || _b === void 0 ? void 0 : _b.content))))
+                    continue;
+                try {
+                    yield Notifications.dismissNotificationAsync(id);
+                }
+                catch ( /* best-effort: one failure leaves the rest */_c) { /* best-effort: one failure leaves the rest */ }
+            }
+        });
+    }
     supportsCategories() {
         return !!(Notifications === null || Notifications === void 0 ? void 0 : Notifications.setNotificationCategoryAsync);
     }
@@ -1719,15 +1965,11 @@ class ExpoDisplayAdapter {
         return __awaiter(this, void 0, void 0, function* () {
             for (const category of categories) {
                 yield Notifications.setNotificationCategoryAsync(category.identifier, category.actions.map((a) => {
-                    var _a, _b;
-                    return ({
-                        identifier: a.identifier,
-                        buttonTitle: a.buttonTitle,
-                        options: {
+                    var _a, _b, _c;
+                    return (Object.assign({ identifier: a.identifier, buttonTitle: a.buttonTitle, options: {
                             opensAppToForeground: (_a = a.opensAppToForeground) !== null && _a !== void 0 ? _a : true,
                             isDestructive: (_b = a.isDestructive) !== null && _b !== void 0 ? _b : false,
-                        },
-                    });
+                        } }, (a.input ? { textInput: { submitButtonTitle: a.inputButtonTitle || a.buttonTitle, placeholder: (_c = a.inputPlaceholder) !== null && _c !== void 0 ? _c : '' } } : {})));
                 }));
             }
         });
@@ -1754,12 +1996,12 @@ class BareDisplayAdapter {
         // Cold-start: a notification that launched the app from the quit state.
         try {
             (_a = NotifyKit.getInitialNotification) === null || _a === void 0 ? void 0 : _a.call(NotifyKit).then((initial) => {
-                var _a, _b, _c;
+                var _a, _b;
                 if (initial === null || initial === void 0 ? void 0 : initial.notification) {
                     const data = (_a = initial.notification) === null || _a === void 0 ? void 0 : _a.data;
                     cb({
-                        notificationId: (_b = data === null || data === void 0 ? void 0 : data.notificationId) !== null && _b !== void 0 ? _b : data === null || data === void 0 ? void 0 : data.notification_id,
-                        actionId: (_c = initial === null || initial === void 0 ? void 0 : initial.pressAction) === null || _c === void 0 ? void 0 : _c.id,
+                        notificationId: data === null || data === void 0 ? void 0 : data.notificationId,
+                        actionId: (_b = initial === null || initial === void 0 ? void 0 : initial.pressAction) === null || _b === void 0 ? void 0 : _b.id,
                     });
                 }
             }).catch(() => { });
@@ -1767,11 +2009,11 @@ class BareDisplayAdapter {
         catch ( /* best-effort */_b) { /* best-effort */ }
         try {
             const unsubscribe = NotifyKit.onForegroundEvent(({ type, detail }) => {
-                var _a, _b, _c;
+                var _a, _b;
                 const data = (_a = detail === null || detail === void 0 ? void 0 : detail.notification) === null || _a === void 0 ? void 0 : _a.data;
-                const notificationId = (_b = data === null || data === void 0 ? void 0 : data.notificationId) !== null && _b !== void 0 ? _b : data === null || data === void 0 ? void 0 : data.notification_id;
+                const notificationId = data === null || data === void 0 ? void 0 : data.notificationId;
                 if (type === (NotifyKitEventType === null || NotifyKitEventType === void 0 ? void 0 : NotifyKitEventType.ACTION_PRESS)) {
-                    cb({ notificationId, actionId: (_c = detail === null || detail === void 0 ? void 0 : detail.pressAction) === null || _c === void 0 ? void 0 : _c.id });
+                    cb({ notificationId, actionId: (_b = detail === null || detail === void 0 ? void 0 : detail.pressAction) === null || _b === void 0 ? void 0 : _b.id });
                 }
                 else if (type === (NotifyKitEventType === null || NotifyKitEventType === void 0 ? void 0 : NotifyKitEventType.PRESS)) {
                     cb({ notificationId });
@@ -1796,6 +2038,8 @@ class BareDisplayAdapter {
         const launchKeys = new Set();
         const liveKeys = [];
         const deliver = (info, key, launch) => {
+            if (!(0, tap_origin_1.isEspressoNotificationId)(info.notificationId))
+                return; // a notification that is not Espresso's neither takes the launch slot nor the dedupe keys (tap-origin.ts)
             if (launch) {
                 if (launchDelivered || (key !== undefined && liveKeys.includes(key)))
                     return;
@@ -1890,10 +2134,10 @@ class BareDisplayAdapter {
             return () => { };
         try {
             const unsubscribe = NotifyKit.onForegroundEvent(({ type, detail }) => {
-                var _a, _b;
+                var _a;
                 if (type === (NotifyKitEventType === null || NotifyKitEventType === void 0 ? void 0 : NotifyKitEventType.DELIVERED)) {
                     const data = (_a = detail === null || detail === void 0 ? void 0 : detail.notification) === null || _a === void 0 ? void 0 : _a.data;
-                    const notificationId = (_b = data === null || data === void 0 ? void 0 : data.notificationId) !== null && _b !== void 0 ? _b : data === null || data === void 0 ? void 0 : data.notification_id;
+                    const notificationId = data === null || data === void 0 ? void 0 : data.notificationId;
                     cb({ notificationId });
                 }
             });
@@ -1908,10 +2152,10 @@ class BareDisplayAdapter {
             return () => { };
         try {
             const unsubscribe = NotifyKit.onForegroundEvent(({ type, detail }) => {
-                var _a, _b;
+                var _a;
                 if (type === (NotifyKitEventType === null || NotifyKitEventType === void 0 ? void 0 : NotifyKitEventType.DISMISSED)) {
                     const data = (_a = detail === null || detail === void 0 ? void 0 : detail.notification) === null || _a === void 0 ? void 0 : _a.data;
-                    const notificationId = (_b = data === null || data === void 0 ? void 0 : data.notificationId) !== null && _b !== void 0 ? _b : data === null || data === void 0 ? void 0 : data.notification_id;
+                    const notificationId = data === null || data === void 0 ? void 0 : data.notificationId;
                     cb({ notificationId });
                 }
             });
@@ -1996,7 +2240,10 @@ function resolveDeviceInfo() {
  * (`transport`/`displayAdapter`/`deviceInfo`) and the hook's `provider` option.
  */
 function capabilities() {
+    var _a, _b, _c, _d, _e, _f;
     const nativeTransport = (0, transport_1.inspectNativeModule)().module !== null;
+    const live = (_a = _liveClient === null || _liveClient === void 0 ? void 0 : _liveClient._capabilityReport()) !== null && _a !== void 0 ? _a : null;
+    const detected = Notifications ? 'expo' : FirebaseMessaging ? 'fcm' : 'expo';
     return {
         expoNotifications: !!Notifications,
         firebaseMessaging: !!FirebaseMessaging,
@@ -2006,8 +2253,18 @@ function capabilities() {
         sslPinning: !!(SslPinning === null || SslPinning === void 0 ? void 0 : SslPinning.initializeSslPinning) || nativeTransport,
         pinningActive: _defaultPathPinned(),
         nativeTransport,
+        initialized: live !== null,
+        provider: ((_b = live === null || live === void 0 ? void 0 : live.provider) !== null && _b !== void 0 ? _b : detected).toUpperCase(),
+        autoTrack: (_c = live === null || live === void 0 ? void 0 : live.autoTrack) !== null && _c !== void 0 ? _c : true,
+        requireConsent: (_d = live === null || live === void 0 ? void 0 : live.requireConsent) !== null && _d !== void 0 ? _d : false,
+        consentGiven: (_e = live === null || live === void 0 ? void 0 : live.consentGiven) !== null && _e !== void 0 ? _e : false,
+        logLevel: 'WARN',
+        signingEnabled: (_f = live === null || live === void 0 ? void 0 : live.signingEnabled) !== null && _f !== void 0 ? _f : false,
+        sdkVersion: transport_1.SDK_VERSION,
     };
 }
+/** The client `capabilities()` reads: the last one made and not destroyed. @internal */
+let _liveClient = null;
 const QUEUE_DEFAULT_MAX_ITEMS = 200;
 const QUEUE_MAX_ITEMS_LIMIT = 1000;
 /** An event older than this is not worth sending any more (3 days). @internal */
@@ -2279,6 +2536,8 @@ class NetworkGate {
     /** True once the answers of an earlier run were read (or could not be). */
     get loaded() { return this._loaded; }
     get required() { return this._required; }
+    /** True after `setConsent(true)` (or the answer of an earlier run); never true without `required`. */
+    get consentGiven() { return this._required && this._consent; }
     get disabled() { return this._disabled; }
     isOpen() {
         return !this._disabled && (!this._required || this._consent);
@@ -2375,14 +2634,24 @@ class GateTransport {
             return this.request(path, options);
         return this._pass(path, options);
     }
+    /**
+     * The error a request gets from the gate as it stands now, or null when it is open. `wipeLocalData` reads it before it
+     * closes the consent, so the erase it makes afterwards is decided by the gate as it was when the app called it.
+     */
+    refusal() {
+        if (this._gate.disabled) {
+            return new errors_1.EspressoNotifyError('SDK_DISABLED', '[espresso-notify] the SDK is turned off (disableSDK): no request is sent until the app calls enableSDK().');
+        }
+        if (!this._gate.isOpen()) {
+            return new errors_1.EspressoNotifyError('CONSENT_REQUIRED', '[espresso-notify] consent is required (requireConsent): no request is sent until the app calls setConsent(true).');
+        }
+        return null;
+    }
     _pass(path, options) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (this._gate.disabled) {
-                throw new errors_1.EspressoNotifyError('SDK_DISABLED', '[espresso-notify] the SDK is turned off (disableSDK): no request is sent until the app calls enableSDK().');
-            }
-            if (!this._gate.isOpen()) {
-                throw new errors_1.EspressoNotifyError('CONSENT_REQUIRED', '[espresso-notify] consent is required (requireConsent): no request is sent until the app calls setConsent(true).');
-            }
+            const refused = this.refusal();
+            if (refused)
+                throw refused;
             return this._inner.request(path, options);
         });
     }
@@ -2410,6 +2679,11 @@ class EventQueue {
         this._loading = null;
         this._loadedOnce = false;
         this._chain = Promise.resolve();
+        /** The events of `send` whose request, or the keeping after its failure, has not ended (`beginSwitch`). */
+        this._sending = new Set();
+        this._switch = null;
+        /** A switch could not read the stored queue: what it holds from before this time is the previous user's. */
+        this._previousBefore = 0;
         /** A `Retry-After` from the server: nothing is sent before this time, a forced flush excepted. */
         this._retryAfterUntil = 0;
         /** The wait of the last failure: the periodic retry does not start before it. */
@@ -2420,8 +2694,115 @@ class EventQueue {
         this._persistent = persistent;
         this._maxItems = maxItems;
     }
-    /** Sends the event now; keeps it for later when it fails in a way that can pass. Never throws. */
+    /**
+     * Sends the event now; keeps it for later when it fails in a way that can pass. While a switch of user is in flight
+     * the event is only kept, and goes when the switch ends. Never throws.
+     */
     send(path, body, withEventId) {
+        const during = this._switch;
+        return during ? this._keepForLater(during, path, body, withEventId) : this.sendAsked(path, body, withEventId);
+    }
+    /** `send` for a report that was made before a switch started (the batcher): it goes now, and a switch waits for it. */
+    sendAsked(path, body, withEventId) {
+        const sending = this._send(path, body, withEventId);
+        const ended = () => { this._sending.delete(sending); };
+        this._sending.add(sending);
+        void sending.then(ended, ended);
+        return sending;
+    }
+    /**
+     * Starts a switch of user: from this call on, what is reported is kept and not sent. `handOver` gives the queue what
+     * the batcher still held. Resolves once every request already asked has its answer, with the events pending then
+     * recorded as the previous user's, the ones the app waits to give consent for included. Never throws.
+     */
+    beginSwitch(handOver) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const started = { fresh: new Set(), previous: new Set() };
+            this._switch = started;
+            if (this._timer) {
+                clearTimeout(this._timer);
+                this._timer = null;
+            }
+            try {
+                yield handOver((path, body) => this._take(path, body));
+                while (this._sending.size > 0)
+                    yield Promise.all([...this._sending].map((sending) => sending.catch(() => undefined)));
+                yield this._serial(() => __awaiter(this, void 0, void 0, function* () {
+                    yield this._load(); // behind a pass that is running: it ends first
+                    if (!this._store)
+                        yield this._attachStore();
+                    if (!this._store)
+                        this._previousBefore = Date.now();
+                    started.previous = new Set(this._items.filter((i) => !started.fresh.has(i.id)).map((i) => i.id));
+                }));
+            }
+            catch ( /* best-effort: the switch goes on */_a) { /* best-effort: the switch goes on */ }
+        });
+    }
+    /** The one attempt of the previous user's events, while the token is still theirs; `token` is used when the client holds none. */
+    flushPrevious(token) {
+        return this._flush('switch', token);
+    }
+    /** Deletes every event of the previous user that is still here, and counts it as dropped. Never throws. */
+    discardPrevious() {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                yield this._serial(() => __awaiter(this, void 0, void 0, function* () {
+                    const current = this._switch;
+                    if (!current)
+                        return;
+                    yield this._load();
+                    const kept = this._items.filter((i) => !current.previous.has(i.id));
+                    this._dropped += this._items.length - kept.length;
+                    this._items = kept;
+                    this._holdUntil = 0; // the wait of a failed event that is gone holds nothing back
+                    yield this._persist();
+                }));
+            }
+            catch ( /* the memory is emptied of them at best */_a) { /* the memory is emptied of them at best */ }
+        });
+    }
+    /** The switch is over: what was kept meanwhile goes. */
+    endSwitch() {
+        this._switch = null;
+        void this._flush('due');
+    }
+    /** An event reported while a switch is in flight: it is kept, due at once, and never counted as the previous user's. */
+    _keepForLater(during, path, body, withEventId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            try {
+                if ((_a = this._gate) === null || _a === void 0 ? void 0 : _a.disabled)
+                    return;
+                if (this._gate && !this._gate.isOpen())
+                    return yield this._hold(path, body, withEventId, during);
+                const full = withEventId ? Object.assign(Object.assign({}, body), { event_id: _newEventId() }) : body;
+                yield this._keepRetry(path, full, { kind: 'retry', network: false }, true, during);
+            }
+            catch ( /* the event is best-effort */_b) { /* the event is best-effort */ }
+        });
+    }
+    /** A report the batcher still held when a switch started: it joins the queue, due at once. */
+    _take(path, body) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            if ((_a = this._gate) === null || _a === void 0 ? void 0 : _a.disabled)
+                return;
+            const withoutConsent = !!this._gate && !this._gate.isOpen();
+            yield this._serial(() => __awaiter(this, void 0, void 0, function* () {
+                yield this._load();
+                const now = Date.now();
+                const stored = Object.assign({}, body);
+                if ('push_token' in stored)
+                    stored.push_token = null;
+                const memoryOnly = withoutConsent || !_mayPersist(path, stored);
+                this._items.push(Object.assign(Object.assign({ id: _newEventId(), path, body: stored, at: now, attempts: 0, next: now }, (memoryOnly ? { memoryOnly: true } : {})), (withoutConsent ? { held: true } : {})));
+                this._applyCap();
+                yield this._persist();
+            }));
+        });
+    }
+    _send(path, body, withEventId) {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
             if ((_a = this._gate) === null || _a === void 0 ? void 0 : _a.disabled)
@@ -2465,7 +2846,7 @@ class EventQueue {
      * Keeps an event until the app gives consent: in memory only, never written, and at most `CONSENT_BUFFER_EVENTS` of
      * them (the oldest go first). No request is made. Never throws.
      */
-    _hold(path, body, withEventId) {
+    _hold(path, body, withEventId, during) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const full = withEventId ? Object.assign(Object.assign({}, body), { event_id: _newEventId() }) : Object.assign({}, body);
@@ -2474,7 +2855,9 @@ class EventQueue {
                 yield this._serial(() => __awaiter(this, void 0, void 0, function* () {
                     yield this._load();
                     const now = Date.now();
-                    this._items.push({ id: _newEventId(), path, body: full, at: now, attempts: 0, next: now, memoryOnly: true, held: true });
+                    const id = _newEventId();
+                    during === null || during === void 0 ? void 0 : during.fresh.add(id);
+                    this._items.push({ id, path, body: full, at: now, attempts: 0, next: now, memoryOnly: true, held: true });
                     const held = this._items.filter((i) => i.held);
                     const over = held.length - exports.CONSENT_BUFFER_EVENTS;
                     if (over > 0) {
@@ -2506,8 +2889,11 @@ class EventQueue {
             catch ( /* a release never rejects */_a) { /* a release never rejects */ }
         });
     }
-    /** Keeps an event whose send failed in a way that can pass; `paused`: a Retry-After holds the queue, so no request was made. */
-    _keepRetry(path, full, outcome, paused) {
+    /**
+     * Keeps an event whose send failed in a way that can pass; `paused`: no request was made (a Retry-After holds the
+     * queue, or a switch of user is in flight, `during`).
+     */
+    _keepRetry(path, full, outcome, paused, during) {
         return __awaiter(this, void 0, void 0, function* () {
             yield this._serial(() => __awaiter(this, void 0, void 0, function* () {
                 yield this._load();
@@ -2526,7 +2912,9 @@ class EventQueue {
                     this._holdUntil = Math.max(this._holdUntil, next);
                 // What names a user or holds a push token waits in memory and is never written (see `_mayPersist`).
                 const memoryOnly = !_mayPersist(path, stored);
-                this._items.push(Object.assign({ id: _newEventId(), path, body: stored, at: now, attempts, next }, (memoryOnly ? { memoryOnly: true } : {})));
+                const id = _newEventId();
+                during === null || during === void 0 ? void 0 : during.fresh.add(id);
+                this._items.push(Object.assign({ id, path, body: stored, at: now, attempts, next }, (memoryOnly ? { memoryOnly: true } : {})));
                 this._applyCap();
                 yield this._persist();
                 this._schedule();
@@ -2634,12 +3022,12 @@ class EventQueue {
             catch ( /* a wipe never rejects */_a) { /* a wipe never rejects */ }
         });
     }
-    _flush(mode) {
+    _flush(mode, fallbackToken) {
         return this._serial(() => __awaiter(this, void 0, void 0, function* () {
             yield this._load();
             if (!this._store)
                 yield this._attachStore(); // the id may be readable by now (a store that was locked at launch)
-            yield this._pass(mode);
+            yield this._pass(mode, fallbackToken);
         })).catch(() => { });
     }
     _serial(fn) {
@@ -2669,7 +3057,9 @@ class EventQueue {
             Number.isFinite(i.at) && Number.isFinite(i.attempts) && Number.isFinite(i.next)).map((i) => (i.body.push_token != null ? ((rewrite = true), Object.assign(Object.assign({}, i), { body: Object.assign(Object.assign({}, i.body), { push_token: null }) })) : i));
         // An event that names a user or holds a token is not kept from disk, whoever wrote it: it is dropped, counted,
         // and the store is rewritten without it. A push token found in a body is blanked (the event goes out with the client's).
-        const safe = valid.filter((i) => _mayPersist(i.path, i.body));
+        // A switch of user could not read this store: what it held from before the switch is the previous user's.
+        const safe = valid.filter((i) => _mayPersist(i.path, i.body) && !(i.at < this._previousBefore));
+        this._previousBefore = 0;
         // What the memory already holds wins over the same event id on disk (a queue opened late is merged, not doubled).
         const known = new Set(this._items.map((i) => i.id));
         const merged = [...safe.filter((i) => !known.has(i.id)), ...this._items];
@@ -2771,16 +3161,20 @@ class EventQueue {
         _queueWarnOnce(`refused:${outcome.status}:${(_a = outcome.code) !== null && _a !== void 0 ? _a : ''}`, `[espresso-notify] offline queue: an event was dropped because the server refused it (HTTP ${outcome.status}` +
             `${outcome.code ? ` ${outcome.code}` : ''}). Retrying cannot fix it, so it will not be sent again.`);
     }
-    _pass(mode) {
+    _pass(mode, fallbackToken) {
         return __awaiter(this, void 0, void 0, function* () {
             if (this._destroyed)
+                return;
+            const current = this._switch;
+            // While a switch of user is in flight nothing leaves but its one attempt of the previous user's events.
+            if (current && mode !== 'switch')
                 return;
             if (this._gate && !this._gate.isOpen())
                 return; // no consent: nothing leaves, and no timer spins
             let changed = this._expire();
             const start = Date.now();
-            const blocked = (mode !== 'force' && start < this._retryAfterUntil) || (mode === 'due' && start < this._holdUntil);
-            const token = this._getToken();
+            const blocked = (mode !== 'force' && mode !== 'switch' && start < this._retryAfterUntil) || (mode === 'due' && start < this._holdUntil);
+            const token = this._getToken() || fallbackToken;
             if (blocked || !token || this._items.length === 0) {
                 if (changed)
                     yield this._persist();
@@ -2792,6 +3186,8 @@ class EventQueue {
                 if (this._destroyed)
                     break;
                 if (mode === 'due' && item.next > Date.now())
+                    continue;
+                if (mode === 'switch' && !(current === null || current === void 0 ? void 0 : current.previous.has(item.id)))
                     continue;
                 let outcome;
                 try {
@@ -2853,7 +3249,8 @@ class EventQueue {
             this._timer = null;
         }
         // No token, nothing to send with: the timer stays off (a spin at 0 ms otherwise); `tokenSet()` starts it again.
-        if (this._destroyed || this._items.length === 0 || !this._getToken())
+        // A switch of user in flight sends nothing either: `endSwitch` starts it again.
+        if (this._destroyed || this._switch || this._items.length === 0 || !this._getToken())
             return;
         if (this._gate && !this._gate.isOpen())
             return; // `release` starts it again
@@ -2960,6 +3357,7 @@ class PushClient {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         /** All active auto-tracking unsubscribes — cleaned up in destroy(). */
         this._trackingUnsubscribes = [];
+        this._zoneListening = false;
         /** The handlers of onNotificationOpened, in the order they were registered. */
         this._openedHandlers = [];
         /** The tap that launched the app, when it arrived before any handler existed; the first handler gets it. */
@@ -2967,6 +3365,7 @@ class PushClient {
         /** The last pushes whose dismissal was recorded, so that two listeners of one response record it once. */
         this._dismissedSeen = [];
         this._responseListening = false;
+        this._silentListening = false;
         /** The stores that hold the keys of `RN_STORAGE_KEYS` (the one of request signing, the one of the queue), each once. */
         this._wipeStores = [];
         this._signingSession = null;
@@ -3016,20 +3415,28 @@ class PushClient {
         if (config.enableSigning) {
             const keyStore = (_d = config._keyStore) !== null && _d !== void 0 ? _d : resolveKeyStore();
             const signer = (_e = config._signer) !== null && _e !== void 0 ? _e : resolveSecureSign();
-            if (signer) {
+            if (keyStore && signer) {
                 signingSession = new SigningSession(keyStore, signer);
                 this._signingSession = signingSession;
                 this._signer = signer;
                 this._wipeStores.push(keyStore);
                 this._transport = new SigningTransport(baseFetch, signingSession, signer);
+                this._eraseInner = keyStore instanceof MemoryKeyStore ? baseFetch : this._transport;
             }
             else {
+                // Signing requested but impossible: say so. Without a storage package nothing keeps the device id and the key
+                // between app starts, so the SDK signs nothing and sends no key (Q22); without the signer it cannot sign.
                 this._transport = baseFetch;
-                _warnSigningUnavailable(); // signing requested but impossible: say so
+                if (!signer)
+                    _warnSigningUnavailable();
+                if (!keyStore)
+                    _logSigningStorageMissing();
+                this._eraseInner = baseFetch;
             }
         }
         else {
             this._transport = baseFetch;
+            this._eraseInner = baseFetch;
         }
         // ── Consent gate (requireConsent) ───────────────────────────────────────
         // The store is resolved once: the gate, the queue and the register read the one `espresso.deviceId` through it.
@@ -3076,13 +3483,13 @@ class PushClient {
                 request: this._gateTransport.requestFast.bind(this._gateTransport),
                 classify: _classifySendError,
                 pausedUntil: () => queue.pausedUntil(),
-                sendSingle: (path, body) => queue.send(path, body, false),
+                sendSingle: (path, body) => queue.sendAsked(path, body, false),
                 keep: (path, body, outcome) => queue.keep(path, body, outcome),
                 refused: (status, code) => { void queue.refused(status, code); },
                 delivered: () => queue.delivered(),
             })
             : null;
-        this.devices = new Devices(this._transport.request.bind(this._transport), () => this._pushToken, () => this._platform, () => this._provider, deviceInfo, this._displayAdapter, signingSession, attestationProvider, this._queue, this._batcher, typeof config.identityTokenProvider === 'function' ? config.identityTokenProvider : null, queueStore.store, () => this.wipeLocalData(), this._gate, this._gateTransport.requestFast.bind(this._gateTransport));
+        this.devices = new Devices(this._transport.request.bind(this._transport), () => this._pushToken, () => this._platform, () => this._provider, deviceInfo, this._displayAdapter, signingSession, attestationProvider, this._queue, this._batcher, typeof config.identityTokenProvider === 'function' ? config.identityTokenProvider : null, queueStore.store, () => this._wipeAfterConfirmedErase(), this._gate, this._gateTransport.requestFast.bind(this._gateTransport));
         const asyncStorage = (_h = OptAsyncStorage === null || OptAsyncStorage === void 0 ? void 0 : OptAsyncStorage.default) !== null && _h !== void 0 ? _h : OptAsyncStorage;
         this._inApp = (0, inapp_1.createNativeInApp)({
             projectKey: this.projectId,
@@ -3109,13 +3516,25 @@ class PushClient {
             autoStart: (_j = config.inApp) === null || _j === void 0 ? void 0 : _j.autoStart,
         });
         this.inApp = this._inApp.api;
+        // One change of person at a time: a switch of user asks for two (anonymous, then the new user), and the core drops
+        // a change that arrives while it is still opening the person before.
+        let personChange = null;
         this.devices._inApp = {
-            identityChanged: (externalId) => { void this._inApp.api.control.identityChanged(externalId).catch(() => undefined); },
+            identityChanged: (externalId, incoming) => {
+                void (0, inbox_1.eraseStoredInbox)(asyncStorage, this.projectId, externalId !== null && externalId !== void 0 ? externalId : incoming); // the stored inbox of anyone else goes too
+                const change = () => this._inApp.api.control.identityChanged(externalId, incoming).catch(() => undefined);
+                const next = personChange ? personChange.then(change) : change();
+                personChange = next;
+                void next.then(() => { if (personChange === next)
+                    personChange = null; });
+            },
             registered: (answer) => { void this._inApp.credential.adopt(answer); },
             track: (name) => { this._inApp.api.track(name); },
         };
         this._autoTrack = config.autoTrack !== false;
         this._handleDeepLinks = config.handleDeepLinks === true;
+        this._clearBadgeOnOpen = config.clearBadgeOnOpen !== false;
+        this._clearNotificationsOnOpen = config.clearNotificationsOnOpen === true;
         this._allowList = _parseAllowList(config.deepLinkAllowList);
         if (config.onNotificationOpened)
             this._openedHandlers.push(config.onNotificationOpened);
@@ -3125,9 +3544,65 @@ class PushClient {
         else {
             if (this._openedHandlers.length > 0)
                 this._listenForTaps();
-            if (this._queue)
+            if (this._queue || this._clearBadgeOnOpen || this._clearNotificationsOnOpen)
                 this._listenForForeground();
         }
+        this._listenForSilent();
+        const projectKey = this.projectId.replace(/[^A-Za-z0-9._-]/g, '_');
+        this.devices._userLinks = new user_links_1.UserLinks(queueStore.store, `${exports.RN_STORAGE_KEYS.unlinkPending}${projectKey}`, `${exports.RN_STORAGE_KEYS.linkedUser}${projectKey}`, this.projectId);
+        this.devices._gateRefusal = () => __awaiter(this, void 0, void 0, function* () {
+            if (!this._gate.loaded)
+                yield this._gate.ready;
+            return this._gateTransport.refusal();
+        });
+        this.devices._forgetIdentifyRecord = () => this.registration.forget('identify');
+        this.devices._startUnlink();
+        this._gate.onOpen(() => { void this.devices._unlinkWhenOpen(); });
+        this.devices._onRegistered = () => this._listenForTimeZone();
+        if (typeof config.renewPushToken === 'function') {
+            this.devices._tokenRenewal = {
+                renew: config.renewPushToken,
+                adopt: (fresh) => { this.pushToken = fresh.token; this.provider = fresh.provider; },
+            };
+        }
+        if ((RNAppState === null || RNAppState === void 0 ? void 0 : RNAppState.currentState) === 'active')
+            this._clearOnOpen(); // the app starts in the foreground: that is an open
+        _liveClient = this;
+    }
+    /** What `capabilities()` reports about this client. @internal */
+    _capabilityReport() {
+        var _a;
+        return {
+            provider: (_a = this._provider) !== null && _a !== void 0 ? _a : (Notifications ? 'expo' : FirebaseMessaging ? 'fcm' : 'expo'),
+            autoTrack: this._autoTrack,
+            requireConsent: this._gate.required,
+            consentGiven: this._gate.consentGiven,
+            signingEnabled: this._signingSession !== null,
+        };
+    }
+    /**
+     * Calls `listener` for every silent push (data only, no title and no body) that reaches the app, with
+     * `{ notificationId, data }`. A silent push that arrived while no listener existed (for example the one that woke
+     * the app) waits in memory, at most 10 of them for 60 seconds, and the first listener gets them in order; a message
+     * id is delivered once. Nothing is written to disk and a silent push is never reported as received. Delivery is
+     * best effort: the system decides when a background push runs. Returns a function that removes the listener.
+     *
+     * @example
+     * const off = push.onSilentPush(({ data }) => refreshOrders(data.orderId))
+     */
+    onSilentPush(listener) {
+        this._listenForSilent();
+        return silent_push_1.silentPushHub.subscribe(listener);
+    }
+    /** Starts the one subscription to the silent pushes of the adapter, if it has one and it is not running. */
+    _listenForSilent() {
+        if (this._silentListening || typeof this._displayAdapter.onSilent !== 'function')
+            return;
+        this._silentListening = true;
+        try {
+            this._trackingUnsubscribes.push(this._displayAdapter.onSilent((event) => silent_push_1.silentPushHub.push(event)));
+        }
+        catch ( /* best-effort */_a) { /* best-effort */ }
     }
     /**
      * Sends every event the offline queue is holding, now: the wait of each event and a `Retry-After` do not hold it
@@ -3152,25 +3627,127 @@ class PushClient {
         });
     }
     /**
-     * Deletes everything the SDK keeps on this device, and nothing on the server: the events that wait in the offline
-     * queue, the install id (`espresso.deviceId`), the request signing key, the record of what was registered, the user
-     * and the identity tokens the client holds. The SDK stores no push token, and the one the client holds in memory stays,
-     * so the next `register` needs no new one. It is the local half of `forgetDevice`, which calls it after the server
-     * confirms the erase. Resolves when it is done and never rejects.
+     * Deletes what the SDK keeps for the user on this device at once, then erases the device on the server in one request:
+     * the events that wait in the offline queue, the user and the identity tokens the client holds, the record of what was
+     * registered, the consent and the in-app data. The install id (`espresso.deviceId`), the request signing key and the
+     * push token the client holds stay until the server answers.
      *
-     * The client stays usable: the next `register` makes a new install id.
+     * The request is a single `DELETE /v1/devices` with the old `device_id` only (never the push token, so a row the device
+     * registered under an earlier token is reached too), signed with the current key when request signing applies, and with
+     * the identity token the client held for the old user. That token is read before the wipe, lives in memory for that one
+     * call and is never stored or logged. The call is never repeated: not at the next start, not before a `register`.
+     *
+     * - The server answers 204, or 404 `not_found`: the SDK drops the signing key, the install id and the push token the
+     *   client holds, and the next `register` starts a new device (give it a push token; the one of the client is gone).
+     * - Any other answer, a timeout or no network: they stay, the SDK logs one warning (`device_erase_not_confirmed`) and the
+     *   device is still on the server. Remove it from your backend with the secret key (`DELETE /v1/devices`) or in the
+     *   dashboard. A `register` after it goes on under the same id.
+     *
+     * Resolves when the local data is gone and the request has its answer; never rejects. The choice of `disableSDK` is
+     * kept. For an erase that must fail loudly, call `devices.forgetDevice`.
      *
      * @example
      * await push.wipeLocalData()
      */
     wipeLocalData() {
         return __awaiter(this, void 0, void 0, function* () {
+            const held = yield this._readBeforeWipe();
+            yield this._wipeLocalSteps(held !== null);
+            if (held === null) {
+                // No install id: this install never registered, so there is nothing to erase on the server and nothing to keep.
+                yield this._dropSigningIdentity();
+                return;
+            }
+            if (yield this._eraseDeviceOnce(held))
+                yield this._dropDevice();
+            else {
+                // The one warning of an erase the server did not confirm: a fixed text, no id, token or answer is ever in it.
+                console.warn('[espresso-notify] device_erase_not_confirmed: wipeLocalData cleared this phone, but the server did not confirm the erase ' +
+                    'of the device, so it keeps its id. Remove it with your secret key or in the dashboard.');
+            }
+        });
+    }
+    /**
+     * What the wipe is about to lose and the erase needs, read first: the install id, the identity token the client holds for
+     * the old user (in memory for the one erase request, never stored) and what the consent gate says now. Null when the
+     * install has no id. Never throws.
+     */
+    _readBeforeWipe() {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            try {
+                const identityToken = this.devices._identityTokenOf();
+                if (!this._gate.loaded)
+                    yield this._gate.ready;
+                const refusal = this._gateTransport.refusal();
+                let deviceId = (_a = this._signingSession) === null || _a === void 0 ? void 0 : _a.deviceId;
+                for (const store of this._wipeStores) {
+                    if (deviceId)
+                        break;
+                    try {
+                        deviceId = yield store.getItem(exports.RN_STORAGE_KEYS.deviceId);
+                    }
+                    catch ( /* the next store may answer */_b) { /* the next store may answer */ }
+                }
+                return deviceId ? { deviceId, identityToken, refusal } : null;
+            }
+            catch (_c) {
+                return null;
+            }
+        });
+    }
+    /**
+     * The one `DELETE /v1/devices` of `wipeLocalData`. True when the server confirmed it (2xx, or 404 `not_found`: nothing
+     * left to erase); false for any other answer, a timeout, no network, or a gate that was closed when the app called. It
+     * writes nothing and sends nothing a second time. Never throws.
+     */
+    _eraseDeviceOnce(held) {
+        return __awaiter(this, void 0, void 0, function* () {
+            let timer;
+            try {
+                if (held.refusal)
+                    return false;
+                const body = JSON.stringify(held.identityToken
+                    ? { device_id: held.deviceId, identity_token: held.identityToken }
+                    : { device_id: held.deviceId });
+                const sent = Promise.resolve(this._eraseInner.request('/v1/devices', { method: 'DELETE', body }));
+                sent.catch(() => { });
+                const timedOut = new Promise((_resolve, reject) => {
+                    timer = setTimeout(() => reject(new Error('timeout')), DEVICE_ERASE_TIMEOUT_MS);
+                });
+                yield Promise.race([sent, timedOut]);
+                return true;
+            }
+            catch (error) {
+                return error instanceof errors_1.EspressoNotifyHttpError && error.status === 404 && error.code === 'not_found';
+            }
+            finally {
+                if (timer !== undefined)
+                    clearTimeout(timer);
+            }
+        });
+    }
+    /** What `forgetDevice` runs once the server answered 204 or 404: the local steps and the confirmed branch. Never rejects. */
+    _wipeAfterConfirmedErase() {
+        return __awaiter(this, void 0, void 0, function* () {
+            yield this._wipeLocalSteps(false);
+            yield this._dropDevice();
+        });
+    }
+    /**
+     * The local half of the wipe, at once: the user and the tokens, the consent, the offline queue, the register record, the
+     * consent answer and the in-app data. `keepDevice` leaves the install id, the signing key and the push token for the
+     * erase request. Never rejects.
+     */
+    _wipeLocalSteps(keepDevice) {
+        return __awaiter(this, void 0, void 0, function* () {
             this.devices._eraseIdentity();
             this._gate.reset();
             const steps = [
                 () => { var _a; return (_a = this._queue) === null || _a === void 0 ? void 0 : _a.wipe(); },
                 () => this.registration.reset(),
-                () => this._eraseKeys(),
+                () => this.devices._userLinks.forget(),
+                () => this._eraseKeys(keepDevice),
                 () => this._wipeInApp(),
             ];
             for (const step of steps) {
@@ -3229,16 +3806,34 @@ class PushClient {
     /** The cache, the state and the queued events of the in-app messages, and the secret of the device. */
     _wipeInApp() {
         return __awaiter(this, void 0, void 0, function* () {
+            var _a;
             yield this._inApp.api.clear();
             yield this._inApp.credential.forget();
+            yield (0, inbox_1.eraseStoredInbox)((_a = OptAsyncStorage === null || OptAsyncStorage === void 0 ? void 0 : OptAsyncStorage.default) !== null && _a !== void 0 ? _a : OptAsyncStorage, this.projectId);
+        });
+    }
+    /**
+     * The consent answer, in each store; unless `keepDevice`, the install id and the public key of request signing too (see
+     * `_dropSigningIdentity`).
+     */
+    _eraseKeys(keepDevice) {
+        return __awaiter(this, void 0, void 0, function* () {
+            for (const store of this._wipeStores) {
+                try {
+                    yield _forgetKey(store, exports.RN_STORAGE_KEYS.consent);
+                }
+                catch ( /* the other keys are still deleted */_a) { /* the other keys are still deleted */ }
+            }
+            if (!keepDevice)
+                yield this._dropSigningIdentity();
         });
     }
     /** The install id and the public key of request signing, in each store, and the signing key in the native signer. */
-    _eraseKeys() {
+    _dropSigningIdentity() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a, _b, _c;
             for (const store of this._wipeStores) {
-                for (const key of [exports.RN_STORAGE_KEYS.deviceId, exports.RN_STORAGE_KEYS.signingPublicKey, exports.RN_STORAGE_KEYS.consent]) {
+                for (const key of [exports.RN_STORAGE_KEYS.deviceId, exports.RN_STORAGE_KEYS.signingPublicKey]) {
                     try {
                         yield _forgetKey(store, key);
                     }
@@ -3250,6 +3845,18 @@ class PushClient {
                 yield ((_c = (_b = this._signer) === null || _b === void 0 ? void 0 : _b.deleteKey) === null || _c === void 0 ? void 0 : _c.call(_b, SIGNING_KEY_ID));
             }
             catch ( /* the next generate replaces the key */_e) { /* the next generate replaces the key */ }
+        });
+    }
+    /**
+     * The confirmed branch: the server erased the device (or no longer knows it), so the signing key, the install id and the
+     * push token the client holds go, and the next `register` starts a new device. A kept id and key would be refused on the
+     * next register, because the erase deleted the key the server held for that id.
+     */
+    _dropDevice() {
+        return __awaiter(this, void 0, void 0, function* () {
+            yield this._dropSigningIdentity();
+            yield this.devices._userLinks.clearMark(); // nothing of the device is linked to anyone any more
+            this._pushToken = undefined;
         });
     }
     /**
@@ -3287,8 +3894,8 @@ class PushClient {
         this._responseListening = true;
         const adapter = this._displayAdapter;
         const unsub = adapter.onOpened
-            ? adapter.onOpened((info) => this._handleTap(info))
-            : adapter.onResponse((info) => this._handleTap({ notificationId: info.notificationId, actionId: info.actionId }));
+            ? adapter.onOpened((0, tap_origin_1.espressoTapsOnly)((info) => this._handleTap(info)))
+            : adapter.onResponse((0, tap_origin_1.espressoTapsOnly)((info) => this._handleTap({ notificationId: info.notificationId, actionId: info.actionId })));
         this._trackingUnsubscribes.push(unsub);
     }
     /** Records `dismissed` for a push once, whichever listener reports it first (the dismissal listener or the response one). */
@@ -3312,6 +3919,7 @@ class PushClient {
                 this._trackDismissedOnce(info.notificationId);
             return;
         }
+        this._clearOnOpen();
         this._inApp.api.control.pushOpened(_openedCategory(info)); // the push_open trigger of the in-app messages (no effect until they start)
         if (this._autoTrack && info.notificationId) {
             // The body of the push is an `opened`; an action button is one `clicked` with the id of the button, never both.
@@ -3322,12 +3930,7 @@ class PushClient {
         }
         const data = (_a = info.data) !== null && _a !== void 0 ? _a : {};
         const rawUrl = data.url;
-        const event = {
-            notificationId: info.notificationId,
-            data,
-            url: typeof rawUrl === 'string' && rawUrl ? rawUrl : undefined,
-            actionId: _isDefaultAction(info.actionId) ? undefined : info.actionId,
-        };
+        const event = Object.assign({ notificationId: info.notificationId, data, url: typeof rawUrl === 'string' && rawUrl ? rawUrl : undefined, actionId: _isDefaultAction(info.actionId) ? undefined : info.actionId }, (typeof info.replyText === 'string' && info.replyText !== '' ? { replyText: info.replyText } : {}));
         if (this._openedHandlers.length === 0) {
             if (info.coldStart)
                 this._pendingLaunchTap = event;
@@ -3338,6 +3941,20 @@ class PushClient {
         }
         if (this._handleDeepLinks && event.url && event.actionId === undefined)
             this._openLink(event.url);
+    }
+    /** `clearBadgeOnOpen` and `clearNotificationsOnOpen`: the app came to the foreground or a push was tapped. Never throws. */
+    _clearOnOpen() {
+        var _a, _b;
+        if (this._clearBadgeOnOpen)
+            void this.devices.clearBadge();
+        if (this._clearNotificationsOnOpen) {
+            try {
+                const done = (_b = (_a = this._displayAdapter).dismissDelivered) === null || _b === void 0 ? void 0 : _b.call(_a);
+                if (done && typeof done.then === 'function')
+                    done.then(undefined, () => { });
+            }
+            catch ( /* best-effort */_c) { /* best-effort */ }
+        }
     }
     /** Opens the link of a tap if the allow-list lets it; every failure ends here. */
     _openLink(url) {
@@ -3398,14 +4015,14 @@ class PushClient {
         this._listenForTaps();
         // Track foreground delivery (#811)
         const unsubReceived = this._displayAdapter.onReceived((info) => {
-            if (!info.notificationId)
+            if (!(0, tap_origin_1.isEspressoNotificationId)(info.notificationId))
                 return;
             this.devices.trackReceived(info.notificationId);
         });
         this._trackingUnsubscribes.push(unsubReceived);
         // Track notification dismissals (#811)
         const unsubDismissed = this._displayAdapter.onDismissed((info) => {
-            if (!info.notificationId)
+            if (!(0, tap_origin_1.isEspressoNotificationId)(info.notificationId))
                 return;
             this._trackDismissedOnce(info.notificationId);
         });
@@ -3431,6 +4048,7 @@ class PushClient {
                             this.devices.trackAppOpened();
                         if (this._queue)
                             void this._queue.flush('foreground');
+                        this._clearOnOpen();
                     }
                     else if (nextState !== 'active' && prevState === 'active') {
                         void ((_a = this._batcher) === null || _a === void 0 ? void 0 : _a.flush()); // the app is leaving: the reports that wait their delay go now
@@ -3444,11 +4062,47 @@ class PushClient {
         catch ( /* AppState unavailable — web/test env; best-effort */_b) { /* AppState unavailable — web/test env; best-effort */ }
     }
     /**
+     * One listener of the app state for the time zone: on the way to the foreground the device sends the zone again when
+     * it changed since the last registration. It stands apart from `_listenForForeground`, which only runs for the apps
+     * that track, queue or clear on open, and it starts with the first registration (a device that never registered has
+     * no zone to resend). One listener, whatever the number of registrations. Best effort where AppState is missing.
+     */
+    _listenForTimeZone() {
+        var _a;
+        if (this._zoneListening)
+            return;
+        this._zoneListening = true;
+        try {
+            const AppState = RNAppState;
+            if (!(AppState === null || AppState === void 0 ? void 0 : AppState.addEventListener))
+                return;
+            let prevState = (_a = AppState.currentState) !== null && _a !== void 0 ? _a : 'unknown';
+            const subscription = AppState.addEventListener('change', (nextState) => {
+                if (nextState === 'active' && prevState !== 'active')
+                    this.devices._checkTimeZone();
+                prevState = nextState;
+            });
+            this._trackingUnsubscribes.push(() => { var _a; return (_a = subscription === null || subscription === void 0 ? void 0 : subscription.remove) === null || _a === void 0 ? void 0 : _a.call(subscription); });
+        }
+        catch ( /* AppState unavailable — web/test env; best-effort */_b) { /* AppState unavailable — web/test env; best-effort */ }
+    }
+    /**
+     * Decides, push by push, how a visible push shows while the app is open. The hook receives
+     * `{ notificationId, title, body, data }` and returns `{ banner, list, sound, badge }` (a flag left out stays on) or
+     * `null` to show nothing; `createNotificationHandler` runs it before your own handler. One hook at a time: a new call
+     * replaces the old one, and a hook that throws falls back to the default. Returns a function that removes the hook.
+     */
+    onForegroundNotification(hook) {
+        return (0, image_push_1.setForegroundHook)(hook);
+    }
+    /**
      * Removes all auto-tracking listeners. Call this when unmounting your root
      * component if you need to clean up (e.g., during hot reload in development).
      */
     destroy() {
         var _a;
+        if (_liveClient === this)
+            _liveClient = null;
         for (const unsub of this._trackingUnsubscribes) {
             try {
                 unsub();
@@ -3472,8 +4126,8 @@ class PushClient {
         }
         if (id.startsWith("sk_")) {
             throw new Error("❌ Security Alert: You are using a Secret Key (sk_...) in the client-side SDK.\n" +
-                "This is a severe security risk! Please use your Project ID (pk_...) instead.\n" +
-                "You can find your Project ID in the Dashboard > Project Settings.");
+                "This is a severe security risk! A secret key belongs on your server, never in an app.\n" +
+                "Use the public key (pk_...) instead: copy it in the dashboard, under your project, API keys.");
         }
         if (!id.startsWith("pk_")) {
             console.warn("⚠️ Warning: projectId should typically start with 'pk_'. Ensure you are using the correct identifier.");
@@ -3704,6 +4358,8 @@ const MAX_LIFECYCLE_VALUE_LENGTH = 255;
 const CUSTOM_EVENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 /** The names of the delivery lifecycle: they need a notification and are not business events. @internal */
 const RESERVED_EVENT_NAMES = new Set(['opened', 'clicked', 'received', 'dismissed', 'converted', 'app_opened']);
+/** How long a change of the device time zone waits before it is sent, so changes close together make one call. @internal */
+const TIME_ZONE_RESEND_DELAY_MS = 5000;
 /** A language tag as the server stores it: BCP-47 letters, digits and hyphens, at most 16 characters (`sanitizeDeviceField`). @internal */
 const EXPLICIT_LANGUAGE = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
 /**
@@ -3729,7 +4385,7 @@ class Devices {
     constructor(_request, _getToken, _getPlatform, _getProvider, _deviceInfo, _displayAdapter, _signingSession = null, _attestationProvider = null, _queue = null, _batcher = null, _identityTokenProvider = null, 
     /** Where `espresso.deviceId` is kept: register reads (or creates) the install id there when the app passes none. */
     _idStore = null, 
-    /** `PushClient.wipeLocalData`: what `forgetDevice` runs once the server no longer holds the device. */
+    /** What `forgetDevice` runs once the server no longer holds the device: the local wipe and the drop of the id, the key and the token. */
     _wipeLocal = null, 
     /** `requireConsent`: while it is closed the delivery events go to the queue, which holds them, not to the batcher. */
     _gate = null, 
@@ -3761,8 +4417,24 @@ class Devices {
         this._renewals = new Map();
         /** Changes at every logout, so a renewal that ends after it does not bring a token back. */
         this._identityEpoch = 0;
+        /** Gives up the provider calls under way, at a logout: the calls waiting for them go on at once, with no new token. */
+        this._abandonRenewals = [];
         /** One-shot warn guard so attest() never spams logs on every boot. */
         this._attestWarned = false;
+        // ── The switch of user (NPA-57, NPA-58) ───────────────────────────────────
+        /** @internal The linked user and the unlink mark; the client puts them in its `KeyStore`. */
+        this._userLinks = new user_links_1.UserLinks(null, exports.RN_STORAGE_KEYS.unlinkPending, exports.RN_STORAGE_KEYS.linkedUser, '');
+        /** The identity changes under way, the last one asked: they run one at a time. Null when there is none. */
+        this._identityChange = null;
+        /** Resolves when the switch of user in flight ends; null when there is none. */
+        this._switching = null;
+        /** The attempt of the unlink mark a client makes once, the first time it may send, is still to be made. */
+        this._unlinkDue = false;
+        /** The one renewal of a refused register that this client makes is spent (it is never made twice). */
+        this._mismatchRenewalSpent = false;
+        /** The push tokens whose register ended refused with 403 `signature_device_mismatch`, with that error: no further register of them is sent. */
+        this._mismatchStopped = new Map();
+        this._mismatchLogged = false;
     }
     /** @internal The token kept for the user of the last identify, or undefined. */
     _identityTokenOf() { return this._externalId ? this._identityTokens.get(this._externalId) : undefined; }
@@ -3825,16 +4497,18 @@ class Devices {
             return running;
         const provider = this._identityTokenProvider;
         const epoch = this._identityEpoch;
-        const renewal = Promise.resolve()
+        const provided = Promise.resolve()
             .then(() => provider(externalId))
             .then((token) => {
             if (typeof token !== 'string' || token === '' || epoch !== this._identityEpoch)
                 return null;
             this._identityTokens.set(externalId, token);
             return token;
-        }, () => null)
-            .finally(() => {
-            this._renewals.delete(externalId);
+        }, () => null);
+        const abandoned = new Promise((resolve) => { this._abandonRenewals.push(() => resolve(null)); });
+        const renewal = Promise.race([provided, abandoned]).finally(() => {
+            if (this._renewals.get(externalId) === renewal)
+                this._renewals.delete(externalId);
         });
         this._renewals.set(externalId, renewal);
         return renewal;
@@ -3844,7 +4518,7 @@ class Devices {
         var _a;
         this._externalId = undefined;
         this._userName = undefined;
-        this._lastRegister = undefined;
+        this._lastRegister = this._leftUser = undefined;
         (_a = this._inApp) === null || _a === void 0 ? void 0 : _a.identityChanged(null);
         this._forgetIdentityTokens();
     }
@@ -3853,6 +4527,8 @@ class Devices {
         this._identityEpoch += 1;
         this._identityTokens.clear();
         this._renewals.clear();
+        for (const abandon of this._abandonRenewals.splice(0))
+            abandon();
     }
     /**
      * Reports a delivery event (opened, clicked, received, dismissed). With the offline queue it goes through the batcher:
@@ -3861,7 +4537,7 @@ class Devices {
      */
     _reportDelivery(body) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this._batcher || (this._gate && !this._gate.isOpen()))
+            if (!this._batcher || this._switching || (this._gate && !this._gate.isOpen()))
                 return this._report("/v1/notifications/track", body);
             try {
                 yield this._batcher.add(body);
@@ -3880,6 +4556,8 @@ class Devices {
         return __awaiter(this, arguments, void 0, function* (path, body, withEventId = false) {
             var _a;
             if (!this._queue) {
+                if (this._switching)
+                    yield this._switching; // nothing reported during a switch of user leaves before it ends
                 try {
                     yield ((_a = this._requestFast) !== null && _a !== void 0 ? _a : this._request)(path, { method: 'POST', body: JSON.stringify(body) });
                 }
@@ -3894,6 +4572,168 @@ class Devices {
             catch (_c) {
                 // best-effort, silent
             }
+        });
+    }
+    /** Runs `change` after the identity changes asked before it; at once when there is none. */
+    _oneIdentityChange(change) {
+        const run = this._identityChange ? this._identityChange.then(change) : change();
+        const ended = run.then(() => undefined, () => undefined);
+        this._identityChange = ended;
+        void ended.then(() => { if (this._identityChange === ended)
+            this._identityChange = null; });
+        return run;
+    }
+    /**
+     * @internal What a new client does about the unlink mark: a user still kept while the mark names the token of the
+     * client (or the client holds none) is forgotten, because the last run did not finish a switch; and, as soon as the
+     * client may send, one unregister per marked token. An identity change asked meanwhile waits for it.
+     */
+    _startUnlink() {
+        this._unlinkDue = true;
+        void this._oneIdentityChange(() => __awaiter(this, void 0, void 0, function* () {
+            const marked = yield this._userLinks.marked();
+            const held = this._getToken();
+            if (marked.length > 0 && (!held || marked.includes(held)))
+                yield this._userLinks.forget();
+            yield this._attemptDueUnlink();
+        }));
+    }
+    /** @internal The consent and disabled gates opened: the attempt that could not be made is made now. */
+    _unlinkWhenOpen() {
+        return this._oneIdentityChange(() => this._attemptDueUnlink());
+    }
+    _attemptDueUnlink() {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (!this._unlinkDue || (yield this._refusal()))
+                return;
+            this._unlinkDue = false;
+            yield this._releaseMarked();
+        });
+    }
+    _refusal() {
+        return __awaiter(this, void 0, void 0, function* () {
+            return this._gateRefusal ? this._gateRefusal() : null;
+        });
+    }
+    /** One unregister per marked token, when the SDK may send. It sends nothing else. */
+    _releaseMarked() {
+        return __awaiter(this, void 0, void 0, function* () {
+            const marked = yield this._userLinks.marked();
+            if (marked.length === 0 || (yield this._refusal()))
+                return;
+            for (const token of marked)
+                yield this._release(token);
+        });
+    }
+    /** One unregister of `token`; true when the server released it, which ends its mark. Never throws. */
+    _release(token) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                yield this._request('/v1/devices/unregister', { method: 'POST', body: JSON.stringify({ pushToken: token }) });
+            }
+            catch (error) {
+                if (!_isUnknownToken(error)) {
+                    // A fixed text: no id, token or answer is ever in it.
+                    console.warn('[espresso-notify] unlink_not_confirmed: the server did not confirm that the device left the previous user; the SDK tries again at the next start or identify.');
+                    return false;
+                }
+            }
+            yield this._userLinks.unmark(token);
+            return true;
+        });
+    }
+    /** Whether linking `externalId` moves the device from another user: the one held, else the one an earlier run kept. */
+    _isSwitch(externalId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (this._externalId)
+                return this._externalId !== externalId;
+            const kept = yield this._userLinks.linked();
+            return kept !== null && kept !== this._userLinks.fingerprint(externalId);
+        });
+    }
+    /**
+     * A switch of user, which fails closed. `link` is the request (identify, or register with the new user) and what the
+     * client keeps when it works.
+     *
+     * 1. An older unlink mark gets its attempt.
+     * 2. From here what the app reports is kept and not sent; the requests already asked get their answers; every pending
+     *    event is recorded as the previous user's, and the in-app messages of that user go.
+     * 3. One attempt sends those events while the token is still the previous user's; right after it every one still
+     *    pending is deleted. A switch the consent or disabled gate refuses deletes them with no attempt.
+     * 4. The unlink mark (`marked`) is written, before the request goes out and before anything of the user is cleared.
+     * 5. `link`. When it fails, for any reason, the previous user is cleared like a logout, one unregister of `token` is
+     *    sent (200 or 404 `token_not_found` ends its mark) and the error of the call reaches the app unchanged.
+     */
+    _switchUser(operation, externalId, token, marked, link) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a, _b, _c, _d, _e, _f;
+            const previous = (_a = this._externalId) !== null && _a !== void 0 ? _a : this._leftUser;
+            yield this._releaseMarked();
+            const refused = yield this._refusal();
+            let ended;
+            this._switching = new Promise((resolve) => { ended = resolve; });
+            /** The user the lifecycle entry names after `previous`: the new one, none (''), or no entry. */
+            let after = null;
+            try {
+                const recorded = (_b = this._queue) === null || _b === void 0 ? void 0 : _b.beginSwitch((take) => { var _a, _b; return (_b = (_a = this._batcher) === null || _a === void 0 ? void 0 : _a.handOver(take)) !== null && _b !== void 0 ? _b : Promise.resolve(); });
+                (_c = this._inApp) === null || _c === void 0 ? void 0 : _c.identityChanged(null, externalId); // what the device keeps for the user coming in stays
+                yield recorded;
+                if (!refused)
+                    yield ((_d = this._queue) === null || _d === void 0 ? void 0 : _d.flushPrevious(token));
+                yield ((_e = this._queue) === null || _e === void 0 ? void 0 : _e.discardPrevious());
+                yield this._userLinks.mark(marked);
+                if (refused) {
+                    yield this._signOutForSwitch(externalId);
+                    this._unlinkDue = true; // the unregister waits for the gates to open
+                    throw _operationError(operation, refused);
+                }
+                try {
+                    const result = yield link();
+                    after = externalId;
+                    return result;
+                }
+                catch (error) {
+                    if ((yield this._failSwitch(token, externalId)) && previous)
+                        after = '';
+                    throw error;
+                }
+            }
+            finally {
+                (_f = this._queue) === null || _f === void 0 ? void 0 : _f.endSwitch();
+                this._switching = null;
+                ended();
+                if (after !== null)
+                    yield this._recordIdentityChange(previous !== null && previous !== void 0 ? previous : '', after, token !== null && token !== void 0 ? token : '');
+            }
+        });
+    }
+    /** The previous user leaves the client as at a logout, and the next identify of anyone runs. */
+    _signOutForSwitch(incoming) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a, _b;
+            this._externalId = this._leftUser = undefined;
+            this._userName = undefined;
+            this._lastRegister = undefined;
+            this._forgetIdentityTokens();
+            (_a = this._inApp) === null || _a === void 0 ? void 0 : _a.identityChanged(null, incoming);
+            yield this._userLinks.forget();
+            try {
+                yield ((_b = this._forgetIdentifyRecord) === null || _b === void 0 ? void 0 : _b.call(this));
+            }
+            catch ( /* the record is best effort */_c) { /* the record is best effort */ }
+        });
+    }
+    /** What follows a switch whose request failed; true when the server released the token from the previous user. */
+    _failSwitch(token, incoming) {
+        return __awaiter(this, void 0, void 0, function* () {
+            yield this._signOutForSwitch(incoming);
+            if (!token)
+                return false;
+            if (yield this._refusal()) {
+                this._unlinkDue = true;
+                return false;
+            }
+            return this._release(token);
         });
     }
     /** The `espresso.deviceId` of the install, created once; undefined when the store cannot be read. Never throws. */
@@ -3912,15 +4752,28 @@ class Devices {
     /**
      * Registers a device token with the CMS.
      * Call this when your app starts or when the token changes.
+     *
+     * With a user other than the one the device is linked to, the call is a switch of user and follows the rules of
+     * `identify`: when it fails, the previous user is signed out and the error of the register reaches you.
      */
     register(data) {
         return __awaiter(this, void 0, void 0, function* () {
-            return this._registerDevice(data, true);
+            var _a;
+            const externalId = (_a = data.user) === null || _a === void 0 ? void 0 : _a.externalId;
+            if (!externalId)
+                return this._registerDevice(data, true);
+            return this._oneIdentityChange(() => __awaiter(this, void 0, void 0, function* () {
+                if (!(yield this._isSwitch(externalId)))
+                    return this._registerDevice(data, true);
+                const held = this._getToken();
+                const token = data.pushToken || held;
+                return this._switchUser('register', externalId, token, [token, held], () => this._registerDevice(data, true));
+            }));
         });
     }
     _registerDevice(data, requireName) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e, _f, _g;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
             const pushToken = data.pushToken || this._getToken();
             const platform = data.platform || this._getPlatform();
             if (!pushToken || !platform) {
@@ -3929,9 +4782,13 @@ class Devices {
             if (data.user && (!data.user.externalId || (requireName && !data.user.name))) {
                 throw new Error("❌ Validation Error: Both 'name' and 'externalId' must be provided in the user object.");
             }
+            // The register of this token ended refused by another device id: nothing more is sent for it in this process.
+            const stopped = this._mismatchStopped.get(pushToken);
+            if (stopped)
+                throw stopped;
             // Auto-collect device metadata and merge with developer-provided values.
             // Developer-provided values take precedence (spread last).
-            const { meta: deviceMeta, appVersion: autoAppVersion, osVersion: autoOsVersion } = this._deviceInfo.collect();
+            const { meta: deviceMeta, appVersion: autoAppVersion, osVersion: autoOsVersion, deviceBrand: autoDeviceBrand, deviceModel: autoDeviceModel, } = this._deviceInfo.collect();
             const finalMetadata = Object.keys(deviceMeta).length > 0 || data.metadata
                 ? Object.assign(Object.assign({}, deviceMeta), data.metadata) : undefined;
             const resolvedProvider = data.provider || this._getProvider();
@@ -3947,6 +4804,8 @@ class Devices {
                 device_id: (_a = data.deviceId) !== null && _a !== void 0 ? _a : (yield this._installId()),
                 app_version: (_b = data.appVersion) !== null && _b !== void 0 ? _b : autoAppVersion,
                 os_version: (_c = data.osVersion) !== null && _c !== void 0 ? _c : autoOsVersion,
+                device_brand: (_d = data.deviceBrand) !== null && _d !== void 0 ? _d : autoDeviceBrand,
+                device_model: (_e = data.deviceModel) !== null && _e !== void 0 ? _e : autoDeviceModel,
                 language: this._language,
                 metadata: registerMetadata,
                 user: data.user
@@ -3975,31 +4834,128 @@ class Devices {
                         payload.signing_key_type = 'ecdsa_p256';
                     }
                 }
-                catch (_h) {
+                catch (_l) {
                     // best-effort: if key generation fails, proceed without signing fields
                 }
             }
             try {
-                const result = yield this._withIdentityToken((_d = data.user) === null || _d === void 0 ? void 0 : _d.externalId, (_e = data.user) === null || _e === void 0 ? void 0 : _e.identityToken, (identityToken) => this._request("/v1/devices/register", {
+                const result = yield this._withIdentityToken((_f = data.user) === null || _f === void 0 ? void 0 : _f.externalId, (_g = data.user) === null || _g === void 0 ? void 0 : _g.identityToken, (identityToken) => this._request("/v1/devices/register", {
                     method: "POST",
                     // The proof that this identifier belongs to whoever is calling: only for a user, and only when the app has it.
                     body: JSON.stringify(data.user && identityToken ? Object.assign(Object.assign({}, payload), { identity_token: identityToken }) : payload),
                 }));
                 if (data.user) {
                     this._externalId = data.user.externalId;
+                    this._leftUser = undefined;
                     this._userName = data.user.name;
+                    yield this._userLinks.remember(data.user.externalId);
+                    yield this._userLinks.unmark(pushToken); // the token is this user's now: nothing is left to release
                 }
                 // Only the device fields: the user and its identity token are never kept here (see `_lastRegister`).
                 const { user: _user } = data, device = __rest(data, ["user"]);
                 this._lastRegister = Object.assign(Object.assign({}, device), { pushToken, platform });
-                (_f = this._inApp) === null || _f === void 0 ? void 0 : _f.registered(result);
+                this._sentTimeZone = typeof deviceMeta.timezone === 'string' && deviceMeta.timezone ? deviceMeta.timezone : undefined;
+                (_h = this._onRegistered) === null || _h === void 0 ? void 0 : _h.call(this);
+                (_j = this._inApp) === null || _j === void 0 ? void 0 : _j.registered(result);
                 if (data.user)
-                    (_g = this._inApp) === null || _g === void 0 ? void 0 : _g.identityChanged(data.user.externalId);
+                    (_k = this._inApp) === null || _k === void 0 ? void 0 : _k.identityChanged(data.user.externalId);
                 return result;
             }
             catch (error) {
-                throw _operationError('register', error);
+                const failure = _operationError('register', error);
+                if (failure instanceof errors_1.EspressoNotifySignatureDeviceMismatchError) {
+                    return this._afterRegisterMismatch(data, requireName, pushToken, failure);
+                }
+                throw failure;
             }
+        });
+    }
+    /**
+     * A register refused with 403 `signature_device_mismatch`: a row of another device id holds the push token (for example
+     * a new install whose storage was lost while the push token survived). Recovery is checked, never assumed. The first
+     * time, the app's provider is asked for another token (`PushProvider.renewToken`: it drops the token and reads it
+     * again) and the register is sent once more, only when the token differs from the refused one. In every other case
+     * (no renewal, the same token, an error, a second refusal, a mismatch after the renewal was spent) the client stops:
+     * no further register of that token in this process, the typed error rejects, and one fixed-code error names the way
+     * out. The server never moves the row and never replaces a key because of a public key and a push token.
+     */
+    _afterRegisterMismatch(data, requireName, refused, failure) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const renewal = this._tokenRenewal;
+            if (!renewal || this._mismatchRenewalSpent)
+                return this._stopAfterMismatch(refused, failure);
+            this._mismatchRenewalSpent = true;
+            let fresh = null;
+            try {
+                fresh = yield renewal.renew(refused);
+            }
+            catch (_a) {
+                fresh = null;
+            }
+            if (!fresh || typeof fresh.token !== 'string' || !fresh.token || fresh.token === refused) {
+                return this._stopAfterMismatch(refused, failure);
+            }
+            renewal.adopt(fresh);
+            // A second refusal lands in this method again with the renewal spent, and stops there.
+            return (yield this._registerDevice(Object.assign(Object.assign({}, data), { pushToken: fresh.token, provider: fresh.provider }), requireName));
+        });
+    }
+    /** Remembers the refused token so nothing more is sent for it, logs the way out once and rejects with the typed error. */
+    _stopAfterMismatch(token, failure) {
+        this._mismatchStopped.set(token, failure);
+        if (!this._mismatchLogged) {
+            this._mismatchLogged = true;
+            console.error('[espresso-notify] SIGNATURE_DEVICE_MISMATCH: the push token of this install is held by another device id, so the ' +
+                'registration was refused and the SDK stops trying. Remove the old device in the dashboard, or erase it from the ' +
+                'backend of your app with DELETE /v1/devices and the secret key, then start the app again.');
+        }
+        throw failure;
+    }
+    /**
+     * Sets the number on the app icon. `0` clears it. A negative or non-numeric count is ignored with one warning, and a
+     * count with decimals is cut to the integer. Best effort: where the platform has no badge (or the permission is off)
+     * nothing changes, and a failure never throws.
+     *
+     * @example
+     * await push.devices.setBadgeCount(3)
+     */
+    setBadgeCount(count) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a, _b;
+            if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) {
+                console.warn('[espresso-notify] setBadgeCount ignored: the count must be a number of 0 or more.');
+                return;
+            }
+            try {
+                yield ((_b = (_a = this._displayAdapter).setBadgeCount) === null || _b === void 0 ? void 0 : _b.call(_a, Math.trunc(count)));
+            }
+            catch ( /* best-effort */_c) { /* best-effort */ }
+        });
+    }
+    /** Clears the badge of the app icon (the same as `setBadgeCount(0)`). */
+    clearBadge() {
+        return __awaiter(this, void 0, void 0, function* () {
+            return this.setBadgeCount(0);
+        });
+    }
+    /**
+     * Opens the settings of your app in the system settings, where the user can turn notifications on again: after a
+     * refusal the system does not show the permission prompt a second time. It sends nothing and never throws; where
+     * React Native cannot open the settings it writes one warning.
+     *
+     * @example
+     * await push.devices.openNotificationSettings()
+     */
+    openNotificationSettings() {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                if (typeof (RNLinking === null || RNLinking === void 0 ? void 0 : RNLinking.openSettings) === 'function') {
+                    yield RNLinking.openSettings();
+                    return;
+                }
+            }
+            catch ( /* the same warning */_a) { /* the same warning */ }
+            console.warn('[espresso-notify] openNotificationSettings: the system settings could not be opened.');
         });
     }
     /**
@@ -4025,30 +4981,116 @@ class Devices {
             this._language = next;
             if (!changed || !next || !this._lastRegister)
                 return;
-            // The identity is the one the client holds now, never the one of the earlier register, and `identify` takes no name,
-            // so it goes without one when there is none (`requireName` false); the token is the one `_withIdentityToken` keeps.
+            yield this._registerAgain(pushToken);
+        });
+    }
+    /**
+     * The same registration again, with the identity the client holds now, never the one of the earlier register, and
+     * without a name when there is none (`requireName` false); the token is the one `_withIdentityToken` keeps.
+     */
+    _registerAgain(pushToken) {
+        // The user is read and sent as one identity change, so a switch cannot come between the two.
+        return this._oneIdentityChange(() => __awaiter(this, void 0, void 0, function* () {
+            if (!this._lastRegister)
+                return;
             const user = this._externalId ? { externalId: this._externalId, name: this._userName } : undefined;
             yield this._registerDevice(Object.assign(Object.assign(Object.assign({}, this._lastRegister), (pushToken ? { pushToken } : {})), { user }), false);
+        }));
+    }
+    _deviceZone() {
+        try {
+            const zone = this._deviceInfo.collect().meta.timezone;
+            return typeof zone === 'string' && zone ? zone : undefined;
+        }
+        catch (_a) {
+            return undefined;
+        }
+    }
+    /**
+     * Called when the app comes to the foreground. When the time zone of the device is not the one the last registration
+     * sent, the device registers again once, five seconds later (changes close together make one call), after the
+     * consent and disabled checks. A device with no registration, no zone sent or a closed gate sends nothing; the next
+     * foreground looks again. Never throws. @internal
+     */
+    _checkTimeZone() {
+        var _a, _b;
+        if (this._zoneTimer || !this._lastRegister)
+            return;
+        const now = this._deviceZone();
+        if (!now || !this._sentTimeZone || now === this._sentTimeZone)
+            return;
+        const timer = setTimeout(() => {
+            this._zoneTimer = undefined;
+            void this._resendTimeZone();
+        }, TIME_ZONE_RESEND_DELAY_MS);
+        (_b = (_a = timer).unref) === null || _b === void 0 ? void 0 : _b.call(_a);
+        this._zoneTimer = timer;
+    }
+    _resendTimeZone() {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (!this._lastRegister || (this._gate && !this._gate.isOpen()))
+                return;
+            const now = this._deviceZone();
+            if (!now || now === this._sentTimeZone)
+                return;
+            try {
+                yield this._registerAgain();
+            }
+            catch ( /* the zone stays unsent: the next foreground looks again */_a) { /* the zone stays unsent: the next foreground looks again */ }
         });
     }
     /**
      * Identifies a user for the current device.
      * Call this after the user logs in.
+     *
+     * To switch users, call it with the new `externalId`: that one call moves the device, and `unregister` before it is
+     * optional. Before the call the SDK sends the events still waiting on the device once, while the token is still the
+     * previous user's, and deletes the ones it could not send: they are never credited to the new user.
+     *
+     * When the switch fails, for any reason (the server, the network, a refused argument, missing consent or a disabled
+     * SDK), the previous user is signed out on the device as by `unregister`, the SDK asks the server to detach the
+     * device from them, and this call rejects with its own error. If the server could not be reached for that, the SDK
+     * asks again at the next start of the app or before the next identify. The same applies to a `register` that carries
+     * another user.
      */
     identify(user, pushToken) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c;
             const token = pushToken || this._getToken();
-            if (!token) {
-                throw new Error("❌ Validation Error: 'pushToken' is required either in the constructor or in the identify method.");
-            }
-            // The server refuses user metadata over 4096 bytes (400 metadata_too_large); say so before the call.
-            if (user.metadata !== undefined) {
-                const size = _toUtf8Bytes((_a = JSON.stringify(user.metadata)) !== null && _a !== void 0 ? _a : '').length;
-                if (size > MAX_METADATA_BYTES) {
-                    throw new errors_1.EspressoNotifyError('METADATA_TOO_LARGE', `[espresso-notify] identify: the user metadata is ${size} bytes serialized; the limit is ${MAX_METADATA_BYTES}. Nothing was sent.`);
+            return this._oneIdentityChange(() => __awaiter(this, void 0, void 0, function* () {
+                var _a;
+                // A switch of user reads the arguments inside it, so a refused one fails closed.
+                if (yield this._isSwitch(user.externalId)) {
+                    return this._switchUser('identify', user.externalId, token, [token], () => this._sendIdentify(user, this._checkIdentify(user, token)));
                 }
+                const checked = this._checkIdentify(user, token);
+                yield this._releaseMarked();
+                const previous = (_a = this._externalId) !== null && _a !== void 0 ? _a : this._leftUser;
+                const result = yield this._sendIdentify(user, checked);
+                if (previous !== user.externalId)
+                    yield this._recordIdentityChange(previous !== null && previous !== void 0 ? previous : '', user.externalId, checked);
+                return result;
+            }));
+        });
+    }
+    /** The push token of an `identify`; throws for the arguments the call refuses before any request. */
+    _checkIdentify(user, token) {
+        var _a;
+        if (!token) {
+            throw new Error("❌ Validation Error: 'pushToken' is required either in the constructor or in the identify method.");
+        }
+        // The server refuses user metadata over 4096 bytes (400 metadata_too_large); say so before the call.
+        if (user.metadata !== undefined) {
+            const size = _toUtf8Bytes((_a = JSON.stringify(user.metadata)) !== null && _a !== void 0 ? _a : '').length;
+            if (size > MAX_METADATA_BYTES) {
+                throw new errors_1.EspressoNotifyError('METADATA_TOO_LARGE', `[espresso-notify] identify: the user metadata is ${size} bytes serialized; the limit is ${MAX_METADATA_BYTES}. Nothing was sent.`);
             }
+        }
+        return token;
+    }
+    /** The identify request and what the client keeps once the server accepted it. */
+    _sendIdentify(user, token) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a, _b;
             const payload = {
                 pushToken: token,
                 user: {
@@ -4057,22 +5099,24 @@ class Devices {
                     metadata: user.metadata,
                 },
             };
+            let result;
             try {
-                const result = yield this._withIdentityToken(user.externalId, user.identityToken, (identityToken) => this._request("/v1/devices/identify", {
+                result = yield this._withIdentityToken(user.externalId, user.identityToken, (identityToken) => this._request("/v1/devices/identify", {
                     method: "POST",
                     body: JSON.stringify(identityToken ? Object.assign(Object.assign({}, payload), { identity_token: identityToken }) : payload),
                 }));
-                const previous = this._externalId;
-                this._externalId = user.externalId;
-                this._userName = (_b = user.name) !== null && _b !== void 0 ? _b : (previous === user.externalId ? this._userName : undefined);
-                (_c = this._inApp) === null || _c === void 0 ? void 0 : _c.identityChanged(user.externalId);
-                if (previous !== user.externalId)
-                    yield this._recordIdentityChange(previous !== null && previous !== void 0 ? previous : '', user.externalId, token);
-                return result;
             }
             catch (error) {
                 throw _operationError('identify', error);
             }
+            const previous = this._externalId;
+            this._externalId = user.externalId;
+            this._leftUser = undefined;
+            this._userName = (_a = user.name) !== null && _a !== void 0 ? _a : (previous === user.externalId ? this._userName : undefined);
+            yield this._userLinks.remember(user.externalId);
+            yield this._userLinks.unmark(token); // the token is this user's now: nothing of an earlier link of it is left
+            (_b = this._inApp) === null || _b === void 0 ? void 0 : _b.identityChanged(user.externalId);
+            return result;
         });
     }
     /**
@@ -4089,7 +5133,7 @@ class Devices {
     }
     /**
      * Moves the device to anonymous state (user_id = NULL).
-     * Call this when the user logs out.
+     * Call this when the user logs out: what the device keeps for the user is erased first, also when the call then fails.
      *
      * The token is NOT deleted — the device continues receiving broadcast
      * notifications. Personalized sends (by user_id / external_id) are excluded
@@ -4104,32 +5148,44 @@ class Devices {
      */
     unregister(pushToken) {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
             const token = pushToken || this._getToken();
             if (!token) {
                 throw new Error("❌ Validation Error: 'pushToken' is required either in the constructor or in the unregister method.");
             }
-            try {
-                const result = yield this._request("/v1/devices/unregister", {
-                    method: "POST",
-                    body: JSON.stringify({ pushToken: token }),
-                });
-                const previous = this._externalId;
+            // The logout comes after the identity changes asked before it, so it has the last word. It never waits for the
+            // identity token provider of one of them.
+            if (this._identityChange)
+                this._forgetIdentityTokens();
+            return this._oneIdentityChange(() => __awaiter(this, void 0, void 0, function* () {
+                var _a, _b;
+                // The device signs the user out before the request goes, so it erases whatever the answer is; who left is kept until the server confirms.
+                const previous = (this._leftUser = (_a = this._externalId) !== null && _a !== void 0 ? _a : this._leftUser);
                 this._externalId = undefined;
-                (_a = this._inApp) === null || _a === void 0 ? void 0 : _a.identityChanged(null);
-                if (previous)
-                    yield this._recordIdentityChange(previous, '', token);
-                return result;
-            }
-            catch (error) {
-                throw _operationError('unregister', error);
-            }
-            finally {
-                this._forgetIdentityTokens(); // the logout: the token of the user goes, whatever the answer was
-                // and so does the record of the registration: no later `setLanguage` registers the device in the name of anyone.
-                this._userName = undefined;
-                this._lastRegister = undefined;
-            }
+                (_b = this._inApp) === null || _b === void 0 ? void 0 : _b.identityChanged(null);
+                try {
+                    const result = yield this._request("/v1/devices/unregister", {
+                        method: "POST",
+                        body: JSON.stringify({ pushToken: token }),
+                    });
+                    yield this._userLinks.unmark(token);
+                    this._leftUser = undefined;
+                    yield this._userLinks.forget();
+                    if (previous)
+                        yield this._recordIdentityChange(previous, '', token);
+                    return result;
+                }
+                catch (error) {
+                    if (_isUnknownToken(error))
+                        yield this._userLinks.unmark(token);
+                    throw _operationError('unregister', error);
+                }
+                finally {
+                    this._forgetIdentityTokens(); // the logout: the token of the user goes, whatever the answer was
+                    // and so does the record of the registration: no later `setLanguage` registers the device in the name of anyone.
+                    this._userName = undefined;
+                    this._lastRegister = undefined;
+                }
+            }));
         });
     }
     /**
@@ -4205,6 +5261,8 @@ class Devices {
             const token = pushToken || this._getToken();
             if (!token)
                 return;
+            if (this._switching)
+                yield this._switching;
             try {
                 yield ((_a = this._requestFast) !== null && _a !== void 0 ? _a : this._request)("/v1/notifications/track", {
                     method: "POST",
@@ -4324,9 +5382,10 @@ class Devices {
      * `not_found` when nothing matched, and without a token or a `deviceId`.
      *
      * After it succeeds, and also after a 404 (the server no longer knows the device, and the call still throws), the
-     * client runs `wipeLocalData`: it forgets the user, the tokens, the offline queue, the install id and the signing
-     * key. After any other failure it keeps all of that, so the call can be repeated. The device is unknown to the
-     * server: stop calling the client, or call `register` again for a new device.
+     * client wipes the local data the way `wipeLocalData` does, without a second erase request, and drops the install id,
+     * the signing key and the push token it holds: the erase deleted the key the server held for that id. After any other
+     * failure it keeps all of that, so the call can be repeated. The device is unknown to the server: stop calling the
+     * client, or call `register` again, with a push token, for a new device.
      *
      * @example
      * await push.devices.forgetDevice({ identityToken: await myBackend.identityToken(userId), externalId: userId })
@@ -4356,7 +5415,7 @@ class Devices {
                     yield ((_a = this._wipeLocal) === null || _a === void 0 ? void 0 : _a.call(this));
                 throw _operationError('forgetDevice', error);
             }
-            this._externalId = undefined;
+            this._externalId = this._leftUser = undefined;
             this._userName = undefined;
             this._lastRegister = undefined;
             this._forgetIdentityTokens();
@@ -4544,7 +5603,10 @@ class Devices {
                 if (!challenge) {
                     return { attested: false, reason: 'no_challenge' };
                 }
-                const att = yield provider.attest(challenge);
+                // The proof covers the challenge, this device and its signing key, so it cannot be moved to another device id.
+                const att = provider.attestBound
+                    ? yield provider.attestBound(challenge, _attestClientData(challenge, deviceId, this._signingSession.publicKey))
+                    : yield provider.attest(challenge);
                 const verifyResp = (yield this._request('/v1/attest/verify', {
                     method: 'POST',
                     body: JSON.stringify({
@@ -4732,7 +5794,9 @@ function _lastExpoResponse() {
 // ─── Images in a push with the app open (kept at the end of the file: no cited line of this file moves) ─────────
 const image_push_1 = require("./image-push");
 const retry_1 = require("./retry");
+const silent_push_1 = require("./silent-push");
 const registration_1 = require("./registration");
+const user_links_1 = require("./user-links");
 const track_batch_1 = require("./track-batch");
 const random_1 = require("./random");
 var image_push_2 = require("./image-push");
@@ -4740,6 +5804,7 @@ Object.defineProperty(exports, "createNotificationHandler", { enumerable: true, 
 Object.defineProperty(exports, "handleImagePushBackgroundEvent", { enumerable: true, get: function () { return image_push_2.handleImagePushBackgroundEvent; } });
 Object.defineProperty(exports, "handleImagePushInitialNotification", { enumerable: true, get: function () { return image_push_2.handleImagePushInitialNotification; } });
 Object.defineProperty(exports, "getForeignInitialNotification", { enumerable: true, get: function () { return image_push_2.getForeignInitialNotification; } });
+const tap_origin_1 = require("./tap-origin");
 // `client.inbox` (src/inbox.ts) is attached after the class, so no cited line of this file moves.
 const inbox_1 = require("./inbox");
 (0, inbox_1.attachInbox)(PushClient, { appState: () => RNAppState, asyncStorage: () => { var _a; return (_a = OptAsyncStorage === null || OptAsyncStorage === void 0 ? void 0 : OptAsyncStorage.default) !== null && _a !== void 0 ? _a : OptAsyncStorage; } });

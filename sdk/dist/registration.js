@@ -26,6 +26,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.RegistrationTracker = exports.SESSION_GAP_MS = void 0;
+exports.hashText = hashText;
 /** How long the app must be out of the foreground for its return to start a new session (30 seconds). */
 exports.SESSION_GAP_MS = 30000;
 /** A 53-bit hash of a text (cyrb53) as 14 hex characters: enough to tell two fingerprints apart, not a secret. */

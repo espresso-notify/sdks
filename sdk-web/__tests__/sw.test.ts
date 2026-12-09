@@ -756,6 +756,26 @@ describe("pushsubscriptionchange", () => {
     expect(bodyOf(posts()[0])).toMatchObject({ endpoint: "https://push.example/made-by-browser", replaces_endpoint: OLD, vapid_public_key: KEY_B64URL });
   });
 
+  // native-parity NPA-59 (AD-300). feature: identity.identify
+  it("never replaces the endpoint of an unlink mark, and keeps the mark", async () => {
+    const { listeners, idb } = setup({ projectKey: PROJECT_KEY, endpoint: STORED, unlinkPending: OLD });
+
+    await fireChange(listeners, { oldSubscription: subscription(OLD) });
+
+    expect(posts()).toHaveLength(1);
+    expect(bodyOf(posts()[0]).endpoint).toBe(FRESH);
+    expect(bodyOf(posts()[0])).not.toHaveProperty("replaces_endpoint");
+    expect(stateOf(idb)).toEqual({ projectKey: PROJECT_KEY, endpoint: FRESH, unlinkPending: OLD });
+  });
+
+  it("keeps replacing an endpoint that the mark does not name", async () => {
+    const { listeners } = setup({ projectKey: PROJECT_KEY, endpoint: STORED, unlinkPending: "https://push.example/other" });
+
+    await fireChange(listeners, { oldSubscription: subscription(OLD) });
+
+    expect(bodyOf(posts()[0]).replaces_endpoint).toBe(OLD);
+  });
+
   // WEBSW-04
   it("keeps the new endpoint and clears the pending replace once the API accepts", async () => {
     const { listeners, idb } = setup({ projectKey: PROJECT_KEY, endpoint: STORED, pendingReplace: "https://push.example/older" });

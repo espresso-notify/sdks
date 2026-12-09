@@ -29,3 +29,10 @@ export function effective<T = number>(key: string, sdk: ParitySdk): T {
 export function keysFor(sdk: ParitySdk): string[] {
   return Object.keys(constants).filter((key) => constants[key].applies_to.includes(sdk))
 }
+
+/** A list of strings every SDK shares (`applies_to` is empty), like `attestation.providers`. */
+export function strings(key: string): string[] {
+  const entry = constants[key]
+  if (!entry) throw new Error(`unknown parity constant ${key}`)
+  return entry.value as string[]
+}

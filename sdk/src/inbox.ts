@@ -32,7 +32,7 @@ export interface ClientView {
     _identityTokenOf(): string | undefined
     _renewIdentityTokenForInApp(): Promise<string>
     _identityTokenProvider: unknown
-    _inApp: { identityChanged(externalId: string | null): void } | null
+    _inApp: { identityChanged(externalId: string | null, incoming?: string): void } | null
   }
 }
 
@@ -55,6 +55,11 @@ export interface NativeInboxOptions extends InboxEnv {
 
 const EMPTY: InboxSnapshot = { feeds: {}, unseen: 0, unread: 0, badge: 0, capped: false, counts: {}, status: 'idle', error: null }
 const CALLS = 'refresh loadMore summary counts markSeen markRead markUnread archive unarchive remove click markAllSeen markAllRead archiveRead archiveAll removeAll getConfig hint'.split(' ')
+
+/** Erases what the inbox stored for every person but `keep`, also in an app that never read `client.inbox`. The code loads here, with the call. @internal */
+export function eraseStoredInbox(storage: AsyncStorageLike | null | undefined, projectKey: string, keep?: string | null): Promise<void> {
+  return import('./inbox-impl').then((m) => m.eraseStored(storage, projectKey, keep)).catch(() => undefined) // the call of the client keeps its own result
+}
 
 /** Adds `inbox` to the client class. */
 export function attachInbox(client: { prototype: object }, env: InboxEnv): void {

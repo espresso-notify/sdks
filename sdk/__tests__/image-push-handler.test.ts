@@ -249,10 +249,10 @@ describe('createNotificationHandler: when it does nothing', () => {
     expect(nk._display).not.toHaveBeenCalled();
   });
 
-  it('uses the default behavior of the spec for a push without an image when the app has no handler (AC 8)', async () => {
+  it('uses the shared default (banner, list, sound and badge on) for a push without an image when the app has no handler (NPA-10)', async () => {
     const { createNotificationHandler } = load();
     const behavior = await createNotificationHandler()(androidPush());
-    expect(behavior).toEqual({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false });
+    expect(behavior).toEqual({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true });
   });
 
   it('lets an error of the handler of the app through', async () => {

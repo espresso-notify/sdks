@@ -4,7 +4,26 @@ All notable changes to `@espresso-notify/web` are listed here. The format follow
 
 ## Unreleased
 
-## 0.2.1 - Unreleased
+## 0.2.2 - 2026-12-09
+
+### Added
+
+- The subscription tells the server which browser the visitor has and which phone: `device_brand` and `device_model` travel with it, taken from the UA Client Hints of the browser (the model is the high-entropy `model` hint) and, for a browser with no hints, from the family of the browser. The SDK asks the browser once and waits at most 200 ms for the answer: a browser that has no hints, that refuses or that takes too long leaves the fields empty and the subscription goes on as it was. Nothing is probed, and the name of the device is never read.
+
+### Changed
+
+- `identify` no longer does nothing when the browser has no push subscription: the page keeps the user and the identity token in memory, so `push.inbox` lists, marks and deletes the messages of a visitor who never accepted push, and no device route is called. The subscription that comes later (`subscribe`, `trySubscribe`) sends the held user, name and token to the server once, and `unsubscribe` and `forgetDevice` drop it. No new public symbol.
+- **Behavior change:** `archiveRead` and `archiveAll` of `push.inbox` now resolve with the ids the API archived (at most 500), and `unarchive` sends more than 100 ids in requests of 100, in order, stopping at the first refusal with `remaining` on the error. If your page has its own implementation of the inbox client (a test double, for example), change the return type of `archiveRead` and `archiveAll` to `Promise<string[]>`; code that only calls them keeps working.
+- The SDK follows the time zone of the browser without a reload: when the page gets the focus in another time zone it sends the subscription again once, five seconds after the change.
+
+### Security
+
+- `forgetDevice()` on a browser with no push subscription also erases the cached in-app messages and queued in-app events of the user, and the stored inbox is erased on `identify`, `unsubscribe` and `forgetDevice` also when the chunk that erases it cannot be loaded.
+- Signing the user out now also reaches what an earlier page left in the browser: after a reload, `unsubscribe()`, `forgetDevice()` and `identify` with another user erase the previous user's cached in-app messages, queued in-app events, stored inbox copy and queued inbox actions, also when `push.inbox` was never used on the page, and `unsubscribe()` on a page that did not call `subscribe` removes the subscription the browser has. Inbox copies written by an earlier version are erased only after that user is identified again with this version.
+- A switch to another user now erases the previous user's cached in-app messages and queued in-app events also when the page was reloaded since that user was identified (before, a page whose in-app messages were anonymous or not started left them in the browser).
+- Behavior change: a switch to another user fails closed. When the browser's subscription is linked to another user and `identify` fails with any error, the page forgets the previous user (identity token, held user, in-app data, inbox), the subscription is removed on the server and tried again until the API confirms it (once per page load and before each `identify` and `subscribe`), and the error of the call is thrown as before. The browser keeps its push subscription and permission, so the next successful `identify` or `subscribe` sends it again with no prompt. A switch also gives up the retries of the previous user's `trackEvent`. Copy `sw.js` again after the update: the new worker never moves a user whose removal is pending to a new subscription. No new public symbol.
+
+## 0.2.1 - 2026-11-21
 
 ### Added
 
@@ -14,7 +33,7 @@ All notable changes to `@espresso-notify/web` are listed here. The format follow
 
 ### Changed
 
-- The version moves to 0.2.1 so that what is listed above reaches npm. Only the Web SDK moves: the React Native SDK stays at 0.2.0. The date of the version is written on the day it is published.
+- The version moves to 0.2.1 so that what is listed above reaches npm. Only the Web SDK moves: the React Native SDK stays at 0.2.0.
 
 ## 0.2.0 - 2026-11-06
 

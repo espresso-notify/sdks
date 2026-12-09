@@ -176,7 +176,7 @@ describe("a change of user clears the inbox (INB-20.4)", () => {
     const client = await signedIn("user-a");
     await client.inbox.refresh();
     await until(() => [...local.data.keys()].some((k) => k.startsWith("espresso:inbox:v1:") && k.endsWith(":cache")));
-    const keyOfA = [...local.data.keys()].find((k) => k.startsWith("espresso:inbox:v1:"))!;
+    const keyOfA = [...local.data.keys()].find((k) => k.startsWith("espresso:inbox:v1:") && k.endsWith(":cache"))!;
     expect(keyOfA).toContain("user-a");
     await client.identify("user-b");
     expect(client.inbox.getSnapshot().feeds[FEED].items).toEqual([]);

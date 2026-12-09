@@ -19,13 +19,12 @@ const storage_scoped_1 = require("../storage-scoped");
 const sync_1 = require("../sync");
 const transport_1 = require("../transport");
 const actions_1 = require("./actions");
+const erase_1 = require("./erase");
 const feeds_1 = require("./feeds");
 const queue_1 = require("./queue");
 const refresh_1 = require("./refresh");
 const store_1 = require("./store");
 const types_1 = require("./types");
-const NAMESPACE = 'espresso:inbox:v1';
-const NAMES = ['cache', 'queue'];
 function createInboxClient(options) {
     const base = (0, ports_1.defaultPorts)();
     const ports = Object.assign(Object.assign(Object.assign({}, base), (options.clock || {})), { fetch: options.fetch || base.fetch });
@@ -53,12 +52,28 @@ function createInboxClient(options) {
             throw new types_1.InboxError('inbox_not_identified', 0);
         return scope;
     };
+    /**
+     * The storage of this person. Taking it erases what any other person left, also in an earlier run, and notes them in the index of the project; a
+     * write notes them again, so a copy erased from elsewhere (another tab) and written back is still found.
+     */
+    function personStorage(inner, user, stillMine) {
+        const projectKey = options.projectKey;
+        const own = (0, storage_scoped_1.scopeStorage)(inner, (0, storage_scoped_1.storageScope)(erase_1.INBOX_NAMESPACE, projectKey, user), erase_1.INBOX_NAMES);
+        void (0, erase_1.eraseInboxStorage)({ projectKey, storage: inner, keep: [user] }).catch(() => undefined);
+        const remember = () => void (0, erase_1.rememberInboxUser)(inner, projectKey, user).catch(() => undefined);
+        remember();
+        return Object.assign(Object.assign({}, own), { set: (key, value) => __awaiter(this, void 0, void 0, function* () {
+                yield own.set(key, value);
+                if (stillMine())
+                    remember();
+            }) });
+    }
     function setup(user) {
         const cleanup = (0, storage_scoped_1.createCleanup)();
-        const scoped = storage ? (0, storage_scoped_1.scopeStorage)(storage, (0, storage_scoped_1.storageScope)(NAMESPACE, options.projectKey, user), NAMES) : undefined;
-        const sync = (0, sync_1.createBroadcastSync)({ factory: options.broadcast, name: (0, storage_scoped_1.storageScope)(NAMESPACE, options.projectKey, user), ports, visible: session.isForeground() });
-        const holder = {};
         const stillMine = alive();
+        const scoped = storage ? personStorage(storage, user, stillMine) : undefined;
+        const sync = (0, sync_1.createBroadcastSync)({ factory: options.broadcast, name: (0, storage_scoped_1.storageScope)(erase_1.INBOX_NAMESPACE, options.projectKey, user), ports, visible: session.isForeground() });
+        const holder = {};
         const persist = () => {
             if (scoped && stillMine())
                 void scoped.set('cache', JSON.stringify(store.toCache())).catch(() => undefined);
@@ -172,6 +187,7 @@ function createInboxClient(options) {
         binding.set(options.user);
     const ids = (run) => (list) => __awaiter(this, void 0, void 0, function* () { return run(need(), list); });
     const bulk = (action) => (filter) => __awaiter(this, void 0, void 0, function* () { return need().actions.bulk(action, filter); });
+    const bulkDone = (action) => (filter) => __awaiter(this, void 0, void 0, function* () { return void (yield need().actions.bulk(action, filter)); });
     return {
         refresh(feed, filter) {
             return __awaiter(this, void 0, void 0, function* () {
@@ -202,16 +218,22 @@ function createInboxClient(options) {
         markRead: ids((s, l) => s.actions.ids('read', l)),
         markUnread: ids((s, l) => s.actions.ids('unread', l)),
         archive: ids((s, l) => s.actions.ids('archive', l)),
-        unarchive: ids((s, l) => s.actions.ids('unarchive', l)),
+        unarchive: ids((s, l) => __awaiter(this, void 0, void 0, function* () {
+            // An id the screen never loaded (a bulk archive reaches the whole inbox) comes back on the server only: the feeds are asked again.
+            const unknown = (typeof l === 'string' ? [l] : l).some((id) => !store.get(id));
+            yield s.actions.ids('unarchive', l);
+            if (unknown)
+                void s.refresh.all().catch(() => undefined);
+        })),
         remove: ids((s, l) => s.actions.ids('delete', l)),
         click: ids((s, l) => s.actions.ids('click', l)),
-        markAllSeen: bulk('seen_all'),
-        markAllRead: bulk('read_all'),
+        markAllSeen: bulkDone('seen_all'),
+        markAllRead: bulkDone('read_all'),
         archiveRead: bulk('archive_read'),
         archiveAll: bulk('archive_all'),
         removeAll(o) {
             return __awaiter(this, void 0, void 0, function* () {
-                return need().actions.bulk('delete_all', o && o.filter, o && o.confirm);
+                yield need().actions.bulk('delete_all', o && o.filter, o && o.confirm);
             });
         },
         getConfig() {
@@ -229,8 +251,12 @@ function createInboxClient(options) {
             });
         },
         setUser(externalId) {
-            if (!destroyed)
-                binding.set(externalId);
+            if (destroyed)
+                return;
+            binding.set(externalId);
+            // A sign out also reaches what an earlier run stored, when this client never knew that person.
+            if (externalId === null && storage)
+                void (0, erase_1.eraseInboxStorage)({ projectKey: options.projectKey, storage }).catch(() => undefined);
         },
         subscribe: store.subscribe,
         getSnapshot: store.getSnapshot,

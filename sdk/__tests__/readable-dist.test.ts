@@ -32,7 +32,9 @@ describe('the committed sdk/dist is readable', () => {
     // share. (T24 listed this edit; it moved to the task that adds the file so that the suite stays green.)
     // sdk-secure-device-id T4: and random.js, the sources of the random bytes of the device id and of the nonce.
     // in-app-inbox T58: and inbox.js, inbox-impl.js and inbox-hook.js, the inbox (the first is the small part the app always loads).
-    expect(files).toEqual(['errors.js', 'hooks.js', 'image-push.js', 'inbox-hook.js', 'inbox-impl.js', 'inbox.js', 'index.js', 'random.js', 'registration.js', 'retry.js', 'track-batch.js', 'transport.js']);
+    // tap-origin: and tap-origin.js, the rules of the tap origin, in the build since the source has them.
+    // The rebuild after the sign out fixes also brings silent-push.js and user-links.js, which the source already had.
+    expect(files).toEqual(['errors.js', 'hooks.js', 'image-push.js', 'inbox-hook.js', 'inbox-impl.js', 'inbox.js', 'index.js', 'random.js', 'registration.js', 'retry.js', 'silent-push.js', 'tap-origin.js', 'track-batch.js', 'transport.js', 'user-links.js']);
   });
 
   it.each(files)('%s shows no sign of obfuscation or minification', (file) => {

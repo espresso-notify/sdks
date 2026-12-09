@@ -2,7 +2,9 @@
  * @jest-environment node
  *
  * sdk-parity T71 (PAR-89, PAR-92): wipeLocalData deletes everything the SDK keeps on the device. The test reads the keys
- * from RN_STORAGE_KEYS, so a key added there without a deletion fails it (lesson L-419).
+ * from RN_STORAGE_KEYS, so a key added there without a deletion fails it (lesson L-419). The install id and the public key
+ * of request signing go once the server confirmed the erase of the device (native-parity T135, AD-298); the erase request
+ * itself is covered in wipe-erase.test.ts.
  *
  * feature: privacy.wipe-local-data
  */
@@ -41,7 +43,12 @@ function boot(kind: 'removable' | 'legacy') {
     isSupported: jest.fn().mockResolvedValue(true),
     deleteKey: jest.fn().mockResolvedValue(undefined),
   }
+  // Everything fails, as offline; `confirmErase()` makes the server confirm the erase of the device (204).
   const transport = { request: jest.fn().mockRejectedValue(new TypeError('Network request failed')) }
+  const confirmErase = () => transport.request.mockImplementation(async (path: string, init: any = {}) => {
+    if (init.method === 'DELETE' && path === '/v1/devices') return {}
+    throw new TypeError('Network request failed')
+  })
   const client = new sdk.PushClient({
     projectId: 'pk_live_wipe',
     pushToken: 'ExponentPushToken[wipe-device]',
@@ -54,7 +61,7 @@ function boot(kind: 'removable' | 'legacy') {
     _signer: signer,
     _queueStore: queueStore,
   })
-  return { sdk, client, signer, transport, stores: [signingStore, queueStore] as Array<{ map: Map<string, string> }> }
+  return { sdk, client, signer, transport, confirmErase, stores: [signingStore, queueStore] as Array<{ map: Map<string, string> }> }
 }
 
 /** A value is held when a key (or, for a prefix that ends in a dot, some key under it) has a non-empty text. */
@@ -62,6 +69,12 @@ function held(stores: Array<{ map: Map<string, string> }>, entry: string): boole
   return stores.some((store) =>
     [...store.map.entries()].some(([key, value]) => (entry.endsWith('.') ? key.startsWith(entry) : key === entry) && value !== ''),
   )
+}
+
+/** What a switch of user leaves in the store. */
+async function seedSwitch(client: any) {
+  await client.devices._userLinks.remember('user-of-before')
+  await client.devices._userLinks.mark(['ExponentPushToken[earlier-token]'])
 }
 
 beforeEach(() => {
@@ -74,8 +87,9 @@ afterEach(() => {
 })
 
 describe.each(['removable', 'legacy'] as const)('wipeLocalData with a %s store (PAR-89)', (kind) => {
-  it('deletes every key of RN_STORAGE_KEYS and deletes the signing key through the native module', async () => {
-    const { sdk, client, signer, stores } = boot(kind)
+  it('deletes every key of RN_STORAGE_KEYS and deletes the signing key through the native module, once the erase is confirmed', async () => {
+    const { sdk, client, signer, stores, confirmErase } = boot(kind)
+    confirmErase()
     // Fill every place: the consent, the queue (an event that cannot be sent), the install id and the public key (signing), the ledger.
     await client.setConsent(true)
     await client.devices.trackOpen(1)
@@ -83,6 +97,7 @@ describe.each(['removable', 'legacy'] as const)('wipeLocalData with a %s store (
     await client.registration.commit(ticket)
     await client.queueStats()
     await client._inApp.credential.adopt({ in_app_device_secret: 'secret-of-the-device-0123456789abcdefghijklmnop' }) // the secret of the in-app messages (esp.inapp.)
+    await seedSwitch(client) // the linked user and the unlink mark of a switch (native-parity T140)
     for (const entry of Object.values(sdk.RN_STORAGE_KEYS) as string[]) {
       expect(held(stores, entry)).toBe(true) // the fixture really stored it: otherwise the wipe proves nothing
     }
@@ -97,9 +112,31 @@ describe.each(['removable', 'legacy'] as const)('wipeLocalData with a %s store (
     expect(await client.registration.plan('register', { token: 'ExponentPushToken[wipe-device]' })).not.toBeNull()
   })
 
-  it('forgets the user and the identity tokens held in memory, and keeps the push token', async () => {
+  it('deletes every key but the install id and the signing key while the erase is not confirmed', async () => {
+    const { sdk, client, signer, stores } = boot(kind)
+    await client.setConsent(true)
+    await client.devices.trackOpen(1)
+    const ticket = await client.registration.plan('register', { token: 'ExponentPushToken[wipe-device]' })
+    await client.registration.commit(ticket)
+    await client._inApp.credential.adopt({ in_app_device_secret: 'secret-of-the-device-0123456789abcdefghijklmnop' })
+    await seedSwitch(client)
+
+    await expect(client.wipeLocalData()).resolves.toBeUndefined() // the network fails: the erase is not confirmed
+
+    // The unlink mark stays too: the server did not confirm that nothing of the device is linked to the earlier user.
+    const kept = ['espresso.deviceId', 'espresso.signingPublicKey', 'espresso.unlinkPending.']
+    for (const entry of Object.values(sdk.RN_STORAGE_KEYS) as string[]) {
+      expect(held(stores, entry)).toBe(kept.includes(entry))
+    }
+    expect(signer.deleteKey).not.toHaveBeenCalled()
+  })
+
+  it('forgets the user and the identity tokens held in memory, and keeps the push token while the erase is not confirmed', async () => {
     const { client, transport } = boot(kind)
-    transport.request.mockResolvedValue({})
+    transport.request.mockImplementation(async (path: string, init: any = {}) => {
+      if (init.method === 'DELETE' && path === '/v1/devices') throw new TypeError('Network request failed')
+      return {}
+    })
     await client.setConsent(true)
     await client.devices.identify({ externalId: 'user-1', identityToken: 'jwt-user-1' })
     expect(client.pushToken).toBe('ExponentPushToken[wipe-device]')
@@ -110,14 +147,14 @@ describe.each(['removable', 'legacy'] as const)('wipeLocalData with a %s store (
     await client.wipeLocalData()
     await client.setConsent(true) // the wipe took the consent away too
 
-    expect(client.pushToken).toBe('ExponentPushToken[wipe-device]') // the SDK stores none; the one in memory stays
+    expect(client.pushToken).toBe('ExponentPushToken[wipe-device]') // the erase was not confirmed: the one in memory stays
     await expect(client.devices.getPreferences(undefined, 'ExponentPushToken[x]')).rejects.toThrow(/externalId/) // no last user
     transport.request.mockClear()
     await client.devices.getPreferences('user-1', 'ExponentPushToken[x]')
     expect(JSON.parse(transport.request.mock.calls[0][1].body).identity_token).toBeUndefined()
   })
 
-  it('makes a new install id and a new signing key at the next use', async () => {
+  it('makes a new install id and a new signing key at the next use, once the erase is confirmed', async () => {
     const { client, signer, stores, transport } = boot(kind)
     transport.request.mockResolvedValue({})
     await client.setConsent(true)
@@ -129,6 +166,8 @@ describe.each(['removable', 'legacy'] as const)('wipeLocalData with a %s store (
 
     await client.wipeLocalData()
     await client.setConsent(true) // the wipe took the consent away too
+    expect(client.pushToken).toBeUndefined() // the confirmed erase dropped the push token the client held
+    client.pushToken = 'ExponentPushToken[wipe-device]' // the provider is asked again and gives a token
     await client.devices.trackOpen(2)
 
     const second = idOf()
@@ -138,7 +177,8 @@ describe.each(['removable', 'legacy'] as const)('wipeLocalData with a %s store (
   })
 
   it('never rejects when the store or the signer fail', async () => {
-    const { client, signer, stores } = boot(kind)
+    const { client, signer, stores, confirmErase } = boot(kind)
+    confirmErase()
     await client.setConsent(true)
     await client.devices.trackOpen(1)
     signer.deleteKey.mockRejectedValue(new Error('keystore locked'))

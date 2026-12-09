@@ -283,6 +283,8 @@ interface WebPushState {
   projectKey?: unknown;
   endpoint?: unknown;
   pendingReplace?: unknown;
+  // The endpoint a switch of user that failed still has to delete (written by the page).
+  unlinkPending?: unknown;
 }
 
 function openStateDb(): Promise<IDBDatabase> {
@@ -427,7 +429,8 @@ async function resubscribe(event: any): Promise<void> {
         auth: json.keys?.auth,
         timezone,
         vapid_public_key: key || undefined,
-        replaces_endpoint: toReplace && toReplace !== json.endpoint ? toReplace : undefined,
+        // Never the endpoint of an unlink mark: the API would hand the previous user to the new subscription.
+        replaces_endpoint: toReplace && toReplace !== json.endpoint && toReplace !== state.unlinkPending ? toReplace : undefined,
       }),
     });
     if (!res.ok) throw new Error(`subscribe failed with status ${res.status}`);
