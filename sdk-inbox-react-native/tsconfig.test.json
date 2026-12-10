@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": [
+      "ES2020"
+    ],
+    "types": [
+      "jest",
+      "node"
+    ],
+    "jsx": "react-jsx",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": {
+      "@espresso-notify/inbox-react-native": [
+        "./src/index.ts"
+      ],
+      "@espresso-notify/core/inbox": [
+        "../sdk-core/src/inbox/index.ts"
+      ],
+      "@espresso-notify/core": [
+        "../sdk-core/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "__tests__",
+    "../sdk/examples/inbox-screen.tsx"
+  ]
+}
